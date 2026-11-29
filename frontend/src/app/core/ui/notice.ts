@@ -1,10 +1,14 @@
 import { Component, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 
-/** Message d'un ecran : cle de traduction, ou `detail` deja traduit par le serveur. */
+/**
+ * Message d'un ecran : cle de traduction (et ses parametres), ou `detail` deja traduit par le
+ * serveur.
+ */
 export interface Notice {
   readonly kind: 'success' | 'error';
   readonly key?: string;
+  readonly params?: Readonly<Record<string, unknown>>;
   readonly detail?: string;
 }
 
@@ -24,7 +28,7 @@ export interface Notice {
         @if (notice().detail; as detail) {
           {{ detail }}
         } @else {
-          {{ notice().key ?? '' | translate }}
+          {{ notice().key ?? '' | translate: notice().params }}
         }
       </span>
       <button

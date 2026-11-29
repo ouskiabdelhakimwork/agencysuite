@@ -10,11 +10,12 @@ export const IDENTITY_READ = 'identity.read';
 export type LoadState = 'loading' | 'ready' | 'error';
 
 /**
- * Message d'un ecran : cle de traduction, ou `detail` traduit par le serveur ; `stale` pour un
- * conflit de version (message traduit et bouton « Recharger »).
+ * Message d'un ecran : cle de traduction (et ses parametres), ou `detail` traduit par le
+ * serveur ; `stale` pour un conflit de version (message traduit et bouton « Recharger »).
  */
 export interface CrmMessage {
   readonly key?: string;
+  readonly params?: Readonly<Record<string, unknown>>;
   readonly detail?: string;
   readonly stale?: boolean;
 }
@@ -36,8 +37,12 @@ export function successNotice(key: string): Notice {
 
 /** Erreur d'une action hors formulaire : `detail` du serveur ou message generique. */
 export function errorNotice(error: unknown): Notice {
-  const { key, detail } = crmError(error);
-  return { kind: 'error', key, detail };
+  return messageNotice(crmError(error));
+}
+
+/** Message d'erreur deja calcule, affiche en bandeau. */
+export function messageNotice({ key, params, detail }: CrmMessage): Notice {
+  return { kind: 'error', key, params, detail };
 }
 
 /** Equivalent de @NotBlank : des espaces seuls sont refuses. */

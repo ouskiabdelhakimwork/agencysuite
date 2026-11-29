@@ -8,10 +8,14 @@ import { ModuleAccessService } from './core/modules/module-access.service';
 import { ShellNotice } from './core/ui/shell-notice.service';
 import { MODULE_CODES, modulePath } from './core/modules/module-code';
 
-/** Ecrans du CRM (socle), visibles par tout utilisateur d'agence, avant les modules. */
+/**
+ * Ecrans du socle (CRM et fournisseurs), visibles par tout utilisateur d'agence, avant les
+ * modules.
+ */
 const CRM_LINKS = [
   { id: 'customers', path: '/customers', key: 'nav.customers' },
   { id: 'travelers', path: '/travelers', key: 'nav.travelers' },
+  { id: 'suppliers', path: '/suppliers', key: 'nav.suppliers' },
 ] as const;
 
 /** Ecrans d'administration, dans l'ordre du menu. */

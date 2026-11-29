@@ -23,7 +23,8 @@
     "adminUsers": "Utilisateurs",
     "adminAudit": "Journal d'activité",
     "customers": "Clients",
-    "travelers": "Voyageurs"
+    "travelers": "Voyageurs",
+    "suppliers": "Fournisseurs"
   },
   "module": {
     "TRAVEL": {
@@ -446,6 +447,159 @@
         "archived": "Archivé",
         "linked": "Client rattaché.",
         "unlinked": "Client détaché."
+      }
+    }
+  },
+  "suppliers": {
+    "type": {
+      "HOTEL": "Hôtel",
+      "RIAD": "Riad",
+      "TRANSPORT": "Transporteur",
+      "AIRLINE": "Compagnie aérienne",
+      "DMC": "DMC (réceptif)",
+      "RESTAURANT": "Restaurant",
+      "VENUE": "Lieu événementiel",
+      "GUIDE": "Guide",
+      "ACTIVITY": "Activités",
+      "TECHNICAL": "Prestataire technique",
+      "INSURER": "Assureur",
+      "OTHER": "Autre"
+    },
+    "productType": {
+      "ACCOMMODATION": "Hébergement",
+      "TRANSFER": "Transfert",
+      "EXCURSION": "Excursion",
+      "ROOM_HIRE": "Location de salle",
+      "CATERING": "Restauration",
+      "FLIGHT": "Vol",
+      "OTHER": "Autre"
+    },
+    "rateBasis": {
+      "SINGLE": "Single",
+      "DOUBLE": "Double",
+      "TRIPLE": "Triple",
+      "QUADRUPLE": "Quadruple",
+      "PER_PERSON": "Par personne",
+      "PER_UNIT": "Par unité"
+    },
+    "fields": {
+      "type": "Type",
+      "name": "Nom",
+      "ice": "ICE",
+      "contactName": "Contact",
+      "addressLine": "Adresse",
+      "city": "Ville",
+      "country": "Pays",
+      "currency": "Devise",
+      "defaultCurrency": "Devise par défaut",
+      "paymentTerms": "Conditions de paiement"
+    },
+    "list": {
+      "title": "Fournisseurs",
+      "new": "Nouveau fournisseur",
+      "search": "Rechercher un fournisseur (nom, e-mail, téléphone, ICE, ville)",
+      "allTypes": "Tous les types",
+      "city": "Ville",
+      "productCount": "Prestations"
+    },
+    "detail": {
+      "back": "Retour aux fournisseurs",
+      "newTitle": "Nouveau fournisseur",
+      "create": "Créer le fournisseur",
+      "notFound": "Ce fournisseur est introuvable.",
+      "loadError": "Impossible de charger ce fournisseur.",
+      "archivedBanner": "Fournisseur archivé",
+      "saved": "Fournisseur enregistré.",
+      "archivedDone": "Fournisseur archivé.",
+      "restoredDone": "Fournisseur restauré.",
+      "currencyKept": "Les tarifs existants gardent leur devise.",
+      "tabs": {
+        "info": "Informations",
+        "products": "Prestations"
+      },
+      "confirmArchive": {
+        "title": "Archiver ce fournisseur ?",
+        "message": "Il n'apparaîtra plus dans la liste des fournisseurs actifs, ni ses prestations. Vous pourrez le restaurer."
+      }
+    },
+    "products": {
+      "new": "Nouvelle prestation",
+      "newTitle": "Nouvelle prestation",
+      "create": "Créer la prestation",
+      "active": "Actives",
+      "archived": "Archivées",
+      "empty": "Aucune prestation."
+    },
+    "product": {
+      "back": "Retour au fournisseur",
+      "backToList": "Retour aux fournisseurs",
+      "notFound": "Cette prestation est introuvable.",
+      "loadError": "Impossible de charger cette prestation.",
+      "supplier": "Fournisseur",
+      "supplierArchived": "Fournisseur archivé",
+      "archivedBanner": "Prestation archivée",
+      "saved": "Prestation enregistrée.",
+      "archivedDone": "Prestation archivée.",
+      "restoredDone": "Prestation restaurée.",
+      "languages": {
+        "fr": "Français",
+        "ar": "Arabe",
+        "en": "Anglais"
+      },
+      "fields": {
+        "type": "Type",
+        "name": "Nom",
+        "description": "Description",
+        "cancellationPolicy": "Conditions d'annulation (interne)"
+      },
+      "errors": {
+        "nameRequired": "Saisissez le nom dans au moins une langue."
+      },
+      "confirmArchive": {
+        "title": "Archiver cette prestation ?",
+        "message": "Elle n'apparaîtra plus dans la liste des prestations actives ; ses tarifs sont conservés. Vous pourrez la restaurer."
+      }
+    },
+    "rates": {
+      "title": "Tarifs",
+      "add": "Ajouter un tarif",
+      "newTitle": "Nouveau tarif",
+      "editTitle": "Modifier le tarif",
+      "empty": "Aucun tarif.",
+      "validOn": "Valables le",
+      "from": "Du",
+      "to": "au",
+      "saved": "Tarif enregistré.",
+      "archivedDone": "Tarif archivé.",
+      "restoredDone": "Tarif restauré.",
+      "overlap": "Cette période chevauche le tarif du {{from}} au {{to}}.",
+      "fields": {
+        "basis": "Base",
+        "period": "Période",
+        "validFrom": "Date de début",
+        "validTo": "Date de fin",
+        "label": "Libellé",
+        "amount": "Montant",
+        "currency": "Devise"
+      },
+      "errors": {
+        "periodOrder": "La date de fin doit être égale ou postérieure à la date de début.",
+        "amountMalformed": "Montant invalide : chiffres uniquement, avec un point ou une virgule.",
+        "amountTooLarge": "Montant trop grand : 15 chiffres au plus avant la virgule.",
+        "amountDecimals": "{{max}} décimales au plus pour cette devise.",
+        "amountNoDecimals": "Cette devise n'a pas de décimales.",
+        "amountNotPositive": "Le montant doit être supérieur à zéro."
+      },
+      "amountReason": {
+        "UNKNOWN_CURRENCY": "Devise inconnue.",
+        "MALFORMED_AMOUNT": "Montant invalide.",
+        "TOO_MANY_DECIMALS": "Trop de décimales pour cette devise ({{max}} au plus).",
+        "TOO_LARGE": "Montant trop grand.",
+        "NOT_POSITIVE": "Le montant doit être supérieur à zéro."
+      },
+      "confirmArchive": {
+        "title": "Archiver ce tarif ?",
+        "message": "Un tarif archivé n'est plus proposé ; vous pourrez le restaurer."
       }
     }
   }

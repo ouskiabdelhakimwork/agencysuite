@@ -1,0 +1,92 @@
+<section class="supplier-products">
+  @if (canCreate() && !creating()) {
+    <div class="buttons">
+      <button type="button" class="primary new-product" (click)="openCreate()">
+        {{ 'suppliers.products.new' | translate }}
+      </button>
+    </div>
+  }
+
+  @if (creating()) {
+    <h2>{{ 'suppliers.products.newTitle' | translate }}</h2>
+    <app-product-form
+      [busy]="busy()"
+      [error]="formError()"
+      submitKey="suppliers.products.create"
+      (submitted)="create($event)"
+      (cancelled)="closeCreate()"
+    />
+  }
+
+  <div class="tabs" role="tablist">
+    <button
+      type="button"
+      role="tab"
+      class="tab-active"
+      [attr.aria-selected]="tab() === 'active'"
+      (click)="select('active')"
+    >
+      {{ 'suppliers.products.active' | translate }}
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="tab-archived"
+      [attr.aria-selected]="tab() === 'archived'"
+      (click)="select('archived')"
+    >
+      {{ 'suppliers.products.archived' | translate }}
+    </button>
+  </div>
+
+  @switch (state()) {
+    @case ('error') {
+      <div class="load-error" role="alert">
+        <span>{{ 'crm.list.loadError' | translate }}</span>
+        <button type="button" class="retry" (click)="retry()">
+          {{ 'common.retry' | translate }}
+        </button>
+      </div>
+    }
+    @case ('ready') {
+      @if (result(); as r) {
+        @if (r.items.length === 0) {
+          <p class="empty">{{ 'suppliers.products.empty' | translate }}</p>
+        } @else {
+          <div class="table-wrapper">
+            <table class="products">
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'suppliers.product.fields.name' | translate }}</th>
+                  <th scope="col">{{ 'suppliers.product.fields.type' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (p of r.items; track p.id) {
+                  <tr [attr.data-id]="p.id">
+                    <td class="name">
+                      <a [routerLink]="['/products', p.id]">
+                        @if (title(p.name); as t) {
+                          <bdi [attr.lang]="t.lang" [attr.dir]="dir(t.lang)">{{ t.value }}</bdi>
+                        } @else {
+                          —
+                        }
+                      </a>
+                    </td>
+                    <td class="type">{{ typeKey(p.type) | translate }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        <app-pagination
+          [page]="r.page"
+          [totalPages]="r.totalPages"
+          [total]="r.totalElements"
+          (pageChange)="goTo($event)"
+        />
+      }
+    }
+  }
+</section>

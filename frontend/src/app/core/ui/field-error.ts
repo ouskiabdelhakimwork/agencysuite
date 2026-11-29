@@ -11,8 +11,8 @@ interface FieldMessage {
 
 /**
  * Message d'erreur traduit d'un champ de formulaire, affiche une fois le champ touche :
- * obligatoire, longueur maximale, e-mail ; toute autre erreur (format, date...) prend
- * `invalidKey`.
+ * obligatoire, erreurs propres au champ (`errorKeys`), longueur maximale, e-mail ; toute autre
+ * erreur (format, date...) prend `invalidKey`.
  */
 @Component({
   selector: 'app-field-error',
@@ -32,6 +32,11 @@ interface FieldMessage {
 export class FieldError {
   readonly control = input.required<AbstractControl>();
   readonly invalidKey = input('common.form.invalid');
+  /**
+   * Erreurs propres au champ : nom de l'erreur -> cle de traduction ; une valeur d'erreur objet
+   * sert de parametres (ex. `amountDecimals: { max: 2 }`).
+   */
+  readonly errorKeys = input<Readonly<Record<string, string>>>({});
 
   /**
    * Les composants sont OnPush par defaut (Angular 22) et l'etat d'un controle (touche, valide,
@@ -54,6 +59,14 @@ export class FieldError {
     }
     if (control.hasError('required')) {
       return { key: 'common.form.required' };
+    }
+    for (const [name, key] of Object.entries(this.errorKeys())) {
+      const value: unknown = control.getError(name);
+      if (value) {
+        return typeof value === 'object'
+          ? { key, params: value as Readonly<Record<string, unknown>> }
+          : { key };
+      }
     }
     const maxLength = control.getError('maxlength') as { requiredLength: number } | null;
     if (maxLength) {

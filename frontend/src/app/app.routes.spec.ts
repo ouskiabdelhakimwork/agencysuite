@@ -126,6 +126,39 @@ describe('routes', () => {
     },
   );
 
+  it('sends /suppliers/new typed by hand back home without supplier.write', async () => {
+    const done = navigate('/suppliers/new');
+    await new Promise((resolve) => setTimeout(resolve));
+    // Comptable : crm.write ne donne pas l'ecriture fournisseurs.
+    http.expectOne('/api/v1/me').flush({
+      id: 'u',
+      email: 'accountant@example.test',
+      fullName: 'Accountant User',
+      agency: { id: 'a', name: 'Agence Test' },
+      roles: ['ACCOUNTANT'],
+      permissions: ['crm.write', 'identity.read'],
+    });
+    await done;
+
+    expect(TestBed.inject(Router).url).toBe('/');
+    http.expectNone((r) => r.url.startsWith('/api/v1/suppliers'));
+  });
+
+  it.each(['/suppliers', '/products/0190a1b2-0000-7000-8000-0000000000b1'])(
+    'opens %s without any module subscription',
+    async (url) => {
+      const done = navigate(url);
+      await new Promise((resolve) => setTimeout(resolve));
+      await done;
+      await new Promise((resolve) => setTimeout(resolve));
+
+      expect(TestBed.inject(Router).url).toBe(url);
+      http.expectNone('/api/v1/me/modules');
+      // Appels de la page, annules a sa destruction par navigate().
+      http.match((r) => r.url.startsWith('/api/v1/'));
+    },
+  );
+
   it('opens the customer list without any module subscription', async () => {
     const done = navigate('/customers');
     await new Promise((resolve) => setTimeout(resolve));

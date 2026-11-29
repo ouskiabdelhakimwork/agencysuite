@@ -23,7 +23,8 @@
     "adminUsers": "Users",
     "adminAudit": "Activity log",
     "customers": "Customers",
-    "travelers": "Travelers"
+    "travelers": "Travelers",
+    "suppliers": "Suppliers"
   },
   "module": {
     "TRAVEL": {
@@ -446,6 +447,159 @@
         "archived": "Archived",
         "linked": "Customer linked.",
         "unlinked": "Customer unlinked."
+      }
+    }
+  },
+  "suppliers": {
+    "type": {
+      "HOTEL": "Hotel",
+      "RIAD": "Riad",
+      "TRANSPORT": "Transport",
+      "AIRLINE": "Airline",
+      "DMC": "DMC",
+      "RESTAURANT": "Restaurant",
+      "VENUE": "Venue",
+      "GUIDE": "Guide",
+      "ACTIVITY": "Activities",
+      "TECHNICAL": "Technical provider",
+      "INSURER": "Insurer",
+      "OTHER": "Other"
+    },
+    "productType": {
+      "ACCOMMODATION": "Accommodation",
+      "TRANSFER": "Transfer",
+      "EXCURSION": "Excursion",
+      "ROOM_HIRE": "Room hire",
+      "CATERING": "Catering",
+      "FLIGHT": "Flight",
+      "OTHER": "Other"
+    },
+    "rateBasis": {
+      "SINGLE": "Single",
+      "DOUBLE": "Double",
+      "TRIPLE": "Triple",
+      "QUADRUPLE": "Quadruple",
+      "PER_PERSON": "Per person",
+      "PER_UNIT": "Per unit"
+    },
+    "fields": {
+      "type": "Type",
+      "name": "Name",
+      "ice": "ICE",
+      "contactName": "Contact",
+      "addressLine": "Address",
+      "city": "City",
+      "country": "Country",
+      "currency": "Currency",
+      "defaultCurrency": "Default currency",
+      "paymentTerms": "Payment terms"
+    },
+    "list": {
+      "title": "Suppliers",
+      "new": "New supplier",
+      "search": "Search suppliers (name, email, phone, ICE, city)",
+      "allTypes": "All types",
+      "city": "City",
+      "productCount": "Services"
+    },
+    "detail": {
+      "back": "Back to suppliers",
+      "newTitle": "New supplier",
+      "create": "Create supplier",
+      "notFound": "This supplier cannot be found.",
+      "loadError": "Unable to load this supplier.",
+      "archivedBanner": "Archived supplier",
+      "saved": "Supplier saved.",
+      "archivedDone": "Supplier archived.",
+      "restoredDone": "Supplier restored.",
+      "currencyKept": "Existing rates keep their currency.",
+      "tabs": {
+        "info": "Information",
+        "products": "Services"
+      },
+      "confirmArchive": {
+        "title": "Archive this supplier?",
+        "message": "Neither it nor its services will appear in the active lists any more. You can restore it."
+      }
+    },
+    "products": {
+      "new": "New service",
+      "newTitle": "New service",
+      "create": "Create service",
+      "active": "Active",
+      "archived": "Archived",
+      "empty": "No services."
+    },
+    "product": {
+      "back": "Back to the supplier",
+      "backToList": "Back to suppliers",
+      "notFound": "This service cannot be found.",
+      "loadError": "Unable to load this service.",
+      "supplier": "Supplier",
+      "supplierArchived": "Archived supplier",
+      "archivedBanner": "Archived service",
+      "saved": "Service saved.",
+      "archivedDone": "Service archived.",
+      "restoredDone": "Service restored.",
+      "languages": {
+        "fr": "French",
+        "ar": "Arabic",
+        "en": "English"
+      },
+      "fields": {
+        "type": "Type",
+        "name": "Name",
+        "description": "Description",
+        "cancellationPolicy": "Cancellation policy (internal)"
+      },
+      "errors": {
+        "nameRequired": "Enter the name in at least one language."
+      },
+      "confirmArchive": {
+        "title": "Archive this service?",
+        "message": "It will no longer appear in the list of active services; its rates are kept. You can restore it."
+      }
+    },
+    "rates": {
+      "title": "Rates",
+      "add": "Add a rate",
+      "newTitle": "New rate",
+      "editTitle": "Edit rate",
+      "empty": "No rates.",
+      "validOn": "Valid on",
+      "from": "From",
+      "to": "to",
+      "saved": "Rate saved.",
+      "archivedDone": "Rate archived.",
+      "restoredDone": "Rate restored.",
+      "overlap": "This period overlaps the rate from {{from}} to {{to}}.",
+      "fields": {
+        "basis": "Basis",
+        "period": "Period",
+        "validFrom": "Start date",
+        "validTo": "End date",
+        "label": "Label",
+        "amount": "Amount",
+        "currency": "Currency"
+      },
+      "errors": {
+        "periodOrder": "The end date must be on or after the start date.",
+        "amountMalformed": "Invalid amount: digits only, with a point or a comma.",
+        "amountTooLarge": "Amount too large: at most 15 digits before the decimal point.",
+        "amountDecimals": "At most {{max}} decimal places for this currency.",
+        "amountNoDecimals": "This currency has no decimal places.",
+        "amountNotPositive": "The amount must be greater than zero."
+      },
+      "amountReason": {
+        "UNKNOWN_CURRENCY": "Unknown currency.",
+        "MALFORMED_AMOUNT": "Invalid amount.",
+        "TOO_MANY_DECIMALS": "Too many decimal places for this currency (at most {{max}}).",
+        "TOO_LARGE": "Amount too large.",
+        "NOT_POSITIVE": "The amount must be greater than zero."
+      },
+      "confirmArchive": {
+        "title": "Archive this rate?",
+        "message": "An archived rate is no longer offered; you can restore it."
       }
     }
   }

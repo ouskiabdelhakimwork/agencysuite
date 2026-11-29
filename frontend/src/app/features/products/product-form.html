@@ -1,0 +1,82 @@
+<form class="panel product-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <div class="grid">
+    <label class="field">
+      <span>{{ 'suppliers.product.fields.type' | translate }}</span>
+      <select formControlName="type" name="type">
+        @for (t of types; track t) {
+          <option [value]="t">{{ typeKey(t) | translate }}</option>
+        }
+      </select>
+    </label>
+  </div>
+
+  <fieldset class="field names" formGroupName="name">
+    <legend>{{ 'suppliers.product.fields.name' | translate }}</legend>
+    <div class="grid">
+      @for (l of languages; track l) {
+        <label class="field">
+          <span>{{ 'suppliers.product.languages.' + l | translate }}</span>
+          <input
+            type="text"
+            [formControlName]="l"
+            [name]="'name-' + l"
+            [attr.lang]="l"
+            [attr.dir]="dir(l)"
+            autocomplete="off"
+          />
+          <app-field-error [control]="form.controls.name.controls[l]" />
+        </label>
+      }
+    </div>
+    <app-field-error [control]="form.controls.name" [errorKeys]="nameErrors" />
+  </fieldset>
+
+  <fieldset class="field descriptions" formGroupName="description">
+    <legend>{{ 'suppliers.product.fields.description' | translate }}</legend>
+    <div class="grid">
+      @for (l of languages; track l) {
+        <label class="field">
+          <span>{{ 'suppliers.product.languages.' + l | translate }}</span>
+          <textarea
+            [formControlName]="l"
+            [name]="'description-' + l"
+            [attr.lang]="l"
+            [attr.dir]="dir(l)"
+            rows="3"
+          ></textarea>
+          <app-field-error [control]="form.controls.description.controls[l]" />
+        </label>
+      }
+    </div>
+  </fieldset>
+
+  <label class="field wide">
+    <span>{{ 'suppliers.product.fields.cancellationPolicy' | translate }}</span>
+    <textarea formControlName="cancellationPolicy" name="cancellationPolicy" rows="3"></textarea>
+    <app-field-error [control]="form.controls.cancellationPolicy" />
+  </label>
+
+  @if (error(); as e) {
+    <p class="form-error" role="alert">
+      @if (e.detail) {
+        {{ e.detail }}
+      } @else {
+        {{ e.key | translate: e.params }}
+      }
+      @if (e.stale) {
+        <button type="button" class="reload" [disabled]="busy()" (click)="reload.emit()">
+          {{ 'crm.stale.reload' | translate }}
+        </button>
+      }
+    </p>
+  }
+
+  <div class="buttons">
+    <button type="button" class="cancel" (click)="cancelled.emit()">
+      {{ 'common.cancel' | translate }}
+    </button>
+    <button type="submit" class="primary save" [disabled]="busy()">
+      {{ submitKey() | translate }}
+    </button>
+  </div>
+</form>

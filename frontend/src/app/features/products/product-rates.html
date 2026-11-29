@@ -1,0 +1,238 @@
+<section class="product-rates">
+  <header class="page-header">
+    <h2>{{ 'suppliers.rates.title' | translate }}</h2>
+    @if (canEdit() && !editing()) {
+      <div class="actions">
+        <button type="button" class="primary add-rate" (click)="openNew()">
+          {{ 'suppliers.rates.add' | translate }}
+        </button>
+      </div>
+    }
+  </header>
+
+  @if (notice(); as n) {
+    <app-notice [notice]="n" (closed)="dismissNotice()" />
+  }
+
+  @if (editing(); as e) {
+    <form class="panel rate-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <h3>
+        {{
+          (e.mode === 'new' ? 'suppliers.rates.newTitle' : 'suppliers.rates.editTitle') | translate
+        }}
+      </h3>
+      <div class="grid">
+        <label class="field">
+          <span>{{ 'suppliers.rates.fields.basis' | translate }}</span>
+          <select formControlName="basis" name="basis">
+            @for (b of bases; track b) {
+              <option [value]="b">{{ basisKey(b) | translate }}</option>
+            }
+          </select>
+        </label>
+        <label class="field">
+          <span>{{ 'suppliers.rates.fields.validFrom' | translate }}</span>
+          <input type="date" formControlName="validFrom" name="validFrom" dir="ltr" />
+          <app-field-error [control]="form.controls.validFrom" />
+        </label>
+        <label class="field">
+          <span>{{ 'suppliers.rates.fields.validTo' | translate }}</span>
+          <input type="date" formControlName="validTo" name="validTo" dir="ltr" />
+          <app-field-error [control]="form.controls.validTo" [errorKeys]="periodErrors" />
+        </label>
+        <label class="field">
+          <span>{{ 'suppliers.rates.fields.label' | translate }}</span>
+          <input type="text" formControlName="label" name="label" autocomplete="off" />
+          <app-field-error [control]="form.controls.label" />
+        </label>
+        <label class="field">
+          <span>{{ 'suppliers.rates.fields.amount' | translate }}</span>
+          <input
+            type="text"
+            formControlName="amount"
+            name="amount"
+            inputmode="decimal"
+            dir="ltr"
+            autocomplete="off"
+          />
+          <app-field-error [control]="form.controls.amount" [errorKeys]="amountErrors" />
+        </label>
+        <label class="field">
+          <span>{{ 'suppliers.rates.fields.currency' | translate }}</span>
+          <select formControlName="currency" name="currency">
+            <option value="">—</option>
+            @for (c of currencies(); track c.code) {
+              <option [value]="c.code">{{ c.label }}</option>
+            }
+          </select>
+          <app-field-error [control]="form.controls.currency" />
+        </label>
+      </div>
+
+      @if (formError(); as err) {
+        <p class="form-error" role="alert">
+          @if (err.detail) {
+            {{ err.detail }}
+          } @else {
+            {{ err.key | translate: err.params }}
+          }
+          @if (err.stale) {
+            <button
+              type="button"
+              class="reload"
+              [disabled]="busy()"
+              (click)="reloadAfterConflict()"
+            >
+              {{ 'crm.stale.reload' | translate }}
+            </button>
+          }
+        </p>
+      }
+
+      <div class="buttons">
+        <button type="button" class="cancel" (click)="close()">
+          {{ 'common.cancel' | translate }}
+        </button>
+        <button type="submit" class="primary save-rate" [disabled]="busy()">
+          {{ 'crm.actions.save' | translate }}
+        </button>
+      </div>
+    </form>
+  }
+
+  <div class="tabs" role="tablist">
+    <button
+      type="button"
+      role="tab"
+      class="tab-active"
+      [attr.aria-selected]="tab() === 'active'"
+      (click)="selectTab('active')"
+    >
+      {{ 'crm.list.active' | translate }}
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="tab-archived"
+      [attr.aria-selected]="tab() === 'archived'"
+      (click)="selectTab('archived')"
+    >
+      {{ 'crm.list.archived' | translate }}
+    </button>
+  </div>
+
+  <div class="toolbar">
+    <label class="field">
+      <span>{{ 'suppliers.rates.validOn' | translate }}</span>
+      <input
+        type="date"
+        class="filter-on"
+        dir="ltr"
+        [value]="on()"
+        (change)="setOn(fieldValue($event))"
+      />
+    </label>
+  </div>
+
+  @switch (state()) {
+    @case ('error') {
+      <div class="load-error" role="alert">
+        <span>{{ 'crm.list.loadError' | translate }}</span>
+        <button type="button" class="retry" (click)="retry()">
+          {{ 'common.retry' | translate }}
+        </button>
+      </div>
+    }
+    @case ('ready') {
+      @if (groups().length === 0) {
+        <p class="empty">{{ 'suppliers.rates.empty' | translate }}</p>
+      } @else {
+        <div class="table-wrapper">
+          <table class="rates">
+            <thead>
+              <tr>
+                <th scope="col">{{ 'suppliers.rates.fields.period' | translate }}</th>
+                <th scope="col">{{ 'suppliers.rates.fields.label' | translate }}</th>
+                <th scope="col">{{ 'suppliers.rates.fields.amount' | translate }}</th>
+                @if (canWrite()) {
+                  <th scope="col">{{ 'crm.list.actions' | translate }}</th>
+                }
+              </tr>
+            </thead>
+            @for (g of groups(); track g.basis) {
+              <tbody class="group" [attr.data-basis]="g.basis">
+                <tr class="group-header">
+                  <th scope="rowgroup" [attr.colspan]="canWrite() ? 4 : 3">
+                    {{ basisKey(g.basis) | translate }}
+                  </th>
+                </tr>
+                @for (r of g.rates; track r.id) {
+                  <tr [attr.data-id]="r.id" [class.conflict]="r.id === conflictId()">
+                    <td class="period">
+                      {{ 'suppliers.rates.from' | translate }}
+                      <bdi>{{ r.validFrom | date: periodFormat : undefined : lang() }}</bdi>
+                      {{ 'suppliers.rates.to' | translate }}
+                      <bdi>{{ r.validTo | date: periodFormat : undefined : lang() }}</bdi>
+                    </td>
+                    <td class="label">
+                      <bdi>{{ r.label }}</bdi>
+                    </td>
+                    <td class="amount">
+                      <bdi dir="ltr">{{ money(r.purchase) }}</bdi>
+                    </td>
+                    @if (canWrite()) {
+                      <td>
+                        <div class="row-actions">
+                          @if (r.archived) {
+                            <button
+                              type="button"
+                              class="restore-rate"
+                              [disabled]="busy()"
+                              (click)="restore(r)"
+                            >
+                              {{ 'crm.actions.restore' | translate }}
+                            </button>
+                          } @else {
+                            @if (canEdit()) {
+                              <button
+                                type="button"
+                                class="edit-rate"
+                                [disabled]="busy()"
+                                (click)="openEdit(r)"
+                              >
+                                {{ 'crm.actions.edit' | translate }}
+                              </button>
+                            }
+                            <button
+                              type="button"
+                              class="archive-rate"
+                              [disabled]="busy()"
+                              (click)="askArchive(r)"
+                            >
+                              {{ 'crm.actions.archive' | translate }}
+                            </button>
+                          }
+                        </div>
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            }
+          </table>
+        </div>
+      }
+    }
+  }
+</section>
+
+@if (toArchive(); as rate) {
+  <app-confirm-dialog
+    titleKey="suppliers.rates.confirmArchive.title"
+    messageKey="suppliers.rates.confirmArchive.message"
+    confirmKey="crm.actions.archive"
+    [subject]="archiveSubject(rate)"
+    (confirmed)="confirmArchive()"
+    (cancelled)="cancelArchive()"
+  />
+}

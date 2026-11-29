@@ -1,0 +1,134 @@
+<section class="supplier-list">
+  <header class="page-header">
+    <h1>{{ 'suppliers.list.title' | translate }}</h1>
+    @if (loading()) {
+      <span class="spinner" role="status" [attr.aria-label]="'common.loading' | translate"></span>
+    }
+    @if (canWrite()) {
+      <a class="primary new" routerLink="/suppliers/new">{{ 'suppliers.list.new' | translate }}</a>
+    }
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button
+      type="button"
+      role="tab"
+      class="tab-active"
+      [attr.aria-selected]="!params().archived"
+      (click)="setArchived(false)"
+    >
+      {{ 'crm.list.active' | translate }}
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="tab-archived"
+      [attr.aria-selected]="params().archived"
+      (click)="setArchived(true)"
+    >
+      {{ 'crm.list.archived' | translate }}
+    </button>
+  </div>
+
+  <div class="toolbar">
+    <app-search-box
+      class="search"
+      labelKey="suppliers.list.search"
+      [value]="params().q"
+      (search)="search($event)"
+    />
+    <label class="field">
+      <span>{{ 'suppliers.fields.type' | translate }}</span>
+      <select class="filter-type" (change)="setType(fieldValue($event))">
+        <option value="" [selected]="params().type === null">
+          {{ 'suppliers.list.allTypes' | translate }}
+        </option>
+        @for (t of types; track t) {
+          <option [value]="t" [selected]="params().type === t">{{ typeKey(t) | translate }}</option>
+        }
+      </select>
+    </label>
+    <app-search-box
+      class="filter-city"
+      labelKey="suppliers.list.city"
+      [value]="params().city ?? ''"
+      (search)="setCity($event)"
+    />
+    <label class="field">
+      <span>{{ 'crm.list.sort.label' | translate }}</span>
+      <select class="sort" (change)="setSort(fieldValue($event))">
+        @for (s of sorts; track s) {
+          <option [value]="s" [selected]="params().sort === s">
+            {{ sortKeys[s] | translate }}
+          </option>
+        }
+      </select>
+    </label>
+  </div>
+
+  @switch (state()) {
+    @case ('error') {
+      <div class="load-error" role="alert">
+        <span>{{ 'crm.list.loadError' | translate }}</span>
+        <button type="button" class="retry" (click)="retry()">
+          {{ 'common.retry' | translate }}
+        </button>
+      </div>
+    }
+    @case ('ready') {
+      @if (result(); as r) {
+        @if (r.items.length === 0) {
+          <p class="empty">{{ 'crm.list.empty' | translate }}</p>
+        } @else {
+          <div class="table-wrapper">
+            <table class="suppliers">
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'suppliers.fields.name' | translate }}</th>
+                  <th scope="col">{{ 'suppliers.fields.type' | translate }}</th>
+                  <th scope="col">{{ 'suppliers.fields.city' | translate }}</th>
+                  <th scope="col">{{ 'suppliers.fields.country' | translate }}</th>
+                  <th scope="col">{{ 'suppliers.fields.currency' | translate }}</th>
+                  <th scope="col">{{ 'crm.fields.phone' | translate }}</th>
+                  <th scope="col">{{ 'suppliers.list.productCount' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (s of r.items; track s.id) {
+                  <tr class="row-link" [attr.data-id]="s.id" (click)="open(s.id, $event)">
+                    <td class="name">
+                      <a [routerLink]="['/suppliers', s.id]"
+                        ><bdi>{{ s.name }}</bdi></a
+                      >
+                    </td>
+                    <td class="type">{{ typeKey(s.type) | translate }}</td>
+                    <td class="city">
+                      <bdi>{{ s.city }}</bdi>
+                    </td>
+                    <td class="country">{{ countryLabel(s.country) }}</td>
+                    <td class="currency">
+                      <bdi dir="ltr">{{ s.defaultCurrency }}</bdi>
+                    </td>
+                    <td class="phone">
+                      <bdi dir="ltr">{{ s.phone }}</bdi>
+                    </td>
+                    <td class="product-count">
+                      <bdi dir="ltr">{{ s.productCount }}</bdi>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        <app-pagination
+          [page]="r.page"
+          [totalPages]="r.totalPages"
+          [total]="r.totalElements"
+          [disabled]="loading()"
+          (pageChange)="goTo($event)"
+        />
+      }
+    }
+  }
+</section>

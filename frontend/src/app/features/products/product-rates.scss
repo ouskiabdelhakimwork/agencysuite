@@ -1,0 +1,25 @@
+// Tarifs : en-tete de groupe (base) et ligne en conflit d'un 409 rate-overlap (proprietes
+// logiques uniquement : la marque de conflit suit le sens de lecture).
+.group-header th {
+  padding-block-start: 1rem;
+  background: var(--color-background);
+  text-align: start;
+}
+
+tr.conflict {
+  background: var(--color-danger-surface);
+
+  td:first-child {
+    border-inline-start: 4px solid var(--color-danger);
+  }
+}
+
+td.amount {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+h3 {
+  margin-block: 0 1rem;
+  font-size: 1rem;
+}

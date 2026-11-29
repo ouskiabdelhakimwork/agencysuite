@@ -23,7 +23,8 @@
     "adminUsers": "المستخدمون",
     "adminAudit": "سجل النشاط",
     "customers": "الزبناء",
-    "travelers": "المسافرون"
+    "travelers": "المسافرون",
+    "suppliers": "المورّدون"
   },
   "module": {
     "TRAVEL": {
@@ -446,6 +447,159 @@
         "archived": "مؤرشف",
         "linked": "تم ربط الزبون.",
         "unlinked": "تم فك ربط الزبون."
+      }
+    }
+  },
+  "suppliers": {
+    "type": {
+      "HOTEL": "فندق",
+      "RIAD": "رياض",
+      "TRANSPORT": "ناقل",
+      "AIRLINE": "شركة طيران",
+      "DMC": "وكالة استقبال (DMC)",
+      "RESTAURANT": "مطعم",
+      "VENUE": "فضاء للتظاهرات",
+      "GUIDE": "مرشد",
+      "ACTIVITY": "أنشطة",
+      "TECHNICAL": "مزوّد تقني",
+      "INSURER": "شركة تأمين",
+      "OTHER": "أخرى"
+    },
+    "productType": {
+      "ACCOMMODATION": "إقامة",
+      "TRANSFER": "نقل",
+      "EXCURSION": "رحلة",
+      "ROOM_HIRE": "كراء قاعة",
+      "CATERING": "إطعام",
+      "FLIGHT": "رحلة جوية",
+      "OTHER": "أخرى"
+    },
+    "rateBasis": {
+      "SINGLE": "فردية",
+      "DOUBLE": "مزدوجة",
+      "TRIPLE": "ثلاثية",
+      "QUADRUPLE": "رباعية",
+      "PER_PERSON": "للشخص",
+      "PER_UNIT": "للوحدة"
+    },
+    "fields": {
+      "type": "النوع",
+      "name": "الاسم",
+      "ice": "ICE",
+      "contactName": "جهة الاتصال",
+      "addressLine": "العنوان",
+      "city": "المدينة",
+      "country": "البلد",
+      "currency": "العملة",
+      "defaultCurrency": "العملة الافتراضية",
+      "paymentTerms": "شروط الأداء"
+    },
+    "list": {
+      "title": "المورّدون",
+      "new": "مورّد جديد",
+      "search": "البحث عن مورّد (الاسم، البريد الإلكتروني، الهاتف، ICE، المدينة)",
+      "allTypes": "جميع الأنواع",
+      "city": "المدينة",
+      "productCount": "الخدمات"
+    },
+    "detail": {
+      "back": "العودة إلى المورّدين",
+      "newTitle": "مورّد جديد",
+      "create": "إنشاء المورّد",
+      "notFound": "هذا المورّد غير موجود.",
+      "loadError": "تعذّر تحميل هذا المورّد.",
+      "archivedBanner": "مورّد مؤرشف",
+      "saved": "تم حفظ المورّد.",
+      "archivedDone": "تمت أرشفة المورّد.",
+      "restoredDone": "تم استرجاع المورّد.",
+      "currencyKept": "تحتفظ الأسعار الحالية بعملتها.",
+      "tabs": {
+        "info": "المعلومات",
+        "products": "الخدمات"
+      },
+      "confirmArchive": {
+        "title": "أرشفة هذا المورّد؟",
+        "message": "لن يظهر بعد الآن في قائمة المورّدين النشطين، ولا خدماته. يمكنك استرجاعه لاحقًا."
+      }
+    },
+    "products": {
+      "new": "خدمة جديدة",
+      "newTitle": "خدمة جديدة",
+      "create": "إنشاء الخدمة",
+      "active": "النشطة",
+      "archived": "المؤرشفة",
+      "empty": "لا توجد أي خدمة."
+    },
+    "product": {
+      "back": "العودة إلى المورّد",
+      "backToList": "العودة إلى المورّدين",
+      "notFound": "هذه الخدمة غير موجودة.",
+      "loadError": "تعذّر تحميل هذه الخدمة.",
+      "supplier": "المورّد",
+      "supplierArchived": "مورّد مؤرشف",
+      "archivedBanner": "خدمة مؤرشفة",
+      "saved": "تم حفظ الخدمة.",
+      "archivedDone": "تمت أرشفة الخدمة.",
+      "restoredDone": "تم استرجاع الخدمة.",
+      "languages": {
+        "fr": "الفرنسية",
+        "ar": "العربية",
+        "en": "الإنجليزية"
+      },
+      "fields": {
+        "type": "النوع",
+        "name": "الاسم",
+        "description": "الوصف",
+        "cancellationPolicy": "شروط الإلغاء (داخلية)"
+      },
+      "errors": {
+        "nameRequired": "أدخل الاسم بلغة واحدة على الأقل."
+      },
+      "confirmArchive": {
+        "title": "أرشفة هذه الخدمة؟",
+        "message": "لن تظهر بعد الآن في قائمة الخدمات النشطة؛ تُحفظ أسعارها. يمكنك استرجاعها لاحقًا."
+      }
+    },
+    "rates": {
+      "title": "الأسعار",
+      "add": "إضافة سعر",
+      "newTitle": "سعر جديد",
+      "editTitle": "تعديل السعر",
+      "empty": "لا يوجد أي سعر.",
+      "validOn": "صالحة بتاريخ",
+      "from": "من",
+      "to": "إلى",
+      "saved": "تم حفظ السعر.",
+      "archivedDone": "تمت أرشفة السعر.",
+      "restoredDone": "تم استرجاع السعر.",
+      "overlap": "تتداخل هذه الفترة مع السعر الممتد من {{from}} إلى {{to}}.",
+      "fields": {
+        "basis": "الأساس",
+        "period": "الفترة",
+        "validFrom": "تاريخ البداية",
+        "validTo": "تاريخ النهاية",
+        "label": "التسمية",
+        "amount": "المبلغ",
+        "currency": "العملة"
+      },
+      "errors": {
+        "periodOrder": "يجب أن يكون تاريخ النهاية مساويًا لتاريخ البداية أو بعده.",
+        "amountMalformed": "مبلغ غير صالح: أرقام فقط، مع نقطة أو فاصلة.",
+        "amountTooLarge": "مبلغ كبير جدًا: 15 رقمًا على الأكثر قبل الفاصلة.",
+        "amountDecimals": "{{max}} أرقام عشرية على الأكثر لهذه العملة.",
+        "amountNoDecimals": "لا تقبل هذه العملة أرقامًا عشرية.",
+        "amountNotPositive": "يجب أن يكون المبلغ أكبر من صفر."
+      },
+      "amountReason": {
+        "UNKNOWN_CURRENCY": "عملة غير معروفة.",
+        "MALFORMED_AMOUNT": "مبلغ غير صالح.",
+        "TOO_MANY_DECIMALS": "أرقام عشرية كثيرة جدًا لهذه العملة ({{max}} على الأكثر).",
+        "TOO_LARGE": "مبلغ كبير جدًا.",
+        "NOT_POSITIVE": "يجب أن يكون المبلغ أكبر من صفر."
+      },
+      "confirmArchive": {
+        "title": "أرشفة هذا السعر؟",
+        "message": "لن يُقترح السعر المؤرشف بعد الآن؛ يمكنك استرجاعه لاحقًا."
       }
     }
   }

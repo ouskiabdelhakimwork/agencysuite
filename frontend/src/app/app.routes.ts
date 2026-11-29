@@ -73,6 +73,29 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/travelers/traveler-detail').then((m) => m.TravelerDetail),
       },
+      // Fournisseurs et prestations : socle, lecture pour tout utilisateur d'agence ; la creation
+      // demande supplier.write (confort : le serveur controle chaque appel).
+      {
+        path: 'suppliers',
+        loadComponent: () =>
+          import('./features/suppliers/supplier-list').then((m) => m.SupplierList),
+      },
+      {
+        path: 'suppliers/new',
+        canMatch: [requiresPermission('supplier.write')],
+        loadComponent: () =>
+          import('./features/suppliers/supplier-detail').then((m) => m.SupplierDetail),
+      },
+      {
+        path: 'suppliers/:id',
+        loadComponent: () =>
+          import('./features/suppliers/supplier-detail').then((m) => m.SupplierDetail),
+      },
+      {
+        path: 'products/:id',
+        loadComponent: () =>
+          import('./features/products/product-detail').then((m) => m.ProductDetail),
+      },
       // Administration : confort d'affichage, le serveur controle chaque appel (@RequiresPermission).
       {
         path: 'administration/utilisateurs',

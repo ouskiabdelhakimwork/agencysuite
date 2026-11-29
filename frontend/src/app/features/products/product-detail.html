@@ -1,0 +1,160 @@
+<section class="product-detail">
+  @switch (state()) {
+    @case ('loading') {
+      <a class="back" routerLink="/suppliers">{{ 'suppliers.product.backToList' | translate }}</a>
+      <span class="spinner" role="status" [attr.aria-label]="'common.loading' | translate"></span>
+    }
+    @case ('not-found') {
+      <a class="back" routerLink="/suppliers">{{ 'suppliers.product.backToList' | translate }}</a>
+      <p class="empty not-found">{{ 'suppliers.product.notFound' | translate }}</p>
+    }
+    @case ('error') {
+      <a class="back" routerLink="/suppliers">{{ 'suppliers.product.backToList' | translate }}</a>
+      <div class="load-error" role="alert">
+        <span>{{ 'suppliers.product.loadError' | translate }}</span>
+        <button type="button" class="retry" (click)="retry()">
+          {{ 'common.retry' | translate }}
+        </button>
+      </div>
+    }
+    @case ('ready') {
+      @if (product(); as p) {
+        <a class="back" [routerLink]="['/suppliers', p.supplier.id]">{{
+          'suppliers.product.back' | translate
+        }}</a>
+        <header class="page-header">
+          <h1>
+            @if (title(); as t) {
+              <bdi class="product-name" [attr.lang]="t.lang" [attr.dir]="dir(t.lang)">{{
+                t.value
+              }}</bdi>
+            } @else {
+              —
+            }
+          </h1>
+          <span class="badge product-type">{{ typeKey(p.type) | translate }}</span>
+          <span class="product-supplier"
+            >{{ 'suppliers.product.supplier' | translate }} :
+            <a [routerLink]="['/suppliers', p.supplier.id]"
+              ><bdi>{{ p.supplier.name }}</bdi></a
+            >
+            @if (p.supplier.archived) {
+              &ngsp;<span class="badge supplier-archived">{{
+                'suppliers.product.supplierArchived' | translate
+              }}</span>
+            }
+          </span>
+          @if (canWrite() && !editing() && !p.archived) {
+            <div class="actions">
+              <button type="button" class="archive" [disabled]="busy()" (click)="askArchive()">
+                {{ 'crm.actions.archive' | translate }}
+              </button>
+            </div>
+          }
+        </header>
+
+        @if (p.archived) {
+          <div class="archived-banner" role="status">
+            <span>{{ 'suppliers.product.archivedBanner' | translate }}</span>
+            @if (canWrite()) {
+              <button type="button" class="restore" [disabled]="busy()" (click)="restore()">
+                {{ 'crm.actions.restore' | translate }}
+              </button>
+            }
+          </div>
+        }
+
+        @if (notice(); as n) {
+          <app-notice [notice]="n" (closed)="dismissNotice()" />
+        }
+
+        @if (editing()) {
+          <app-product-form
+            [product]="formProduct()"
+            [busy]="busy()"
+            [error]="formError()"
+            (submitted)="save($event)"
+            (cancelled)="cancelEdit()"
+            (reload)="reloadAfterConflict()"
+          />
+        } @else {
+          <dl class="grid info">
+            <div>
+              <dt>{{ 'suppliers.product.fields.type' | translate }}</dt>
+              <dd class="value-type">{{ typeKey(p.type) | translate }}</dd>
+            </div>
+            @for (l of languages; track l) {
+              <div>
+                <dt>
+                  {{ 'suppliers.product.fields.name' | translate }} ({{
+                    'suppliers.product.languages.' + l | translate
+                  }})
+                </dt>
+                <dd [class]="'value-name-' + l">
+                  @if (text(p.name, l); as value) {
+                    <bdi [attr.lang]="l" [attr.dir]="dir(l)">{{ value }}</bdi>
+                  } @else {
+                    —
+                  }
+                </dd>
+              </div>
+            }
+            @for (l of languages; track l) {
+              <div class="wide">
+                <dt>
+                  {{ 'suppliers.product.fields.description' | translate }} ({{
+                    'suppliers.product.languages.' + l | translate
+                  }})
+                </dt>
+                <dd [class]="'value-description-' + l">
+                  @if (text(p.description, l); as value) {
+                    <bdi [attr.lang]="l" [attr.dir]="dir(l)">{{ value }}</bdi>
+                  } @else {
+                    —
+                  }
+                </dd>
+              </div>
+            }
+            <div class="wide">
+              <dt>{{ 'suppliers.product.fields.cancellationPolicy' | translate }}</dt>
+              <dd class="value-cancellation">
+                <bdi>{{ p.cancellationPolicy || '—' }}</bdi>
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'crm.fields.updatedAt' | translate }}</dt>
+              <dd>
+                <bdi>{{ p.updatedAt | date: dateFormat : undefined : lang() }}</bdi>
+              </dd>
+            </div>
+          </dl>
+          @if (canWrite()) {
+            <div class="buttons">
+              <button type="button" class="primary edit" (click)="startEdit()">
+                {{ 'crm.actions.edit' | translate }}
+              </button>
+            </div>
+          }
+        }
+
+        <app-product-rates
+          [productId]="p.id"
+          [productArchived]="p.archived"
+          [defaultCurrency]="supplierCurrency()"
+          [canWrite]="canWrite()"
+        />
+      }
+    }
+  }
+</section>
+
+@if (confirmingArchive()) {
+  <app-confirm-dialog
+    titleKey="suppliers.product.confirmArchive.title"
+    messageKey="suppliers.product.confirmArchive.message"
+    confirmKey="crm.actions.archive"
+    [subject]="title()?.value ?? null"
+    (confirmed)="archive()"
+    (cancelled)="cancelArchive()"
+  />
+}
