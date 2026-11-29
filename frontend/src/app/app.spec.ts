@@ -213,6 +213,26 @@ describe('App', () => {
     );
   }
 
+  function crmLinks(el: HTMLElement) {
+    return Array.from(el.querySelectorAll('nav.shell-nav a.crm-link')).map((a) => ({
+      id: a.getAttribute('data-crm'),
+      href: a.getAttribute('href'),
+      text: a.textContent?.trim(),
+    }));
+  }
+
+  it('shows Customers and Travelers to every agency user, without any permission', async () => {
+    const fixture = TestBed.createComponent(App);
+    expect(crmLinks(await settle(fixture))).toEqual([]);
+
+    const el = await loadProfile(fixture, () => http.expectOne(ME_URL).flush(PROFILE));
+
+    expect(crmLinks(el)).toEqual([
+      { id: 'customers', href: '/customers', text: fr.nav.customers },
+      { id: 'travelers', href: '/travelers', text: fr.nav.travelers },
+    ]);
+  });
+
   it('hides the Administration section without any admin permission', async () => {
     const fixture = TestBed.createComponent(App);
     const el = await loadProfile(fixture, () =>

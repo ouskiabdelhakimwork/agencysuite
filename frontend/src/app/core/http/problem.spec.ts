@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { problemCode, problemDetail } from './problem';
+import { problemCode, problemDetail, problemProperty } from './problem';
 
 function error(body: unknown, status = 409): HttpErrorResponse {
   return new HttpErrorResponse({ error: body, status });
@@ -21,6 +21,18 @@ describe('problem', () => {
     ['no body', null],
   ])('gives no detail for %s', (_label, body) => {
     expect(problemDetail(error(body))).toBeNull();
+  });
+
+  it('reads an extra property of a backend problem only', () => {
+    const candidates = [{ id: 'c1', name: 'Atlas Voyages', criteria: ['PHONE'] }];
+    const duplicate = error({ type: 'urn:agencysuite:problem:possible-duplicate', candidates });
+
+    expect(problemProperty(duplicate, 'candidates')).toEqual(candidates);
+    expect(problemProperty(duplicate, 'missing')).toBeUndefined();
+    expect(problemProperty(duplicate, 'toString')).toBeUndefined();
+    expect(
+      problemProperty(error({ type: 'about:blank', candidates }), 'candidates'),
+    ).toBeUndefined();
   });
 
   it('ignores errors that are not HTTP errors', () => {

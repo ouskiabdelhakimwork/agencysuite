@@ -1,0 +1,144 @@
+<section class="customer-list">
+  <header class="page-header">
+    <h1>{{ 'crm.customers.list.title' | translate }}</h1>
+    @if (loading()) {
+      <span class="spinner" role="status" [attr.aria-label]="'common.loading' | translate"></span>
+    }
+    @if (canWrite()) {
+      <a class="primary new" routerLink="/customers/new">{{
+        'crm.customers.list.new' | translate
+      }}</a>
+    }
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button
+      type="button"
+      role="tab"
+      class="tab-active"
+      [attr.aria-selected]="!params().archived"
+      (click)="setArchived(false)"
+    >
+      {{ 'crm.list.active' | translate }}
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="tab-archived"
+      [attr.aria-selected]="params().archived"
+      (click)="setArchived(true)"
+    >
+      {{ 'crm.list.archived' | translate }}
+    </button>
+  </div>
+
+  <div class="toolbar">
+    <app-search-box
+      class="search"
+      labelKey="crm.customers.list.search"
+      [value]="params().q"
+      (search)="search($event)"
+    />
+    <label class="field">
+      <span>{{ 'crm.customers.fields.type' | translate }}</span>
+      <select class="filter-type" (change)="setType(fieldValue($event))">
+        <option value="" [selected]="params().type === null">
+          {{ 'crm.customers.list.allTypes' | translate }}
+        </option>
+        @for (t of types; track t) {
+          <option [value]="t" [selected]="params().type === t">{{ typeKey(t) | translate }}</option>
+        }
+      </select>
+    </label>
+    <label class="field">
+      <span>{{ 'crm.customers.fields.owner' | translate }}</span>
+      <select class="filter-owner" (change)="setOwner(fieldValue($event))">
+        <option value="" [selected]="params().ownerUserId === null">
+          {{ 'crm.customers.list.allOwners' | translate }}
+        </option>
+        @for (m of team.members(); track m.id) {
+          <option [value]="m.id" [selected]="params().ownerUserId === m.id">
+            {{ m.fullName || '—' }}
+          </option>
+        }
+        @if (unknownOwner()) {
+          <option [value]="params().ownerUserId" selected>
+            {{ 'crm.owner.unknown' | translate }}
+          </option>
+        }
+      </select>
+    </label>
+    <label class="field">
+      <span>{{ 'crm.list.sort.label' | translate }}</span>
+      <select class="sort" (change)="setSort(fieldValue($event))">
+        @for (s of sorts; track s) {
+          <option [value]="s" [selected]="params().sort === s">
+            {{ sortKeys[s] | translate }}
+          </option>
+        }
+      </select>
+    </label>
+  </div>
+
+  @switch (state()) {
+    @case ('error') {
+      <div class="load-error" role="alert">
+        <span>{{ 'crm.list.loadError' | translate }}</span>
+        <button type="button" class="retry" (click)="retry()">
+          {{ 'common.retry' | translate }}
+        </button>
+      </div>
+    }
+    @case ('ready') {
+      @if (result(); as r) {
+        @if (r.items.length === 0) {
+          <p class="empty">{{ 'crm.list.empty' | translate }}</p>
+        } @else {
+          <div class="table-wrapper">
+            <table class="customers">
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'crm.customers.fields.name' | translate }}</th>
+                  <th scope="col">{{ 'crm.customers.fields.type' | translate }}</th>
+                  <th scope="col">{{ 'crm.customers.fields.city' | translate }}</th>
+                  <th scope="col">{{ 'crm.fields.phone' | translate }}</th>
+                  <th scope="col">{{ 'crm.fields.email' | translate }}</th>
+                  <th scope="col">{{ 'crm.customers.fields.owner' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (c of r.items; track c.id) {
+                  <tr class="row-link" [attr.data-id]="c.id" (click)="open(c.id, $event)">
+                    <td class="name">
+                      <a [routerLink]="['/customers', c.id]"
+                        ><bdi>{{ c.name }}</bdi></a
+                      >
+                    </td>
+                    <td class="type">{{ typeKey(c.type) | translate }}</td>
+                    <td class="city">
+                      <bdi>{{ c.city }}</bdi>
+                    </td>
+                    <td class="phone">
+                      <bdi dir="ltr">{{ c.phone }}</bdi>
+                    </td>
+                    <td class="email">
+                      <bdi dir="ltr">{{ c.email }}</bdi>
+                    </td>
+                    <td class="owner"><app-owner-name [userId]="c.ownerUserId" /></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        <app-pagination
+          [page]="r.page"
+          [totalPages]="r.totalPages"
+          [total]="r.totalElements"
+          [disabled]="loading()"
+          (pageChange)="goTo($event)"
+        />
+      }
+    }
+  }
+</section>

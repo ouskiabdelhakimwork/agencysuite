@@ -48,6 +48,15 @@ describe('AuditApi', () => {
       'ROLE_REVOKED',
       'USER_DISABLED',
       'USER_ENABLED',
+      'CUSTOMER_ARCHIVED',
+      'CUSTOMER_RESTORED',
+      'TRAVELER_ARCHIVED',
+      'TRAVELER_RESTORED',
+      'SUPPLIER_ARCHIVED',
+      'SUPPLIER_RESTORED',
+      'PRODUCT_ARCHIVED',
+      'PRODUCT_RESTORED',
+      'REQUEST_STATUS_CHANGED',
     ]);
   });
 });

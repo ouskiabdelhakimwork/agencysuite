@@ -39,6 +39,40 @@ export const routes: Routes = [
         loadComponent: () => import('./features/home/home').then((m) => m.Home),
       },
       ...moduleRoutes,
+      // CRM (socle, sans module activable) : lecture ouverte a tout utilisateur de l'agence,
+      // creation reservee a crm.write. Confort d'affichage : le serveur controle chaque appel.
+      {
+        path: 'customers',
+        loadComponent: () =>
+          import('./features/customers/customer-list').then((m) => m.CustomerList),
+      },
+      {
+        path: 'customers/new',
+        canMatch: [requiresPermission('crm.write')],
+        loadComponent: () =>
+          import('./features/customers/customer-detail').then((m) => m.CustomerDetail),
+      },
+      {
+        path: 'customers/:id',
+        loadComponent: () =>
+          import('./features/customers/customer-detail').then((m) => m.CustomerDetail),
+      },
+      {
+        path: 'travelers',
+        loadComponent: () =>
+          import('./features/travelers/traveler-list').then((m) => m.TravelerList),
+      },
+      {
+        path: 'travelers/new',
+        canMatch: [requiresPermission('crm.write')],
+        loadComponent: () =>
+          import('./features/travelers/traveler-detail').then((m) => m.TravelerDetail),
+      },
+      {
+        path: 'travelers/:id',
+        loadComponent: () =>
+          import('./features/travelers/traveler-detail').then((m) => m.TravelerDetail),
+      },
       // Administration : confort d'affichage, le serveur controle chaque appel (@RequiresPermission).
       {
         path: 'administration/utilisateurs',

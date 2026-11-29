@@ -172,6 +172,28 @@ describe('AdminAudit', () => {
     expect(el.textContent).not.toContain('SOMETHING_NEW');
   });
 
+  it('translates the archive, restore and request status actions of step 5', async () => {
+    const actions = [
+      ['CUSTOMER_ARCHIVED', 'CUSTOMER', 'Client archivé'],
+      ['CUSTOMER_RESTORED', 'CUSTOMER', 'Client restauré'],
+      ['TRAVELER_ARCHIVED', 'TRAVELER', 'Voyageur archivé'],
+      ['TRAVELER_RESTORED', 'TRAVELER', 'Voyageur restauré'],
+      ['SUPPLIER_ARCHIVED', 'SUPPLIER', 'Fournisseur archivé'],
+      ['SUPPLIER_RESTORED', 'SUPPLIER', 'Fournisseur restauré'],
+      ['PRODUCT_ARCHIVED', 'PRODUCT', 'Prestation archivée'],
+      ['PRODUCT_RESTORED', 'PRODUCT', 'Prestation restaurée'],
+      ['REQUEST_STATUS_CHANGED', 'CUSTOMER_REQUEST', "Statut d'une demande modifié"],
+    ] as const;
+    const entityId = '0190a1b2-0000-7000-8000-0000000000c1';
+    await render({
+      result: page(actions.map(([action, entityType]) => event({ action, entityType, entityId }))),
+    });
+
+    expect(cells('action')).toEqual(actions.map(([, , label]) => label));
+    // Aucune cible affichee pour ces objets : jamais l'identifiant brut.
+    expect(el.textContent).not.toContain(entityId);
+  });
+
   it('names the authors without any technical identifier', async () => {
     await render();
 

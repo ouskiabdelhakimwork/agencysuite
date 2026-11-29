@@ -1,0 +1,118 @@
+<section class="customer-travelers">
+  @if (notice(); as n) {
+    <app-notice [notice]="n" (closed)="dismissNotice()" />
+  }
+
+  @if (canWrite()) {
+    <div class="buttons">
+      <button type="button" class="link-traveler" [disabled]="busy()" (click)="openLink()">
+        {{ 'crm.customers.travelers.link' | translate }}
+      </button>
+      <button type="button" class="primary create-traveler" (click)="createFromCustomer()">
+        {{ 'crm.customers.travelers.createFromCustomer' | translate }}
+      </button>
+    </div>
+  }
+
+  @if (linking()) {
+    <div class="panel link-panel">
+      <h2>{{ 'crm.customers.travelers.link' | translate }}</h2>
+      <app-search-box labelKey="crm.customers.travelers.search" (search)="search($event)" />
+      @if (candidates(); as found) {
+        @if (found.length === 0) {
+          <p class="empty">{{ 'crm.list.empty' | translate }}</p>
+        } @else {
+          <ul class="results">
+            @for (t of found; track t.id) {
+              <li [attr.data-id]="t.id">
+                <span class="grow"
+                  ><bdi>{{ t.lastName }} {{ t.firstName }}</bdi></span
+                >
+                <bdi dir="ltr">{{ t.phone }}</bdi>
+                <button type="button" class="link" [disabled]="busy()" (click)="link(t)">
+                  {{ 'crm.actions.link' | translate }}
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      }
+      <div class="buttons">
+        <button type="button" class="cancel" (click)="closeLink()">
+          {{ 'common.close' | translate }}
+        </button>
+      </div>
+    </div>
+  }
+
+  @switch (state()) {
+    @case ('error') {
+      <div class="load-error" role="alert">
+        <span>{{ 'crm.list.loadError' | translate }}</span>
+        <button type="button" class="retry" (click)="retry()">
+          {{ 'common.retry' | translate }}
+        </button>
+      </div>
+    }
+    @case ('ready') {
+      @if (result(); as r) {
+        @if (r.items.length === 0) {
+          <p class="empty">{{ 'crm.customers.travelers.empty' | translate }}</p>
+        } @else {
+          <div class="table-wrapper">
+            <table class="travelers">
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'crm.travelers.fields.lastName' | translate }}</th>
+                  <th scope="col">{{ 'crm.travelers.fields.firstName' | translate }}</th>
+                  <th scope="col">{{ 'crm.travelers.fields.nationality' | translate }}</th>
+                  <th scope="col">{{ 'crm.fields.phone' | translate }}</th>
+                  @if (canWrite()) {
+                    <th scope="col">{{ 'crm.list.actions' | translate }}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (t of r.items; track t.id) {
+                  <tr [attr.data-id]="t.id">
+                    <td class="name">
+                      <a [routerLink]="['/travelers', t.id]"
+                        ><bdi>{{ t.lastName }}</bdi></a
+                      >
+                    </td>
+                    <td>
+                      <bdi>{{ t.firstName }}</bdi>
+                    </td>
+                    <td>{{ countryLabel(t.nationality) }}</td>
+                    <td class="phone">
+                      <bdi dir="ltr">{{ t.phone }}</bdi>
+                    </td>
+                    @if (canWrite()) {
+                      <td>
+                        <button
+                          type="button"
+                          class="unlink"
+                          [disabled]="busy()"
+                          (click)="unlink(t)"
+                        >
+                          {{ 'crm.actions.unlink' | translate }}
+                        </button>
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <app-pagination
+            [page]="r.page"
+            [totalPages]="r.totalPages"
+            [total]="r.totalElements"
+            [disabled]="busy()"
+            (pageChange)="goTo($event)"
+          />
+        }
+      }
+    }
+  }
+</section>

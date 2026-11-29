@@ -105,6 +105,40 @@ describe('routes', () => {
     http.expectNone('/api/v1/users');
   });
 
+  it.each(['/customers/new', '/travelers/new'])(
+    'sends %s typed by hand back home without crm.write',
+    async (url) => {
+      const done = navigate(url);
+      await new Promise((resolve) => setTimeout(resolve));
+      http.expectOne('/api/v1/me').flush({
+        id: 'u',
+        email: 'reader@example.test',
+        fullName: 'Reader User',
+        agency: { id: 'a', name: 'Agence Test' },
+        roles: ['ACCOUNTANT'],
+        permissions: ['identity.read'],
+      });
+      await done;
+
+      expect(TestBed.inject(Router).url).toBe('/');
+      http.expectNone((r) => r.url.startsWith('/api/v1/customers'));
+      http.expectNone((r) => r.url.startsWith('/api/v1/travelers'));
+    },
+  );
+
+  it('opens the customer list without any module subscription', async () => {
+    const done = navigate('/customers');
+    await new Promise((resolve) => setTimeout(resolve));
+    await done;
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(TestBed.inject(Router).url).toBe('/customers');
+    http.expectNone('/api/v1/me/modules');
+    // Appels de la liste, annules a la destruction de la page par navigate().
+    http.match('/api/v1/team');
+    http.match((r) => r.url === '/api/v1/customers');
+  });
+
   it('opens an enabled module once signed in', async () => {
     const done = navigate('/travel');
     await new Promise((resolve) => setTimeout(resolve));

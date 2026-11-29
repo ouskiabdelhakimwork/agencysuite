@@ -112,7 +112,9 @@ describe('appConfig (real translation loader, interceptors and OIDC library)', (
     const el = fixture.nativeElement as HTMLElement;
 
     expect(el.querySelector('.brand-tagline')?.textContent?.trim()).toBe(fr.app.tagline);
-    expect(el.querySelector('a.nav-link')?.textContent?.trim()).toBe(fr.module.TRAVEL.name);
+    expect(el.querySelector('a.nav-link[data-module]')?.textContent?.trim()).toBe(
+      fr.module.TRAVEL.name,
+    );
     expect(el.querySelector('bdi.user-name')?.textContent?.trim()).toBe('Test User');
     expect(el.querySelector('button.logout')?.textContent?.trim()).toBe(fr.auth.logout);
     expect(localStorage.getItem('access_token')).toBeNull();

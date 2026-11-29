@@ -1,0 +1,117 @@
+<section class="traveler-list">
+  <header class="page-header">
+    <h1>{{ 'crm.travelers.list.title' | translate }}</h1>
+    @if (loading()) {
+      <span class="spinner" role="status" [attr.aria-label]="'common.loading' | translate"></span>
+    }
+    @if (canWrite()) {
+      <a class="primary new" routerLink="/travelers/new">{{
+        'crm.travelers.list.new' | translate
+      }}</a>
+    }
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button
+      type="button"
+      role="tab"
+      class="tab-active"
+      [attr.aria-selected]="!params().archived"
+      (click)="setArchived(false)"
+    >
+      {{ 'crm.list.active' | translate }}
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="tab-archived"
+      [attr.aria-selected]="params().archived"
+      (click)="setArchived(true)"
+    >
+      {{ 'crm.list.archived' | translate }}
+    </button>
+  </div>
+
+  <div class="toolbar">
+    <app-search-box
+      class="search"
+      labelKey="crm.travelers.list.search"
+      [value]="params().q"
+      (search)="search($event)"
+    />
+    <label class="field">
+      <span>{{ 'crm.list.sort.label' | translate }}</span>
+      <select class="sort" (change)="setSort(fieldValue($event))">
+        @for (s of sorts; track s) {
+          <option [value]="s" [selected]="params().sort === s">
+            {{ sortKeys[s] | translate }}
+          </option>
+        }
+      </select>
+    </label>
+  </div>
+
+  @switch (state()) {
+    @case ('error') {
+      <div class="load-error" role="alert">
+        <span>{{ 'crm.list.loadError' | translate }}</span>
+        <button type="button" class="retry" (click)="retry()">
+          {{ 'common.retry' | translate }}
+        </button>
+      </div>
+    }
+    @case ('ready') {
+      @if (result(); as r) {
+        @if (r.items.length === 0) {
+          <p class="empty">{{ 'crm.list.empty' | translate }}</p>
+        } @else {
+          <div class="table-wrapper">
+            <table class="travelers">
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'crm.travelers.fields.lastName' | translate }}</th>
+                  <th scope="col">{{ 'crm.travelers.fields.firstName' | translate }}</th>
+                  <th scope="col">{{ 'crm.travelers.list.nameAr' | translate }}</th>
+                  <th scope="col">{{ 'crm.travelers.fields.nationality' | translate }}</th>
+                  <th scope="col">{{ 'crm.fields.phone' | translate }}</th>
+                  <th scope="col">{{ 'crm.fields.email' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (t of r.items; track t.id) {
+                  <tr class="row-link" [attr.data-id]="t.id" (click)="open(t.id, $event)">
+                    <td class="last-name">
+                      <a [routerLink]="['/travelers', t.id]"
+                        ><bdi>{{ t.lastName }}</bdi></a
+                      >
+                    </td>
+                    <td class="first-name">
+                      <bdi>{{ t.firstName }}</bdi>
+                    </td>
+                    <td class="name-ar">
+                      <bdi dir="rtl" lang="ar">{{ t.lastNameAr }} {{ t.firstNameAr }}</bdi>
+                    </td>
+                    <td class="nationality">{{ countryLabel(t.nationality) }}</td>
+                    <td class="phone">
+                      <bdi dir="ltr">{{ t.phone }}</bdi>
+                    </td>
+                    <td class="email">
+                      <bdi dir="ltr">{{ t.email }}</bdi>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        <app-pagination
+          [page]="r.page"
+          [totalPages]="r.totalPages"
+          [total]="r.totalElements"
+          [disabled]="loading()"
+          (pageChange)="goTo($event)"
+        />
+      }
+    }
+  }
+</section>

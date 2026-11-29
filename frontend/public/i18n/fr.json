@@ -21,7 +21,9 @@
     "label": "Modules",
     "admin": "Administration",
     "adminUsers": "Utilisateurs",
-    "adminAudit": "Journal d'activité"
+    "adminAudit": "Journal d'activité",
+    "customers": "Clients",
+    "travelers": "Voyageurs"
   },
   "module": {
     "TRAVEL": {
@@ -105,7 +107,20 @@
     "close": "Fermer",
     "retry": "Réessayer",
     "loading": "Chargement…",
-    "genericError": "Une erreur est survenue. Réessayez dans quelques instants."
+    "genericError": "Une erreur est survenue. Réessayez dans quelques instants.",
+    "form": {
+      "required": "Champ obligatoire.",
+      "maxLength": "{{max}} caractères au plus.",
+      "email": "Adresse e-mail invalide.",
+      "invalid": "Valeur invalide."
+    },
+    "pagination": {
+      "label": "Pagination",
+      "previous": "Précédent",
+      "next": "Suivant",
+      "page": "Page",
+      "total": "Résultats :"
+    }
   },
   "admin": {
     "users": {
@@ -218,7 +233,16 @@
       "ROLE_ASSIGNED": "Rôle attribué",
       "ROLE_REVOKED": "Rôle retiré",
       "USER_DISABLED": "Utilisateur désactivé",
-      "USER_ENABLED": "Utilisateur réactivé"
+      "USER_ENABLED": "Utilisateur réactivé",
+      "CUSTOMER_ARCHIVED": "Client archivé",
+      "CUSTOMER_RESTORED": "Client restauré",
+      "TRAVELER_ARCHIVED": "Voyageur archivé",
+      "TRAVELER_RESTORED": "Voyageur restauré",
+      "SUPPLIER_ARCHIVED": "Fournisseur archivé",
+      "SUPPLIER_RESTORED": "Fournisseur restauré",
+      "PRODUCT_ARCHIVED": "Prestation archivée",
+      "PRODUCT_RESTORED": "Prestation restaurée",
+      "REQUEST_STATUS_CHANGED": "Statut d'une demande modifié"
     },
     "otherAction": "Autre action",
     "actor": {
@@ -226,6 +250,203 @@
       "platform": "Équipe AgencySuite",
       "system": "Système",
       "unknown": "Auteur inconnu"
+    }
+  },
+  "crm": {
+    "unknownValue": "Inconnu",
+    "hidden": "Masqué",
+    "actions": {
+      "edit": "Modifier",
+      "save": "Enregistrer",
+      "archive": "Archiver",
+      "restore": "Restaurer",
+      "delete": "Supprimer",
+      "link": "Rattacher",
+      "unlink": "Détacher"
+    },
+    "fields": {
+      "email": "E-mail",
+      "phone": "Téléphone",
+      "notes": "Notes",
+      "createdAt": "Créé le",
+      "updatedAt": "Modifié le"
+    },
+    "list": {
+      "active": "Actifs",
+      "archived": "Archivés",
+      "actions": "Actions",
+      "empty": "Aucun résultat.",
+      "loadError": "Impossible de charger la liste.",
+      "sort": {
+        "label": "Trier par",
+        "name": "Nom",
+        "newest": "Derniers créés",
+        "updated": "Derniers modifiés"
+      }
+    },
+    "customerType": {
+      "INDIVIDUAL": "Particulier",
+      "COMPANY": "Entreprise"
+    },
+    "source": {
+      "WEBSITE": "Site web",
+      "WHATSAPP": "WhatsApp",
+      "PHONE": "Téléphone",
+      "EMAIL": "E-mail",
+      "WALK_IN": "Visite en agence",
+      "REFERRAL": "Recommandation",
+      "SOCIAL_MEDIA": "Réseaux sociaux",
+      "TRADE_SHOW": "Salon professionnel",
+      "OTHER": "Autre"
+    },
+    "gender": {
+      "FEMALE": "Femme",
+      "MALE": "Homme",
+      "UNSPECIFIED": "Non précisé"
+    },
+    "owner": {
+      "unknown": "Utilisateur inconnu"
+    },
+    "stale": {
+      "message": "La fiche a été modifiée par quelqu'un d'autre.",
+      "reload": "Recharger"
+    },
+    "duplicate": {
+      "title": "Doublon probable",
+      "message": "Des fiches existantes ressemblent à celle que vous enregistrez. Vérifiez-les avant de continuer.",
+      "criteria": "En commun :",
+      "open": "Ouvrir cette fiche",
+      "confirm": "Enregistrer quand même",
+      "criterion": {
+        "EMAIL": "E-mail",
+        "PHONE": "Téléphone",
+        "ICE": "ICE",
+        "NAME_AND_BIRTH_DATE": "Nom et date de naissance",
+        "unknown": "Autre critère"
+      }
+    },
+    "customers": {
+      "list": {
+        "title": "Clients",
+        "new": "Nouveau client",
+        "search": "Rechercher un client (nom, e-mail, téléphone, ICE)",
+        "allTypes": "Tous les types",
+        "allOwners": "Tous les responsables"
+      },
+      "fields": {
+        "type": "Type",
+        "name": "Nom",
+        "ice": "ICE",
+        "ifNumber": "IF",
+        "rc": "RC",
+        "addressLine": "Adresse",
+        "city": "Ville",
+        "country": "Pays",
+        "preferredLocale": "Langue préférée",
+        "sector": "Secteur d'activité",
+        "source": "Source",
+        "owner": "Responsable"
+      },
+      "errors": {
+        "ice": "L'ICE compte exactement 15 chiffres."
+      },
+      "detail": {
+        "back": "Retour aux clients",
+        "newTitle": "Nouveau client",
+        "create": "Créer le client",
+        "notFound": "Ce client est introuvable.",
+        "loadError": "Impossible de charger ce client.",
+        "archivedBanner": "Client archivé",
+        "saved": "Client enregistré.",
+        "archivedDone": "Client archivé.",
+        "restoredDone": "Client restauré.",
+        "legalIdsCleared": "Un particulier n'a ni ICE, ni IF, ni RC : ces champs seront effacés à l'enregistrement.",
+        "tabs": {
+          "info": "Informations",
+          "contacts": "Contacts",
+          "travelers": "Voyageurs"
+        },
+        "confirmArchive": {
+          "title": "Archiver ce client ?",
+          "message": "Il n'apparaîtra plus dans la liste des clients actifs. Vous pourrez le restaurer."
+        }
+      },
+      "contacts": {
+        "add": "Ajouter un contact",
+        "newTitle": "Nouveau contact",
+        "editTitle": "Modifier le contact",
+        "empty": "Aucun contact pour le moment.",
+        "primary": "Principal",
+        "saved": "Contact enregistré.",
+        "deleted": "Contact supprimé.",
+        "fields": {
+          "fullName": "Nom complet",
+          "jobTitle": "Fonction",
+          "isPrimary": "Contact principal"
+        },
+        "confirmDelete": {
+          "title": "Supprimer ce contact ?",
+          "message": "Le contact sera supprimé définitivement."
+        }
+      },
+      "travelers": {
+        "link": "Rattacher un voyageur",
+        "search": "Rechercher un voyageur (nom, e-mail, téléphone)",
+        "createFromCustomer": "Créer le voyageur à partir du client",
+        "empty": "Aucun voyageur rattaché.",
+        "linked": "Voyageur rattaché.",
+        "unlinked": "Voyageur détaché."
+      }
+    },
+    "travelers": {
+      "list": {
+        "title": "Voyageurs",
+        "new": "Nouveau voyageur",
+        "search": "Rechercher un voyageur (nom, e-mail, téléphone)",
+        "nameAr": "Nom en arabe"
+      },
+      "fields": {
+        "lastName": "Nom",
+        "firstName": "Prénom",
+        "lastNameAr": "Nom en arabe",
+        "firstNameAr": "Prénom en arabe",
+        "gender": "Sexe",
+        "birthDate": "Date de naissance",
+        "birthPlace": "Lieu de naissance",
+        "nationality": "Nationalité",
+        "dietary": "Régime alimentaire",
+        "emergencyContactName": "Personne à prévenir",
+        "emergencyContactPhone": "Téléphone de la personne à prévenir"
+      },
+      "errors": {
+        "birthDate": "Date invalide : ni future, ni antérieure au 02/01/1900."
+      },
+      "detail": {
+        "back": "Retour aux voyageurs",
+        "newTitle": "Nouveau voyageur",
+        "create": "Créer le voyageur",
+        "notFound": "Ce voyageur est introuvable.",
+        "loadError": "Impossible de charger ce voyageur.",
+        "archivedBanner": "Voyageur archivé",
+        "saved": "Voyageur enregistré.",
+        "archivedDone": "Voyageur archivé.",
+        "restoredDone": "Voyageur restauré.",
+        "willLink": "Le voyageur sera rattaché au client :",
+        "prefilled": "Nom et prénom repris du client, coupés au premier espace : vérifiez-les avant d'enregistrer.",
+        "confirmArchive": {
+          "title": "Archiver ce voyageur ?",
+          "message": "Il n'apparaîtra plus dans la liste des voyageurs actifs. Ses rattachements sont conservés et vous pourrez le restaurer."
+        }
+      },
+      "customers": {
+        "title": "Clients rattachés",
+        "link": "Rattacher un client",
+        "search": "Rechercher un client (nom, e-mail, téléphone, ICE)",
+        "empty": "Aucun client rattaché.",
+        "archived": "Archivé",
+        "linked": "Client rattaché.",
+        "unlinked": "Client détaché."
+      }
     }
   }
 }

@@ -25,6 +25,18 @@
 
 <nav class="shell-nav" [attr.aria-label]="'nav.label' | translate">
   <ul class="nav-list">
+    @for (link of crmMenu(); track link.id) {
+      <li>
+        <a
+          class="nav-link crm-link"
+          [routerLink]="link.path"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          [attr.data-crm]="link.id"
+          >{{ link.key | translate }}</a
+        >
+      </li>
+    }
     @for (item of menu(); track item.code) {
       <li>
         <a

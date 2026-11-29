@@ -8,6 +8,12 @@ import { ModuleAccessService } from './core/modules/module-access.service';
 import { ShellNotice } from './core/ui/shell-notice.service';
 import { MODULE_CODES, modulePath } from './core/modules/module-code';
 
+/** Ecrans du CRM (socle), visibles par tout utilisateur d'agence, avant les modules. */
+const CRM_LINKS = [
+  { id: 'customers', path: '/customers', key: 'nav.customers' },
+  { id: 'travelers', path: '/travelers', key: 'nav.travelers' },
+] as const;
+
 /** Ecrans d'administration, dans l'ordre du menu. */
 const ADMIN_LINKS = [
   {
@@ -43,6 +49,9 @@ export class App {
       path: '/' + modulePath(code),
     })),
   );
+
+  /** Liens du CRM, des que le profil d'agence est charge (aucune permission de lecture requise). */
+  protected readonly crmMenu = computed(() => (this.user.profile() ? CRM_LINKS : []));
 
   /** Liens d'administration autorises (confort d'affichage : le serveur controle l'acces). */
   protected readonly adminMenu = computed(() =>

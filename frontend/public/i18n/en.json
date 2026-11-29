@@ -21,7 +21,9 @@
     "label": "Modules",
     "admin": "Administration",
     "adminUsers": "Users",
-    "adminAudit": "Activity log"
+    "adminAudit": "Activity log",
+    "customers": "Customers",
+    "travelers": "Travelers"
   },
   "module": {
     "TRAVEL": {
@@ -105,7 +107,20 @@
     "close": "Close",
     "retry": "Try again",
     "loading": "Loading…",
-    "genericError": "Something went wrong. Please try again in a moment."
+    "genericError": "Something went wrong. Please try again in a moment.",
+    "form": {
+      "required": "Required field.",
+      "maxLength": "{{max}} characters at most.",
+      "email": "Invalid email address.",
+      "invalid": "Invalid value."
+    },
+    "pagination": {
+      "label": "Pagination",
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Page",
+      "total": "Results:"
+    }
   },
   "admin": {
     "users": {
@@ -218,7 +233,16 @@
       "ROLE_ASSIGNED": "Role assigned",
       "ROLE_REVOKED": "Role removed",
       "USER_DISABLED": "User disabled",
-      "USER_ENABLED": "User enabled"
+      "USER_ENABLED": "User enabled",
+      "CUSTOMER_ARCHIVED": "Customer archived",
+      "CUSTOMER_RESTORED": "Customer restored",
+      "TRAVELER_ARCHIVED": "Traveler archived",
+      "TRAVELER_RESTORED": "Traveler restored",
+      "SUPPLIER_ARCHIVED": "Supplier archived",
+      "SUPPLIER_RESTORED": "Supplier restored",
+      "PRODUCT_ARCHIVED": "Service archived",
+      "PRODUCT_RESTORED": "Service restored",
+      "REQUEST_STATUS_CHANGED": "Request status changed"
     },
     "otherAction": "Other action",
     "actor": {
@@ -226,6 +250,203 @@
       "platform": "AgencySuite team",
       "system": "System",
       "unknown": "Unknown author"
+    }
+  },
+  "crm": {
+    "unknownValue": "Unknown",
+    "hidden": "Hidden",
+    "actions": {
+      "edit": "Edit",
+      "save": "Save",
+      "archive": "Archive",
+      "restore": "Restore",
+      "delete": "Delete",
+      "link": "Link",
+      "unlink": "Unlink"
+    },
+    "fields": {
+      "email": "Email",
+      "phone": "Phone",
+      "notes": "Notes",
+      "createdAt": "Created on",
+      "updatedAt": "Updated on"
+    },
+    "list": {
+      "active": "Active",
+      "archived": "Archived",
+      "actions": "Actions",
+      "empty": "No results.",
+      "loadError": "Unable to load the list.",
+      "sort": {
+        "label": "Sort by",
+        "name": "Name",
+        "newest": "Newest first",
+        "updated": "Recently updated"
+      }
+    },
+    "customerType": {
+      "INDIVIDUAL": "Individual",
+      "COMPANY": "Company"
+    },
+    "source": {
+      "WEBSITE": "Website",
+      "WHATSAPP": "WhatsApp",
+      "PHONE": "Phone",
+      "EMAIL": "Email",
+      "WALK_IN": "Walk-in",
+      "REFERRAL": "Referral",
+      "SOCIAL_MEDIA": "Social media",
+      "TRADE_SHOW": "Trade show",
+      "OTHER": "Other"
+    },
+    "gender": {
+      "FEMALE": "Female",
+      "MALE": "Male",
+      "UNSPECIFIED": "Not specified"
+    },
+    "owner": {
+      "unknown": "Unknown user"
+    },
+    "stale": {
+      "message": "This record was changed by someone else.",
+      "reload": "Reload"
+    },
+    "duplicate": {
+      "title": "Possible duplicate",
+      "message": "Existing records look like the one you are saving. Check them before continuing.",
+      "criteria": "In common:",
+      "open": "Open this record",
+      "confirm": "Save anyway",
+      "criterion": {
+        "EMAIL": "Email",
+        "PHONE": "Phone",
+        "ICE": "ICE",
+        "NAME_AND_BIRTH_DATE": "Name and date of birth",
+        "unknown": "Other criterion"
+      }
+    },
+    "customers": {
+      "list": {
+        "title": "Customers",
+        "new": "New customer",
+        "search": "Search customers (name, email, phone, ICE)",
+        "allTypes": "All types",
+        "allOwners": "All owners"
+      },
+      "fields": {
+        "type": "Type",
+        "name": "Name",
+        "ice": "ICE",
+        "ifNumber": "IF",
+        "rc": "RC",
+        "addressLine": "Address",
+        "city": "City",
+        "country": "Country",
+        "preferredLocale": "Preferred language",
+        "sector": "Business sector",
+        "source": "Source",
+        "owner": "Owner"
+      },
+      "errors": {
+        "ice": "The ICE has exactly 15 digits."
+      },
+      "detail": {
+        "back": "Back to customers",
+        "newTitle": "New customer",
+        "create": "Create customer",
+        "notFound": "This customer cannot be found.",
+        "loadError": "Unable to load this customer.",
+        "archivedBanner": "Archived customer",
+        "saved": "Customer saved.",
+        "archivedDone": "Customer archived.",
+        "restoredDone": "Customer restored.",
+        "legalIdsCleared": "An individual has no ICE, IF or RC: these fields will be cleared when you save.",
+        "tabs": {
+          "info": "Information",
+          "contacts": "Contacts",
+          "travelers": "Travelers"
+        },
+        "confirmArchive": {
+          "title": "Archive this customer?",
+          "message": "It will no longer appear in the list of active customers. You can restore it."
+        }
+      },
+      "contacts": {
+        "add": "Add a contact",
+        "newTitle": "New contact",
+        "editTitle": "Edit contact",
+        "empty": "No contacts yet.",
+        "primary": "Primary",
+        "saved": "Contact saved.",
+        "deleted": "Contact deleted.",
+        "fields": {
+          "fullName": "Full name",
+          "jobTitle": "Job title",
+          "isPrimary": "Primary contact"
+        },
+        "confirmDelete": {
+          "title": "Delete this contact?",
+          "message": "The contact will be permanently deleted."
+        }
+      },
+      "travelers": {
+        "link": "Link a traveler",
+        "search": "Search travelers (name, email, phone)",
+        "createFromCustomer": "Create a traveler from this customer",
+        "empty": "No linked travelers.",
+        "linked": "Traveler linked.",
+        "unlinked": "Traveler unlinked."
+      }
+    },
+    "travelers": {
+      "list": {
+        "title": "Travelers",
+        "new": "New traveler",
+        "search": "Search travelers (name, email, phone)",
+        "nameAr": "Name in Arabic"
+      },
+      "fields": {
+        "lastName": "Last name",
+        "firstName": "First name",
+        "lastNameAr": "Last name in Arabic",
+        "firstNameAr": "First name in Arabic",
+        "gender": "Gender",
+        "birthDate": "Date of birth",
+        "birthPlace": "Place of birth",
+        "nationality": "Nationality",
+        "dietary": "Dietary requirements",
+        "emergencyContactName": "Emergency contact",
+        "emergencyContactPhone": "Emergency contact phone"
+      },
+      "errors": {
+        "birthDate": "Invalid date: neither in the future nor before January 2, 1900."
+      },
+      "detail": {
+        "back": "Back to travelers",
+        "newTitle": "New traveler",
+        "create": "Create traveler",
+        "notFound": "This traveler cannot be found.",
+        "loadError": "Unable to load this traveler.",
+        "archivedBanner": "Archived traveler",
+        "saved": "Traveler saved.",
+        "archivedDone": "Traveler archived.",
+        "restoredDone": "Traveler restored.",
+        "willLink": "The traveler will be linked to the customer:",
+        "prefilled": "Last and first names taken from the customer, split at the first space: check them before saving.",
+        "confirmArchive": {
+          "title": "Archive this traveler?",
+          "message": "It will no longer appear in the list of active travelers. Its links are kept and you can restore it."
+        }
+      },
+      "customers": {
+        "title": "Linked customers",
+        "link": "Link a customer",
+        "search": "Search customers (name, email, phone, ICE)",
+        "empty": "No linked customers.",
+        "archived": "Archived",
+        "linked": "Customer linked.",
+        "unlinked": "Customer unlinked."
+      }
     }
   }
 }

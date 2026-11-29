@@ -1,0 +1,392 @@
+<!-- Message : detail traduit par le serveur, ou cle de traduction ; conflit : bouton Recharger. -->
+<ng-template #message let-m>
+  @if (m.detail) {
+    {{ m.detail }}
+  } @else {
+    {{ m.key | translate }}
+  }
+</ng-template>
+
+<section class="customer-detail">
+  <a class="back" routerLink="/customers">{{ 'crm.customers.detail.back' | translate }}</a>
+
+  @switch (state()) {
+    @case ('loading') {
+      <span class="spinner" role="status" [attr.aria-label]="'common.loading' | translate"></span>
+    }
+    @case ('not-found') {
+      <p class="empty not-found">{{ 'crm.customers.detail.notFound' | translate }}</p>
+    }
+    @case ('error') {
+      <div class="load-error" role="alert">
+        <span>{{ 'crm.customers.detail.loadError' | translate }}</span>
+        <button type="button" class="retry" (click)="retry()">
+          {{ 'common.retry' | translate }}
+        </button>
+      </div>
+    }
+    @case ('ready') {
+      @if (creating()) {
+        <header class="page-header">
+          <h1>{{ 'crm.customers.detail.newTitle' | translate }}</h1>
+        </header>
+        <ng-container *ngTemplateOutlet="editForm" />
+      } @else if (customer(); as c) {
+        <header class="page-header">
+          <h1>
+            <bdi class="customer-name">{{ c.name }}</bdi>
+          </h1>
+          <span class="badge customer-type">{{ typeKey(c.type) | translate }}</span>
+          <span class="header-owner"
+            >{{ 'crm.customers.fields.owner' | translate }} :
+            <app-owner-name [userId]="c.ownerUserId"
+          /></span>
+          @if (canWrite() && !editing() && !c.archived) {
+            <div class="actions">
+              <button type="button" class="archive" [disabled]="busy()" (click)="askArchive()">
+                {{ 'crm.actions.archive' | translate }}
+              </button>
+            </div>
+          }
+        </header>
+
+        @if (c.archived) {
+          <div class="archived-banner" role="status">
+            <span>{{ 'crm.customers.detail.archivedBanner' | translate }}</span>
+            @if (canWrite()) {
+              <button type="button" class="restore" [disabled]="busy()" (click)="restore()">
+                {{ 'crm.actions.restore' | translate }}
+              </button>
+            }
+          </div>
+        }
+
+        @if (notice(); as n) {
+          <app-notice [notice]="n" (closed)="dismissNotice()" />
+        }
+
+        <div class="tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            class="tab-info"
+            [attr.aria-selected]="activeTab() === 'info'"
+            (click)="select('info')"
+          >
+            {{ 'crm.customers.detail.tabs.info' | translate }}
+          </button>
+          @if (isCompany()) {
+            <button
+              type="button"
+              role="tab"
+              class="tab-contacts"
+              [attr.aria-selected]="activeTab() === 'contacts'"
+              (click)="select('contacts')"
+            >
+              {{ 'crm.customers.detail.tabs.contacts' | translate }}
+            </button>
+          }
+          <button
+            type="button"
+            role="tab"
+            class="tab-travelers"
+            [attr.aria-selected]="activeTab() === 'travelers'"
+            (click)="select('travelers')"
+          >
+            {{ 'crm.customers.detail.tabs.travelers' | translate }}
+          </button>
+        </div>
+
+        @switch (activeTab()) {
+          @case ('info') {
+            @if (editing()) {
+              <ng-container *ngTemplateOutlet="editForm" />
+            } @else {
+              <dl class="grid info">
+                <div>
+                  <dt>{{ 'crm.customers.fields.type' | translate }}</dt>
+                  <dd class="value-type">{{ typeKey(c.type) | translate }}</dd>
+                </div>
+                <div>
+                  <dt>{{ 'crm.customers.fields.name' | translate }}</dt>
+                  <dd>
+                    <bdi>{{ c.name }}</bdi>
+                  </dd>
+                </div>
+                @if (isCompany()) {
+                  <div>
+                    <dt>{{ 'crm.customers.fields.ice' | translate }}</dt>
+                    <dd class="value-ice">
+                      <bdi dir="ltr">{{ c.ice || '—' }}</bdi>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{{ 'crm.customers.fields.ifNumber' | translate }}</dt>
+                    <dd class="value-if">
+                      <bdi dir="ltr">{{ c.ifNumber || '—' }}</bdi>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{{ 'crm.customers.fields.rc' | translate }}</dt>
+                    <dd class="value-rc">
+                      <bdi dir="ltr">{{ c.rc || '—' }}</bdi>
+                    </dd>
+                  </div>
+                }
+                <div>
+                  <dt>{{ 'crm.fields.email' | translate }}</dt>
+                  <dd class="value-email">
+                    <bdi dir="ltr">{{ c.email || '—' }}</bdi>
+                  </dd>
+                </div>
+                <div>
+                  <dt>{{ 'crm.fields.phone' | translate }}</dt>
+                  <dd class="value-phone">
+                    <bdi dir="ltr">{{ c.phone || '—' }}</bdi>
+                  </dd>
+                </div>
+                <div>
+                  <dt>{{ 'crm.customers.fields.addressLine' | translate }}</dt>
+                  <dd>
+                    <bdi>{{ c.addressLine || '—' }}</bdi>
+                  </dd>
+                </div>
+                <div>
+                  <dt>{{ 'crm.customers.fields.city' | translate }}</dt>
+                  <dd>
+                    <bdi>{{ c.city || '—' }}</bdi>
+                  </dd>
+                </div>
+                <div>
+                  <dt>{{ 'crm.customers.fields.country' | translate }}</dt>
+                  <dd class="value-country">{{ countryLabel(c.country) || '—' }}</dd>
+                </div>
+                <div>
+                  <dt>{{ 'crm.customers.fields.preferredLocale' | translate }}</dt>
+                  <dd>
+                    <bdi>{{ localeLabel(c.preferredLocale) || '—' }}</bdi>
+                  </dd>
+                </div>
+                <div>
+                  <dt>{{ 'crm.customers.fields.sector' | translate }}</dt>
+                  <dd>
+                    <bdi>{{ c.sector || '—' }}</bdi>
+                  </dd>
+                </div>
+                <div>
+                  <dt>{{ 'crm.customers.fields.source' | translate }}</dt>
+                  <dd class="value-source">
+                    @if (c.source) {
+                      {{ sourceKey(c.source) | translate }}
+                    } @else {
+                      —
+                    }
+                  </dd>
+                </div>
+                <div>
+                  <dt>{{ 'crm.customers.fields.owner' | translate }}</dt>
+                  <dd class="value-owner"><app-owner-name [userId]="c.ownerUserId" /></dd>
+                </div>
+                <div>
+                  <dt>{{ 'crm.fields.createdAt' | translate }}</dt>
+                  <dd>
+                    <bdi>{{ c.createdAt | date: dateFormat : undefined : lang() }}</bdi>
+                  </dd>
+                </div>
+                <div>
+                  <dt>{{ 'crm.fields.updatedAt' | translate }}</dt>
+                  <dd>
+                    <bdi>{{ c.updatedAt | date: dateFormat : undefined : lang() }}</bdi>
+                  </dd>
+                </div>
+                <div class="wide">
+                  <dt>{{ 'crm.fields.notes' | translate }}</dt>
+                  <dd class="value-notes">
+                    <bdi>{{ c.notes || '—' }}</bdi>
+                  </dd>
+                </div>
+              </dl>
+              @if (canWrite()) {
+                <div class="buttons">
+                  <button type="button" class="primary edit" (click)="startEdit()">
+                    {{ 'crm.actions.edit' | translate }}
+                  </button>
+                </div>
+              }
+            }
+          }
+          @case ('contacts') {
+            <app-customer-contacts
+              [customer]="c"
+              [canWrite]="canWrite()"
+              (updated)="contactsChanged($event)"
+            />
+          }
+          @case ('travelers') {
+            <app-customer-travelers [customer]="c" [canWrite]="canWrite()" />
+          }
+        }
+      }
+    }
+  }
+</section>
+
+<ng-template #editForm>
+  <form class="panel customer-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <fieldset class="field type-choice">
+      <legend>{{ 'crm.customers.fields.type' | translate }}</legend>
+      @for (t of types; track t) {
+        <label>
+          <input type="radio" formControlName="type" [value]="t" [attr.data-type]="t" />
+          {{ typeKey(t) | translate }}
+        </label>
+      }
+    </fieldset>
+    @if (legalIdsCleared()) {
+      <p class="warning legal-ids-cleared" role="status">
+        {{ 'crm.customers.detail.legalIdsCleared' | translate }}
+      </p>
+    }
+
+    <div class="grid">
+      <label class="field">
+        <span>{{ 'crm.customers.fields.name' | translate }}</span>
+        <input type="text" formControlName="name" name="name" autocomplete="off" />
+        <app-field-error [control]="form.controls.name" />
+      </label>
+      @if (formIsCompany()) {
+        <label class="field">
+          <span>{{ 'crm.customers.fields.ice' | translate }}</span>
+          <input
+            type="text"
+            formControlName="ice"
+            name="ice"
+            dir="ltr"
+            inputmode="numeric"
+            autocomplete="off"
+          />
+          <app-field-error [control]="form.controls.ice" invalidKey="crm.customers.errors.ice" />
+        </label>
+        <label class="field">
+          <span>{{ 'crm.customers.fields.ifNumber' | translate }}</span>
+          <input type="text" formControlName="ifNumber" name="ifNumber" dir="ltr" />
+          <app-field-error [control]="form.controls.ifNumber" />
+        </label>
+        <label class="field">
+          <span>{{ 'crm.customers.fields.rc' | translate }}</span>
+          <input type="text" formControlName="rc" name="rc" dir="ltr" />
+          <app-field-error [control]="form.controls.rc" />
+        </label>
+      }
+      <label class="field">
+        <span>{{ 'crm.fields.email' | translate }}</span>
+        <input type="email" formControlName="email" name="email" dir="ltr" autocomplete="off" />
+        <app-field-error [control]="form.controls.email" />
+      </label>
+      <label class="field">
+        <span>{{ 'crm.fields.phone' | translate }}</span>
+        <input type="tel" formControlName="phone" name="phone" dir="ltr" autocomplete="off" />
+        <app-field-error [control]="form.controls.phone" />
+      </label>
+      <label class="field">
+        <span>{{ 'crm.customers.fields.addressLine' | translate }}</span>
+        <input type="text" formControlName="addressLine" name="addressLine" />
+        <app-field-error [control]="form.controls.addressLine" />
+      </label>
+      <label class="field">
+        <span>{{ 'crm.customers.fields.city' | translate }}</span>
+        <input type="text" formControlName="city" name="city" />
+        <app-field-error [control]="form.controls.city" />
+      </label>
+      <label class="field">
+        <span>{{ 'crm.customers.fields.country' | translate }}</span>
+        <select formControlName="country" name="country">
+          <option value="">—</option>
+          @for (country of countries(); track country.code) {
+            <option [value]="country.code">{{ country.name }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        <span>{{ 'crm.customers.fields.preferredLocale' | translate }}</span>
+        <select formControlName="preferredLocale" name="preferredLocale">
+          @for (l of locales; track l.code) {
+            <option [value]="l.code" [attr.lang]="l.code">{{ l.label }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        <span>{{ 'crm.customers.fields.sector' | translate }}</span>
+        <input type="text" formControlName="sector" name="sector" />
+        <app-field-error [control]="form.controls.sector" />
+      </label>
+      <label class="field">
+        <span>{{ 'crm.customers.fields.source' | translate }}</span>
+        <select formControlName="source" name="source">
+          <option value="">—</option>
+          @for (s of sources; track s) {
+            <option [value]="s">{{ sourceKey(s) | translate }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        <span>{{ 'crm.customers.fields.owner' | translate }}</span>
+        <select formControlName="ownerUserId" name="ownerUserId">
+          <option value="">—</option>
+          @for (m of team.members(); track m.id) {
+            <option [value]="m.id">{{ m.fullName || '—' }}</option>
+          }
+          @if (unknownOwner()) {
+            <option [value]="formValue().ownerUserId">{{ 'crm.owner.unknown' | translate }}</option>
+          }
+        </select>
+      </label>
+      <label class="field wide">
+        <span>{{ 'crm.fields.notes' | translate }}</span>
+        <textarea formControlName="notes" name="notes" rows="3"></textarea>
+        <app-field-error [control]="form.controls.notes" />
+      </label>
+    </div>
+
+    @if (formError(); as e) {
+      <p class="form-error" role="alert">
+        <ng-container *ngTemplateOutlet="message; context: { $implicit: e }" />
+        @if (e.stale) {
+          <button type="button" class="reload" [disabled]="busy()" (click)="reloadAfterConflict()">
+            {{ 'crm.stale.reload' | translate }}
+          </button>
+        }
+      </p>
+    }
+
+    <div class="buttons">
+      <button type="button" class="cancel" (click)="cancelEdit()">
+        {{ 'common.cancel' | translate }}
+      </button>
+      <button type="submit" class="primary save" [disabled]="busy()">
+        {{ (creating() ? 'crm.customers.detail.create' : 'crm.actions.save') | translate }}
+      </button>
+    </div>
+  </form>
+</ng-template>
+
+@if (duplicates(); as d) {
+  <app-duplicate-dialog
+    [candidates]="d"
+    basePath="/customers"
+    [busy]="busy()"
+    (confirmed)="saveAnyway()"
+    (cancelled)="closeDuplicates()"
+  />
+}
+
+@if (confirmingArchive()) {
+  <app-confirm-dialog
+    titleKey="crm.customers.detail.confirmArchive.title"
+    messageKey="crm.customers.detail.confirmArchive.message"
+    confirmKey="crm.actions.archive"
+    [subject]="customer()?.name ?? null"
+    (confirmed)="archive()"
+    (cancelled)="cancelArchive()"
+  />
+}

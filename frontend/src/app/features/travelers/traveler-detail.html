@@ -1,0 +1,387 @@
+<section class="traveler-detail">
+  <a class="back" routerLink="/travelers">{{ 'crm.travelers.detail.back' | translate }}</a>
+
+  @switch (state()) {
+    @case ('loading') {
+      <span class="spinner" role="status" [attr.aria-label]="'common.loading' | translate"></span>
+    }
+    @case ('not-found') {
+      <p class="empty not-found">{{ 'crm.travelers.detail.notFound' | translate }}</p>
+    }
+    @case ('error') {
+      <div class="load-error" role="alert">
+        <span>{{ 'crm.travelers.detail.loadError' | translate }}</span>
+        <button type="button" class="retry" (click)="retry()">
+          {{ 'common.retry' | translate }}
+        </button>
+      </div>
+    }
+    @case ('ready') {
+      @if (creating()) {
+        <header class="page-header">
+          <h1>{{ 'crm.travelers.detail.newTitle' | translate }}</h1>
+        </header>
+        @if (notice(); as n) {
+          <app-notice [notice]="n" (closed)="dismissNotice()" />
+        }
+        @if (fromCustomer(); as from) {
+          <p class="from-customer" role="status">
+            {{ 'crm.travelers.detail.willLink' | translate }}
+            <bdi class="from-customer-name">{{ from.name }}</bdi>
+          </p>
+        }
+        @if (prefilledNames()) {
+          <p class="warning prefilled" role="status">
+            {{ 'crm.travelers.detail.prefilled' | translate }}
+          </p>
+        }
+        <ng-container *ngTemplateOutlet="editForm" />
+      } @else if (traveler(); as t) {
+        <header class="page-header">
+          <h1>
+            <bdi class="traveler-name">{{ t.lastName }} {{ t.firstName }}</bdi>
+          </h1>
+          @if (t.lastNameAr || t.firstNameAr) {
+            <bdi class="traveler-name-ar" dir="rtl" lang="ar"
+              >{{ t.lastNameAr }} {{ t.firstNameAr }}</bdi
+            >
+          }
+          @if (canWrite() && !editing() && !t.archived) {
+            <div class="actions">
+              <button type="button" class="archive" [disabled]="busy()" (click)="askArchive()">
+                {{ 'crm.actions.archive' | translate }}
+              </button>
+            </div>
+          }
+        </header>
+
+        @if (t.archived) {
+          <div class="archived-banner" role="status">
+            <span>{{ 'crm.travelers.detail.archivedBanner' | translate }}</span>
+            @if (canWrite()) {
+              <button type="button" class="restore" [disabled]="busy()" (click)="restore()">
+                {{ 'crm.actions.restore' | translate }}
+              </button>
+            }
+          </div>
+        }
+
+        @if (notice(); as n) {
+          <app-notice [notice]="n" (closed)="dismissNotice()" />
+        }
+
+        @if (editing()) {
+          <ng-container *ngTemplateOutlet="editForm" />
+        } @else {
+          <dl class="grid info">
+            <div>
+              <dt>{{ 'crm.travelers.fields.lastName' | translate }}</dt>
+              <dd>
+                <bdi>{{ t.lastName }}</bdi>
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'crm.travelers.fields.firstName' | translate }}</dt>
+              <dd>
+                <bdi>{{ t.firstName }}</bdi>
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'crm.travelers.fields.lastNameAr' | translate }}</dt>
+              <dd class="value-last-name-ar">
+                <bdi dir="rtl" lang="ar">{{ t.lastNameAr || '—' }}</bdi>
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'crm.travelers.fields.firstNameAr' | translate }}</dt>
+              <dd class="value-first-name-ar">
+                <bdi dir="rtl" lang="ar">{{ t.firstNameAr || '—' }}</bdi>
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'crm.travelers.fields.gender' | translate }}</dt>
+              <dd class="value-gender">
+                @if (t.gender) {
+                  {{ genderKey(t.gender) | translate }}
+                } @else {
+                  —
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'crm.travelers.fields.birthDate' | translate }}</dt>
+              <dd class="value-birth-date">
+                @if (t.birthDate) {
+                  <bdi>{{ t.birthDate | date: 'mediumDate' : undefined : lang() }}</bdi>
+                } @else if (t.birthDateHidden) {
+                  {{ 'crm.hidden' | translate }}
+                } @else {
+                  —
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'crm.travelers.fields.birthPlace' | translate }}</dt>
+              <dd class="value-birth-place">
+                @if (t.birthPlace) {
+                  <bdi>{{ t.birthPlace }}</bdi>
+                } @else if (t.birthPlaceHidden) {
+                  {{ 'crm.hidden' | translate }}
+                } @else {
+                  —
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'crm.travelers.fields.nationality' | translate }}</dt>
+              <dd class="value-nationality">{{ countryLabel(t.nationality) || '—' }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'crm.fields.email' | translate }}</dt>
+              <dd class="value-email">
+                <bdi dir="ltr">{{ t.email || '—' }}</bdi>
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'crm.fields.phone' | translate }}</dt>
+              <dd class="value-phone">
+                <bdi dir="ltr">{{ t.phone || '—' }}</bdi>
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'crm.travelers.fields.dietary' | translate }}</dt>
+              <dd>
+                <bdi>{{ t.dietary || '—' }}</bdi>
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'crm.travelers.fields.emergencyContactName' | translate }}</dt>
+              <dd>
+                <bdi>{{ t.emergencyContactName || '—' }}</bdi>
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'crm.travelers.fields.emergencyContactPhone' | translate }}</dt>
+              <dd>
+                <bdi dir="ltr">{{ t.emergencyContactPhone || '—' }}</bdi>
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'crm.fields.createdAt' | translate }}</dt>
+              <dd>
+                <bdi>{{ t.createdAt | date: dateFormat : undefined : lang() }}</bdi>
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'crm.fields.updatedAt' | translate }}</dt>
+              <dd>
+                <bdi>{{ t.updatedAt | date: dateFormat : undefined : lang() }}</bdi>
+              </dd>
+            </div>
+            <div class="wide">
+              <dt>{{ 'crm.fields.notes' | translate }}</dt>
+              <dd>
+                <bdi>{{ t.notes || '—' }}</bdi>
+              </dd>
+            </div>
+          </dl>
+          @if (canWrite()) {
+            <div class="buttons">
+              <button type="button" class="primary edit" (click)="startEdit()">
+                {{ 'crm.actions.edit' | translate }}
+              </button>
+            </div>
+          }
+        }
+
+        <app-traveler-customers
+          [traveler]="t"
+          [canWrite]="canWrite()"
+          (updated)="customersChanged($event)"
+        />
+      }
+    }
+  }
+</section>
+
+<ng-template #editForm>
+  <form class="panel traveler-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="grid">
+      <label class="field">
+        <span>{{ 'crm.travelers.fields.lastName' | translate }}</span>
+        <input type="text" formControlName="lastName" name="lastName" autocomplete="off" />
+        <app-field-error [control]="form.controls.lastName" />
+      </label>
+      <label class="field">
+        <span>{{ 'crm.travelers.fields.firstName' | translate }}</span>
+        <input type="text" formControlName="firstName" name="firstName" autocomplete="off" />
+        <app-field-error [control]="form.controls.firstName" />
+      </label>
+      <!-- Champs arabes : saisis de droite a gauche, quelle que soit la langue de l'interface. -->
+      <label class="field">
+        <span>{{ 'crm.travelers.fields.lastNameAr' | translate }}</span>
+        <input
+          type="text"
+          formControlName="lastNameAr"
+          name="lastNameAr"
+          dir="rtl"
+          lang="ar"
+          autocomplete="off"
+        />
+        <app-field-error [control]="form.controls.lastNameAr" />
+      </label>
+      <label class="field">
+        <span>{{ 'crm.travelers.fields.firstNameAr' | translate }}</span>
+        <input
+          type="text"
+          formControlName="firstNameAr"
+          name="firstNameAr"
+          dir="rtl"
+          lang="ar"
+          autocomplete="off"
+        />
+        <app-field-error [control]="form.controls.firstNameAr" />
+      </label>
+      <label class="field">
+        <span>{{ 'crm.travelers.fields.gender' | translate }}</span>
+        <select formControlName="gender" name="gender">
+          <option value="">—</option>
+          @for (g of genders; track g) {
+            <option [value]="g">{{ genderKey(g) | translate }}</option>
+          }
+        </select>
+      </label>
+      @if (canReadIdentity()) {
+        <label class="field">
+          <span>{{ 'crm.travelers.fields.birthDate' | translate }}</span>
+          <input
+            type="date"
+            formControlName="birthDate"
+            name="birthDate"
+            dir="ltr"
+            [min]="minBirthDate"
+            [max]="today"
+          />
+          <app-field-error
+            [control]="form.controls.birthDate"
+            invalidKey="crm.travelers.errors.birthDate"
+          />
+        </label>
+        <label class="field">
+          <span>{{ 'crm.travelers.fields.birthPlace' | translate }}</span>
+          <input type="text" formControlName="birthPlace" name="birthPlace" />
+          <app-field-error [control]="form.controls.birthPlace" />
+        </label>
+      } @else {
+        <!-- Sans identity.read : champs desactives, jamais envoyes (le serveur refuserait). -->
+        <label class="field">
+          <span>{{ 'crm.travelers.fields.birthDate' | translate }}</span>
+          <input
+            type="text"
+            name="birthDate"
+            disabled
+            [value]="traveler()?.birthDateHidden ? ('crm.hidden' | translate) : '—'"
+          />
+        </label>
+        <label class="field">
+          <span>{{ 'crm.travelers.fields.birthPlace' | translate }}</span>
+          <input
+            type="text"
+            name="birthPlace"
+            disabled
+            [value]="traveler()?.birthPlaceHidden ? ('crm.hidden' | translate) : '—'"
+          />
+        </label>
+      }
+      <label class="field">
+        <span>{{ 'crm.travelers.fields.nationality' | translate }}</span>
+        <select formControlName="nationality" name="nationality">
+          <option value="">—</option>
+          @for (country of countries(); track country.code) {
+            <option [value]="country.code">{{ country.name }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        <span>{{ 'crm.fields.email' | translate }}</span>
+        <input type="email" formControlName="email" name="email" dir="ltr" autocomplete="off" />
+        <app-field-error [control]="form.controls.email" />
+      </label>
+      <label class="field">
+        <span>{{ 'crm.fields.phone' | translate }}</span>
+        <input type="tel" formControlName="phone" name="phone" dir="ltr" autocomplete="off" />
+        <app-field-error [control]="form.controls.phone" />
+      </label>
+      <label class="field">
+        <span>{{ 'crm.travelers.fields.dietary' | translate }}</span>
+        <input type="text" formControlName="dietary" name="dietary" />
+        <app-field-error [control]="form.controls.dietary" />
+      </label>
+      <label class="field">
+        <span>{{ 'crm.travelers.fields.emergencyContactName' | translate }}</span>
+        <input type="text" formControlName="emergencyContactName" name="emergencyContactName" />
+        <app-field-error [control]="form.controls.emergencyContactName" />
+      </label>
+      <label class="field">
+        <span>{{ 'crm.travelers.fields.emergencyContactPhone' | translate }}</span>
+        <input
+          type="tel"
+          formControlName="emergencyContactPhone"
+          name="emergencyContactPhone"
+          dir="ltr"
+        />
+        <app-field-error [control]="form.controls.emergencyContactPhone" />
+      </label>
+      <label class="field wide">
+        <span>{{ 'crm.fields.notes' | translate }}</span>
+        <textarea formControlName="notes" name="notes" rows="3"></textarea>
+        <app-field-error [control]="form.controls.notes" />
+      </label>
+    </div>
+
+    @if (formError(); as e) {
+      <p class="form-error" role="alert">
+        @if (e.detail) {
+          {{ e.detail }}
+        } @else {
+          {{ e.key | translate }}
+        }
+        @if (e.stale) {
+          <button type="button" class="reload" [disabled]="busy()" (click)="reloadAfterConflict()">
+            {{ 'crm.stale.reload' | translate }}
+          </button>
+        }
+      </p>
+    }
+
+    <div class="buttons">
+      <button type="button" class="cancel" (click)="cancelEdit()">
+        {{ 'common.cancel' | translate }}
+      </button>
+      <button type="submit" class="primary save" [disabled]="busy()">
+        {{ (creating() ? 'crm.travelers.detail.create' : 'crm.actions.save') | translate }}
+      </button>
+    </div>
+  </form>
+</ng-template>
+
+@if (duplicates(); as d) {
+  <app-duplicate-dialog
+    [candidates]="d"
+    basePath="/travelers"
+    [busy]="busy()"
+    (confirmed)="saveAnyway()"
+    (cancelled)="closeDuplicates()"
+  />
+}
+
+@if (confirmingArchive()) {
+  <app-confirm-dialog
+    titleKey="crm.travelers.detail.confirmArchive.title"
+    messageKey="crm.travelers.detail.confirmArchive.message"
+    confirmKey="crm.actions.archive"
+    [subject]="traveler() ? traveler()!.lastName + ' ' + traveler()!.firstName : null"
+    (confirmed)="archive()"
+    (cancelled)="cancelArchive()"
+  />
+}

@@ -1,0 +1,73 @@
+<section class="traveler-customers">
+  <header class="page-header">
+    <h2>{{ 'crm.travelers.customers.title' | translate }}</h2>
+    @if (canWrite()) {
+      <div class="actions">
+        <button type="button" class="link-customer" [disabled]="busy()" (click)="openLink()">
+          {{ 'crm.travelers.customers.link' | translate }}
+        </button>
+      </div>
+    }
+  </header>
+
+  @if (notice(); as n) {
+    <app-notice [notice]="n" (closed)="dismissNotice()" />
+  }
+
+  @if (linking()) {
+    <div class="panel link-panel">
+      <app-search-box labelKey="crm.travelers.customers.search" (search)="search($event)" />
+      @if (candidates(); as found) {
+        @if (found.length === 0) {
+          <p class="empty">{{ 'crm.list.empty' | translate }}</p>
+        } @else {
+          <ul class="results">
+            @for (c of found; track c.id) {
+              <li [attr.data-id]="c.id">
+                <span class="grow"
+                  ><bdi>{{ c.name }}</bdi></span
+                >
+                <span class="badge">{{ typeKey(c.type) | translate }}</span>
+                <button type="button" class="link" [disabled]="busy()" (click)="link(c)">
+                  {{ 'crm.actions.link' | translate }}
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      }
+      <div class="buttons">
+        <button type="button" class="cancel" (click)="closeLink()">
+          {{ 'common.close' | translate }}
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (traveler().customers.length === 0) {
+    <p class="empty">{{ 'crm.travelers.customers.empty' | translate }}</p>
+  } @else {
+    <ul class="results linked">
+      @for (c of traveler().customers; track c.id) {
+        <li [attr.data-id]="c.id">
+          <span class="grow">
+            <a [routerLink]="['/customers', c.id]"
+              ><bdi>{{ c.name }}</bdi></a
+            >
+            @if (c.archived) {
+              &ngsp;<span class="badge archived">{{
+                'crm.travelers.customers.archived' | translate
+              }}</span>
+            }
+          </span>
+          <span class="badge">{{ typeKey(c.type) | translate }}</span>
+          @if (canWrite()) {
+            <button type="button" class="unlink" [disabled]="busy()" (click)="unlink(c)">
+              {{ 'crm.actions.unlink' | translate }}
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>

@@ -1,0 +1,198 @@
+// Styles communs des ecrans du CRM, en complement de admin-page.scss (proprietes logiques
+// uniquement : RTL natif). Tableaux defilants dans .table-wrapper.
+
+// Onglet ou section integre a une fiche : pas de marge de page.
+:host(.embedded) {
+  padding: 0;
+}
+
+a.primary {
+  padding-block: 0.25rem;
+  padding-inline: 0.75rem;
+  border-radius: 0.25rem;
+  text-decoration: none;
+}
+
+.page-header .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+}
+
+.back {
+  display: inline-block;
+  margin-block-end: 0.5rem;
+  color: var(--color-primary);
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-block-end: 1rem;
+  border-block-end: 1px solid var(--color-border);
+
+  button {
+    border: none;
+    border-block-end: 2px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    padding-block: 0.5rem;
+  }
+
+  [aria-selected='true'] {
+    border-block-end-color: var(--color-primary);
+    color: var(--color-primary);
+    font-weight: 600;
+  }
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin-block-end: 1rem;
+
+  .search {
+    flex: 1 1 16rem;
+  }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+input:not([type='checkbox'], [type='radio']),
+select,
+textarea {
+  padding-block: 0.375rem;
+  padding-inline: 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.25rem;
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.75rem 1.5rem;
+  margin-block: 0 1rem;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.panel {
+  margin-block-end: 1.5rem;
+  padding-block: 1rem;
+  padding-inline: 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+
+  h2 {
+    margin-block: 0 1rem;
+    font-size: 1.125rem;
+  }
+}
+
+.form-error,
+.warning {
+  margin-block: 0 0.75rem;
+  font-size: 0.875rem;
+}
+
+.form-error {
+  color: var(--color-danger);
+}
+
+.warning {
+  color: #7a5200;
+}
+
+.buttons,
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.buttons {
+  justify-content: flex-end;
+}
+
+.archived-banner {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-block-end: 1rem;
+  padding-block: 0.5rem;
+  padding-inline: 1rem;
+  border-radius: 0.25rem;
+  background: #eceff1;
+  font-weight: 600;
+
+  span {
+    flex: 1;
+  }
+}
+
+dl.grid {
+  dt {
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+  }
+
+  dd {
+    margin: 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+}
+
+.badge {
+  padding-block: 0.125rem;
+  padding-inline: 0.5rem;
+  border-radius: 999px;
+  background: #e8f1f6;
+  color: var(--color-primary);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+tr.row-link {
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-background);
+  }
+
+  a {
+    color: inherit;
+  }
+}
+
+.results {
+  margin-block: 0.75rem;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding-block: 0.375rem;
+    border-block-end: 1px solid var(--color-border);
+  }
+
+  .grow {
+    flex: 1;
+  }
+}

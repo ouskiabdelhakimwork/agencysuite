@@ -1,0 +1,157 @@
+<section class="customer-contacts">
+  @if (notice(); as n) {
+    <app-notice [notice]="n" (closed)="dismissNotice()" />
+  }
+
+  @if (canWrite() && !editing()) {
+    <div class="buttons">
+      <button type="button" class="primary add-contact" (click)="openNew()">
+        {{ 'crm.customers.contacts.add' | translate }}
+      </button>
+    </div>
+  }
+
+  @if (editing(); as e) {
+    <form class="panel contact-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <h2>
+        {{
+          (e.mode === 'new'
+            ? 'crm.customers.contacts.newTitle'
+            : 'crm.customers.contacts.editTitle'
+          ) | translate
+        }}
+      </h2>
+      <div class="grid">
+        <label class="field">
+          <span>{{ 'crm.customers.contacts.fields.fullName' | translate }}</span>
+          <input type="text" formControlName="fullName" name="fullName" autocomplete="off" />
+          <app-field-error [control]="form.controls.fullName" />
+        </label>
+        <label class="field">
+          <span>{{ 'crm.customers.contacts.fields.jobTitle' | translate }}</span>
+          <input type="text" formControlName="jobTitle" name="jobTitle" />
+          <app-field-error [control]="form.controls.jobTitle" />
+        </label>
+        <label class="field">
+          <span>{{ 'crm.fields.email' | translate }}</span>
+          <input type="email" formControlName="email" name="email" dir="ltr" autocomplete="off" />
+          <app-field-error [control]="form.controls.email" />
+        </label>
+        <label class="field">
+          <span>{{ 'crm.fields.phone' | translate }}</span>
+          <input type="tel" formControlName="phone" name="phone" dir="ltr" autocomplete="off" />
+          <app-field-error [control]="form.controls.phone" />
+        </label>
+        <label class="wide">
+          <input type="checkbox" formControlName="isPrimary" name="isPrimary" />
+          {{ 'crm.customers.contacts.fields.isPrimary' | translate }}
+        </label>
+      </div>
+
+      @if (formError(); as err) {
+        <p class="form-error" role="alert">
+          @if (err.detail) {
+            {{ err.detail }}
+          } @else {
+            {{ err.key | translate }}
+          }
+          @if (err.stale) {
+            <button
+              type="button"
+              class="reload"
+              [disabled]="busy()"
+              (click)="reloadAfterConflict()"
+            >
+              {{ 'crm.stale.reload' | translate }}
+            </button>
+          }
+        </p>
+      }
+
+      <div class="buttons">
+        <button type="button" class="cancel" (click)="close()">
+          {{ 'common.cancel' | translate }}
+        </button>
+        <button type="submit" class="primary save-contact" [disabled]="busy()">
+          {{ 'crm.actions.save' | translate }}
+        </button>
+      </div>
+    </form>
+  }
+
+  @if (contacts().length === 0) {
+    <p class="empty">{{ 'crm.customers.contacts.empty' | translate }}</p>
+  } @else {
+    <div class="table-wrapper">
+      <table class="contacts">
+        <thead>
+          <tr>
+            <th scope="col">{{ 'crm.customers.contacts.fields.fullName' | translate }}</th>
+            <th scope="col">{{ 'crm.customers.contacts.fields.jobTitle' | translate }}</th>
+            <th scope="col">{{ 'crm.fields.email' | translate }}</th>
+            <th scope="col">{{ 'crm.fields.phone' | translate }}</th>
+            @if (canWrite()) {
+              <th scope="col">{{ 'crm.list.actions' | translate }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (contact of contacts(); track contact.id) {
+            <tr [attr.data-id]="contact.id">
+              <td class="name">
+                <bdi>{{ contact.fullName }}</bdi>
+                @if (contact.isPrimary) {
+                  &ngsp;<span class="badge primary-badge">{{
+                    'crm.customers.contacts.primary' | translate
+                  }}</span>
+                }
+              </td>
+              <td>
+                <bdi>{{ contact.jobTitle }}</bdi>
+              </td>
+              <td class="email">
+                <bdi dir="ltr">{{ contact.email }}</bdi>
+              </td>
+              <td class="phone">
+                <bdi dir="ltr">{{ contact.phone }}</bdi>
+              </td>
+              @if (canWrite()) {
+                <td>
+                  <div class="row-actions">
+                    <button
+                      type="button"
+                      class="edit-contact"
+                      [disabled]="busy()"
+                      (click)="openEdit(contact)"
+                    >
+                      {{ 'crm.actions.edit' | translate }}
+                    </button>
+                    <button
+                      type="button"
+                      class="delete-contact"
+                      [disabled]="busy()"
+                      (click)="askDelete(contact)"
+                    >
+                      {{ 'crm.actions.delete' | translate }}
+                    </button>
+                  </div>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+
+@if (toDelete(); as contact) {
+  <app-confirm-dialog
+    titleKey="crm.customers.contacts.confirmDelete.title"
+    messageKey="crm.customers.contacts.confirmDelete.message"
+    confirmKey="crm.actions.delete"
+    [subject]="contact.fullName"
+    (confirmed)="confirmDelete()"
+    (cancelled)="cancelDelete()"
+  />
+}
