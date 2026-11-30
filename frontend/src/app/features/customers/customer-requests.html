@@ -1,0 +1,68 @@
+<section class="customer-requests">
+  @if (canCreate()) {
+    <div class="buttons">
+      <button type="button" class="primary new-request" (click)="newRequest()">
+        {{ 'crm.customers.requests.new' | translate }}
+      </button>
+    </div>
+  }
+
+  @switch (state()) {
+    @case ('error') {
+      <div class="load-error" role="alert">
+        <span>{{ 'crm.list.loadError' | translate }}</span>
+        <button type="button" class="retry" (click)="retry()">
+          {{ 'common.retry' | translate }}
+        </button>
+      </div>
+    }
+    @case ('ready') {
+      @if (result(); as r) {
+        @if (r.items.length === 0) {
+          <p class="empty">{{ 'crm.customers.requests.empty' | translate }}</p>
+        } @else {
+          <div class="table-wrapper">
+            <table class="requests">
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'crm.requests.fields.status' | translate }}</th>
+                  <th scope="col">{{ 'crm.requests.fields.destination' | translate }}</th>
+                  <th scope="col">{{ 'crm.requests.fields.dates' | translate }}</th>
+                  <th scope="col">{{ 'crm.fields.createdAt' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of r.items; track item.id) {
+                  <tr [attr.data-id]="item.id">
+                    <td class="status">
+                      <a [routerLink]="['/requests', item.id]"
+                        ><span class="status-badge" [attr.data-status]="item.status">{{
+                          statusKey(item.status) | translate
+                        }}</span></a
+                      >
+                    </td>
+                    <td class="destination">
+                      <bdi>{{ item.destination || '—' }}</bdi>
+                    </td>
+                    <td class="dates">
+                      <bdi>{{ dates(item) || '—' }}</bdi>
+                    </td>
+                    <td class="created">
+                      <bdi>{{ item.createdAt | date: createdFormat : undefined : lang() }}</bdi>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <app-pagination
+            [page]="r.page"
+            [totalPages]="r.totalPages"
+            [total]="r.totalElements"
+            (pageChange)="goTo($event)"
+          />
+        }
+      }
+    }
+  }
+</section>

@@ -1,0 +1,196 @@
+// Vue en colonnes : defilement horizontal sur un ecran etroit ; ordre des colonnes inverse en
+// arabe par dir="rtl" (proprietes logiques uniquement).
+
+:host {
+  display: block;
+}
+
+button {
+  padding-block: 0.25rem;
+  padding-inline: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.25rem;
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  &:disabled,
+  &[aria-disabled='true'] {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+.board {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  overflow-x: auto;
+  padding-block-end: 0.5rem;
+}
+
+.column {
+  display: flex;
+  flex: 0 0 17rem;
+  flex-direction: column;
+  border: 1px solid var(--color-border);
+  border-block-start: 4px solid var(--status-color);
+  border-radius: 0.5rem;
+  background: var(--color-background);
+
+  &.drop-allowed {
+    outline: 2px dashed var(--status-color);
+    background: var(--status-surface);
+  }
+
+  &.drop-refused {
+    opacity: 0.45;
+  }
+}
+
+.column-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 0.5rem;
+  padding-inline: 0.75rem;
+
+  h2 {
+    flex: 1;
+    margin: 0;
+    color: var(--status-color);
+    font-size: 1rem;
+  }
+}
+
+.column-count {
+  padding-inline: 0.5rem;
+  border-radius: 999px;
+  background: var(--status-surface);
+  font-weight: 600;
+}
+
+.column-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-block-size: 5rem;
+  padding-block: 0.25rem 0.5rem;
+  padding-inline: 0.5rem;
+}
+
+.column-empty,
+.column-error {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.more {
+  margin-block: 0 0.5rem;
+  margin-inline: 0.5rem;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding-block: 0.5rem;
+  padding-inline: 0.625rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+  background: var(--color-surface);
+  font-size: 0.875rem;
+  cursor: grab;
+
+  &.cdk-drag-disabled {
+    cursor: pointer;
+  }
+}
+
+.cdk-drag-preview {
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 20%);
+}
+
+.cdk-drag-placeholder {
+  opacity: 0.3;
+}
+
+.card-customer {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.card-meta,
+.card-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  color: var(--color-muted);
+}
+
+.owner-initials {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border-radius: 50%;
+  background: #e8f1f6;
+  color: var(--color-primary);
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+.card-age {
+  margin-inline-start: auto;
+}
+
+.menu-toggle {
+  padding-block: 0.125rem;
+  font-size: 0.8125rem;
+}
+
+.status-menu {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-end: 0.5rem;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 12rem;
+  padding-block: 0.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+  background: var(--color-surface);
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 15%);
+
+  button {
+    border: none;
+    border-radius: 0;
+    text-align: start;
+
+    &:hover,
+    &:focus {
+      background: var(--color-background);
+    }
+  }
+}
+
+.spinner {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  border: 2px solid var(--color-border);
+  border-block-start-color: var(--color-primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -221,13 +221,14 @@ describe('App', () => {
     }));
   }
 
-  it('shows Customers, Travelers and Suppliers to every agency user, without any permission', async () => {
+  it('shows Requests first, then Customers, Travelers and Suppliers to every agency user, without any permission', async () => {
     const fixture = TestBed.createComponent(App);
     expect(crmLinks(await settle(fixture))).toEqual([]);
 
     const el = await loadProfile(fixture, () => http.expectOne(ME_URL).flush(PROFILE));
 
     expect(crmLinks(el)).toEqual([
+      { id: 'requests', href: '/requests', text: fr.nav.requests },
       { id: 'customers', href: '/customers', text: fr.nav.customers },
       { id: 'travelers', href: '/travelers', text: fr.nav.travelers },
       { id: 'suppliers', href: '/suppliers', text: fr.nav.suppliers },

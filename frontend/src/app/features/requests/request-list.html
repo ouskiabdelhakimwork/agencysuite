@@ -1,0 +1,101 @@
+<section class="request-list">
+  <div class="toolbar">
+    <fieldset class="status-filter">
+      <legend>{{ 'crm.requests.fields.status' | translate }}</legend>
+      @for (s of statuses; track s) {
+        <label>
+          <input
+            type="checkbox"
+            [attr.data-status]="s"
+            [checked]="state().statuses.includes(s)"
+            (change)="toggleStatus(s, $event)"
+          />
+          {{ statusKey(s) | translate }}
+        </label>
+      }
+    </fieldset>
+    <label class="field">
+      <span>{{ 'crm.list.sort.label' | translate }}</span>
+      <select class="sort" (change)="setSort(fieldValue($event))">
+        @for (s of sorts; track s) {
+          <option [value]="s" [selected]="state().sort === s">{{ sortKeys[s] | translate }}</option>
+        }
+      </select>
+    </label>
+    @if (loading()) {
+      <span class="spinner" role="status" [attr.aria-label]="'common.loading' | translate"></span>
+    }
+  </div>
+
+  @switch (loadState()) {
+    @case ('error') {
+      <div class="load-error" role="alert">
+        <span>{{ 'crm.list.loadError' | translate }}</span>
+        <button type="button" class="retry" (click)="retry()">
+          {{ 'common.retry' | translate }}
+        </button>
+      </div>
+    }
+    @case ('ready') {
+      @if (result(); as r) {
+        @if (r.items.length === 0) {
+          <p class="empty">{{ 'crm.list.empty' | translate }}</p>
+        } @else {
+          <div class="table-wrapper">
+            <table class="requests">
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'crm.requests.fields.customer' | translate }}</th>
+                  <th scope="col">{{ 'crm.requests.fields.destination' | translate }}</th>
+                  <th scope="col">{{ 'crm.requests.fields.dates' | translate }}</th>
+                  <th scope="col">{{ 'crm.requests.fields.people' | translate }}</th>
+                  <th scope="col">{{ 'crm.requests.fields.status' | translate }}</th>
+                  <th scope="col">{{ 'crm.requests.fields.owner' | translate }}</th>
+                  <th scope="col">{{ 'crm.requests.fields.channel' | translate }}</th>
+                  <th scope="col">{{ 'crm.fields.createdAt' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of r.items; track item.id) {
+                  <tr class="row-link" [attr.data-id]="item.id" (click)="open(item.id, $event)">
+                    <td class="customer">
+                      <a [routerLink]="['/requests', item.id]"
+                        ><bdi>{{ item.customer.name }}</bdi></a
+                      >
+                    </td>
+                    <td class="destination">
+                      <bdi>{{ item.destination }}</bdi>
+                    </td>
+                    <td class="dates">
+                      <bdi>{{ dates(item) }}</bdi>
+                    </td>
+                    <td class="people">
+                      <bdi dir="ltr">{{ peopleText(item) }}</bdi>
+                    </td>
+                    <td class="status">
+                      <span class="status-badge" [attr.data-status]="item.status">{{
+                        statusKey(item.status) | translate
+                      }}</span>
+                    </td>
+                    <td class="owner"><app-owner-name [userId]="item.ownerUserId" /></td>
+                    <td class="channel">{{ channelKey(item.channel) | translate }}</td>
+                    <td class="created">
+                      <bdi>{{ item.createdAt | date: createdFormat : undefined : lang() }}</bdi>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        <app-pagination
+          [page]="r.page"
+          [totalPages]="r.totalPages"
+          [total]="r.totalElements"
+          [disabled]="loading()"
+          (pageChange)="goTo($event)"
+        />
+      }
+    }
+  }
+</section>

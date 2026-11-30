@@ -24,7 +24,8 @@
     "adminAudit": "سجل النشاط",
     "customers": "الزبناء",
     "travelers": "المسافرون",
-    "suppliers": "المورّدون"
+    "suppliers": "المورّدون",
+    "requests": "الطلبات"
   },
   "module": {
     "TRAVEL": {
@@ -380,7 +381,8 @@
         "tabs": {
           "info": "المعلومات",
           "contacts": "جهات الاتصال",
-          "travelers": "المسافرون"
+          "travelers": "المسافرون",
+          "requests": "الطلبات"
         },
         "confirmArchive": {
           "title": "أرشفة هذا الزبون؟",
@@ -412,6 +414,10 @@
         "empty": "لا يوجد أي مسافر مرتبط.",
         "linked": "تم ربط المسافر.",
         "unlinked": "تم فك ربط المسافر."
+      },
+      "requests": {
+        "new": "طلب جديد",
+        "empty": "لا يوجد أي طلب لهذا الزبون."
       }
     },
     "travelers": {
@@ -462,6 +468,133 @@
         "archived": "مؤرشف",
         "linked": "تم ربط الزبون.",
         "unlinked": "تم فك ربط الزبون."
+      }
+    },
+    "requests": {
+      "status": {
+        "NEW": "جديد",
+        "QUOTING": "قيد التسعير",
+        "QUOTE_SENT": "أُرسل العرض",
+        "WON": "مكسوب",
+        "LOST": "خاسر"
+      },
+      "channel": {
+        "FORM": "استمارة",
+        "EMAIL": "البريد الإلكتروني",
+        "WHATSAPP": "واتساب",
+        "PHONE": "الهاتف",
+        "WALK_IN": "زيارة الوكالة"
+      },
+      "lostReason": {
+        "PRICE": "السعر",
+        "COMPETITOR": "منافس",
+        "DATES_UNAVAILABLE": "التواريخ أو التوفر",
+        "PROJECT_CANCELLED": "إلغاء المشروع",
+        "NO_RESPONSE": "لا رد من الزبون",
+        "OTHER": "أخرى"
+      },
+      "moveTo": {
+        "NEW": "إعادة الفتح",
+        "QUOTING": "بدء التسعير",
+        "QUOTE_SENT": "تحديد « أُرسل العرض »",
+        "WON": "تحديد كمكسوب",
+        "LOST": "تحديد كخاسر"
+      },
+      "fields": {
+        "customer": "الزبون",
+        "channel": "القناة",
+        "source": "المصدر",
+        "owner": "المسؤول",
+        "status": "الحالة",
+        "destination": "الوجهة",
+        "dates": "التواريخ",
+        "departureDate": "تاريخ الذهاب",
+        "returnDate": "تاريخ العودة",
+        "datesNote": "تواريخ تقريبية",
+        "adults": "البالغون",
+        "children": "الأطفال",
+        "people": "الأشخاص",
+        "budget": "الميزانية التقديرية",
+        "budgetCurrency": "عملة الميزانية",
+        "description": "الوصف",
+        "lostReason": "سبب الخسارة",
+        "lostComment": "تعليق"
+      },
+      "list": {
+        "title": "الطلبات",
+        "new": "طلب جديد",
+        "search": "بحث (الوجهة، الزبون)",
+        "mine": "طلباتي",
+        "allOwners": "كل المسؤولين",
+        "allChannels": "كل القنوات",
+        "sort": {
+          "newest": "الأحدث إنشاءً",
+          "statusChanged": "آخر تغيير للحالة",
+          "departure": "تاريخ الذهاب"
+        }
+      },
+      "view": {
+        "label": "العرض",
+        "board": "أعمدة",
+        "list": "قائمة"
+      },
+      "board": {
+        "columns": {
+          "NEW": "الجديدة",
+          "QUOTING": "قيد التسعير",
+          "QUOTE_SENT": "أُرسل العرض",
+          "WON": "المكسوبة",
+          "LOST": "الخاسرة"
+        },
+        "changeStatus": "تغيير الحالة",
+        "more": "عرض المزيد",
+        "empty": "لا يوجد أي طلب.",
+        "moreError": "تعذّر تحميل بقية العمود.",
+        "moved": "نُقل طلب {{customer}} إلى « {{status}} »."
+      },
+      "card": {
+        "people": "الأشخاص:",
+        "peopleDetail": "البالغون: {{adults}}، الأطفال: {{children}}"
+      },
+      "detail": {
+        "back": "العودة إلى الطلبات",
+        "newTitle": "طلب جديد",
+        "create": "إنشاء الطلب",
+        "saved": "تم حفظ الطلب.",
+        "statusChanged": "تم تغيير الحالة.",
+        "since": "تغيّرت الحالة",
+        "notFound": "هذا الطلب غير موجود.",
+        "loadError": "تعذّر تحميل هذا الطلب."
+      },
+      "lost": {
+        "title": "طلب خاسر",
+        "confirm": "تحديد كخاسر"
+      },
+      "won": {
+        "title": "طلب مكسوب",
+        "message": "« مكسوب » حالة نهائية: لن يمكن تغيير حالة الطلب بعد ذلك.",
+        "confirm": "تحديد كمكسوب"
+      },
+      "quickCustomer": {
+        "title": "زبون جديد",
+        "create": "إنشاء الزبون"
+      },
+      "customerPicker": {
+        "search": "البحث عن زبون نشط",
+        "new": "زبون جديد",
+        "change": "تغيير"
+      },
+      "errors": {
+        "invalidTransition": "لا يمكن أن ينتقل الطلب من « {{from}} » إلى « {{to}} »: لقد تغيّر في الأثناء.",
+        "stale": "عدّل شخص آخر هذا الطلب في الأثناء.",
+        "returnBeforeDeparture": "يجب أن يكون تاريخ العودة مساويًا لتاريخ الذهاب أو بعده.",
+        "noPerson": "شخص واحد على الأقل: بالغ أو طفل.",
+        "people": "عدد صحيح من 0 إلى 999.",
+        "amountMalformed": "مبلغ غير صالح: أرقام فقط، مع نقطة أو فاصلة.",
+        "amountTooLarge": "مبلغ كبير جدًا: 15 رقمًا على الأكثر قبل الفاصلة.",
+        "amountDecimals": "{{max}} أرقام عشرية على الأكثر لهذه العملة.",
+        "amountNoDecimals": "لا تقبل هذه العملة أرقامًا عشرية.",
+        "amountNotPositive": "يجب أن يكون المبلغ أكبر من صفر."
       }
     }
   },

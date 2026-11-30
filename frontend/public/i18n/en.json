@@ -24,7 +24,8 @@
     "adminAudit": "Activity log",
     "customers": "Customers",
     "travelers": "Travelers",
-    "suppliers": "Suppliers"
+    "suppliers": "Suppliers",
+    "requests": "Requests"
   },
   "module": {
     "TRAVEL": {
@@ -380,7 +381,8 @@
         "tabs": {
           "info": "Information",
           "contacts": "Contacts",
-          "travelers": "Travelers"
+          "travelers": "Travelers",
+          "requests": "Requests"
         },
         "confirmArchive": {
           "title": "Archive this customer?",
@@ -412,6 +414,10 @@
         "empty": "No linked travelers.",
         "linked": "Traveler linked.",
         "unlinked": "Traveler unlinked."
+      },
+      "requests": {
+        "new": "New request",
+        "empty": "No requests for this customer."
       }
     },
     "travelers": {
@@ -462,6 +468,133 @@
         "archived": "Archived",
         "linked": "Customer linked.",
         "unlinked": "Customer unlinked."
+      }
+    },
+    "requests": {
+      "status": {
+        "NEW": "New",
+        "QUOTING": "Quoting",
+        "QUOTE_SENT": "Quote sent",
+        "WON": "Won",
+        "LOST": "Lost"
+      },
+      "channel": {
+        "FORM": "Form",
+        "EMAIL": "Email",
+        "WHATSAPP": "WhatsApp",
+        "PHONE": "Phone",
+        "WALK_IN": "Walk-in"
+      },
+      "lostReason": {
+        "PRICE": "Price",
+        "COMPETITOR": "Competitor",
+        "DATES_UNAVAILABLE": "Dates or availability",
+        "PROJECT_CANCELLED": "Project cancelled",
+        "NO_RESPONSE": "No response from the customer",
+        "OTHER": "Other"
+      },
+      "moveTo": {
+        "NEW": "Reopen",
+        "QUOTING": "Move to quoting",
+        "QUOTE_SENT": "Mark quote sent",
+        "WON": "Mark as won",
+        "LOST": "Mark as lost"
+      },
+      "fields": {
+        "customer": "Customer",
+        "channel": "Channel",
+        "source": "Source",
+        "owner": "Owner",
+        "status": "Status",
+        "destination": "Destination",
+        "dates": "Dates",
+        "departureDate": "Departure date",
+        "returnDate": "Return date",
+        "datesNote": "Approximate dates",
+        "adults": "Adults",
+        "children": "Children",
+        "people": "People",
+        "budget": "Indicative budget",
+        "budgetCurrency": "Budget currency",
+        "description": "Description",
+        "lostReason": "Reason for loss",
+        "lostComment": "Comment"
+      },
+      "list": {
+        "title": "Requests",
+        "new": "New request",
+        "search": "Search (destination, customer)",
+        "mine": "My requests",
+        "allOwners": "All owners",
+        "allChannels": "All channels",
+        "sort": {
+          "newest": "Newest first",
+          "statusChanged": "Latest status change",
+          "departure": "Departure date"
+        }
+      },
+      "view": {
+        "label": "View",
+        "board": "Columns",
+        "list": "List"
+      },
+      "board": {
+        "columns": {
+          "NEW": "New",
+          "QUOTING": "Quoting",
+          "QUOTE_SENT": "Quote sent",
+          "WON": "Won",
+          "LOST": "Lost"
+        },
+        "changeStatus": "Change status",
+        "more": "Show more",
+        "empty": "No requests.",
+        "moreError": "Unable to load the rest of the column.",
+        "moved": "Request from {{customer}} moved to “{{status}}”."
+      },
+      "card": {
+        "people": "People:",
+        "peopleDetail": "Adults: {{adults}}, children: {{children}}"
+      },
+      "detail": {
+        "back": "Back to requests",
+        "newTitle": "New request",
+        "create": "Create request",
+        "saved": "Request saved.",
+        "statusChanged": "Status changed.",
+        "since": "Status changed",
+        "notFound": "This request cannot be found.",
+        "loadError": "Unable to load this request."
+      },
+      "lost": {
+        "title": "Lost request",
+        "confirm": "Mark as lost"
+      },
+      "won": {
+        "title": "Won request",
+        "message": "“Won” is a final state: the request status can no longer change.",
+        "confirm": "Mark as won"
+      },
+      "quickCustomer": {
+        "title": "New customer",
+        "create": "Create customer"
+      },
+      "customerPicker": {
+        "search": "Search an active customer",
+        "new": "New customer",
+        "change": "Change"
+      },
+      "errors": {
+        "invalidTransition": "The request cannot move from “{{from}}” to “{{to}}”: it has changed in the meantime.",
+        "stale": "Someone else changed this request in the meantime.",
+        "returnBeforeDeparture": "The return date must be on or after the departure date.",
+        "noPerson": "At least one person: adult or child.",
+        "people": "Whole number from 0 to 999.",
+        "amountMalformed": "Invalid amount: digits only, with a point or a comma.",
+        "amountTooLarge": "Amount too large: at most 15 digits before the decimal point.",
+        "amountDecimals": "At most {{max}} decimal places for this currency.",
+        "amountNoDecimals": "This currency has no decimal places.",
+        "amountNotPositive": "The amount must be greater than zero."
       }
     }
   },

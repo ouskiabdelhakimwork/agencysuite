@@ -105,7 +105,7 @@ describe('routes', () => {
     http.expectNone('/api/v1/users');
   });
 
-  it.each(['/customers/new', '/travelers/new'])(
+  it.each(['/customers/new', '/travelers/new', '/requests/new'])(
     'sends %s typed by hand back home without crm.write',
     async (url) => {
       const done = navigate(url);
@@ -123,6 +123,7 @@ describe('routes', () => {
       expect(TestBed.inject(Router).url).toBe('/');
       http.expectNone((r) => r.url.startsWith('/api/v1/customers'));
       http.expectNone((r) => r.url.startsWith('/api/v1/travelers'));
+      http.expectNone((r) => r.url.startsWith('/api/v1/requests'));
     },
   );
 
@@ -144,20 +145,23 @@ describe('routes', () => {
     http.expectNone((r) => r.url.startsWith('/api/v1/suppliers'));
   });
 
-  it.each(['/suppliers', '/products/0190a1b2-0000-7000-8000-0000000000b1'])(
-    'opens %s without any module subscription',
-    async (url) => {
-      const done = navigate(url);
-      await new Promise((resolve) => setTimeout(resolve));
-      await done;
-      await new Promise((resolve) => setTimeout(resolve));
+  it.each([
+    '/suppliers',
+    '/products/0190a1b2-0000-7000-8000-0000000000b1',
+    '/requests',
+    '/requests?view=list',
+    '/requests/0190a1b2-0000-7000-8000-0000000000a1',
+  ])('opens %s without any module subscription', async (url) => {
+    const done = navigate(url);
+    await new Promise((resolve) => setTimeout(resolve));
+    await done;
+    await new Promise((resolve) => setTimeout(resolve));
 
-      expect(TestBed.inject(Router).url).toBe(url);
-      http.expectNone('/api/v1/me/modules');
-      // Appels de la page, annules a sa destruction par navigate().
-      http.match((r) => r.url.startsWith('/api/v1/'));
-    },
-  );
+    expect(TestBed.inject(Router).url).toBe(url);
+    http.expectNone('/api/v1/me/modules');
+    // Appels de la page, annules a sa destruction par navigate().
+    http.match((r) => r.url.startsWith('/api/v1/'));
+  });
 
   it('opens the customer list without any module subscription', async () => {
     const done = navigate('/customers');

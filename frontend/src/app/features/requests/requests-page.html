@@ -1,0 +1,84 @@
+<section class="requests-page">
+  <header class="page-header">
+    <h1>{{ 'crm.requests.list.title' | translate }}</h1>
+    <div class="view-switch" role="group" [attr.aria-label]="'crm.requests.view.label' | translate">
+      <button
+        type="button"
+        class="view-board"
+        [attr.aria-pressed]="params().view === 'board'"
+        (click)="setView('board')"
+      >
+        {{ 'crm.requests.view.board' | translate }}
+      </button>
+      <button
+        type="button"
+        class="view-list"
+        [attr.aria-pressed]="params().view === 'list'"
+        (click)="setView('list')"
+      >
+        {{ 'crm.requests.view.list' | translate }}
+      </button>
+    </div>
+    @if (canWrite()) {
+      <a class="primary new" routerLink="/requests/new">{{
+        'crm.requests.list.new' | translate
+      }}</a>
+    }
+  </header>
+
+  <div class="toolbar">
+    <app-search-box
+      class="search"
+      labelKey="crm.requests.list.search"
+      [value]="params().q"
+      (search)="search($event)"
+    />
+    <label class="check mine">
+      <input
+        type="checkbox"
+        class="filter-mine"
+        [checked]="mine()"
+        [disabled]="myId() === null"
+        (change)="setMine($event)"
+      />
+      {{ 'crm.requests.list.mine' | translate }}
+    </label>
+    <label class="field">
+      <span>{{ 'crm.requests.fields.owner' | translate }}</span>
+      <select class="filter-owner" (change)="setOwner(fieldValue($event))">
+        <option value="" [selected]="params().ownerUserId === null">
+          {{ 'crm.requests.list.allOwners' | translate }}
+        </option>
+        @for (m of team.members(); track m.id) {
+          <option [value]="m.id" [selected]="params().ownerUserId === m.id">
+            {{ m.fullName || '—' }}
+          </option>
+        }
+        @if (unknownOwner()) {
+          <option [value]="params().ownerUserId" selected>
+            {{ 'crm.owner.unknown' | translate }}
+          </option>
+        }
+      </select>
+    </label>
+    <label class="field">
+      <span>{{ 'crm.requests.fields.channel' | translate }}</span>
+      <select class="filter-channel" (change)="setChannel(fieldValue($event))">
+        <option value="" [selected]="params().channel === null">
+          {{ 'crm.requests.list.allChannels' | translate }}
+        </option>
+        @for (c of channels; track c) {
+          <option [value]="c" [selected]="params().channel === c">
+            {{ channelKey(c) | translate }}
+          </option>
+        }
+      </select>
+    </label>
+  </div>
+
+  @if (params().view === 'list') {
+    <app-request-list [state]="params()" (changed)="listChanged($event)" />
+  } @else {
+    <app-request-board [filters]="filters()" [canWrite]="canWrite()" />
+  }
+</section>

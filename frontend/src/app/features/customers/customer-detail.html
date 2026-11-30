@@ -95,6 +95,15 @@
           >
             {{ 'crm.customers.detail.tabs.travelers' | translate }}
           </button>
+          <button
+            type="button"
+            role="tab"
+            class="tab-requests"
+            [attr.aria-selected]="activeTab() === 'requests'"
+            (click)="select('requests')"
+          >
+            {{ 'crm.customers.detail.tabs.requests' | translate }}
+          </button>
         </div>
 
         @switch (activeTab()) {
@@ -224,6 +233,9 @@
           }
           @case ('travelers') {
             <app-customer-travelers [customer]="c" [canWrite]="canWrite()" />
+          }
+          @case ('requests') {
+            <app-customer-requests [customer]="c" [canWrite]="canWrite()" />
           }
         }
       }

@@ -41,6 +41,23 @@ export const routes: Routes = [
       ...moduleRoutes,
       // CRM (socle, sans module activable) : lecture ouverte a tout utilisateur de l'agence,
       // creation reservee a crm.write. Confort d'affichage : le serveur controle chaque appel.
+      // Demandes : colonnes par defaut, liste avec ?view=list (meme ecran, meme chunk).
+      {
+        path: 'requests',
+        loadComponent: () =>
+          import('./features/requests/requests-page').then((m) => m.RequestsPage),
+      },
+      {
+        path: 'requests/new',
+        canMatch: [requiresPermission('crm.write')],
+        loadComponent: () =>
+          import('./features/requests/request-detail').then((m) => m.RequestDetail),
+      },
+      {
+        path: 'requests/:id',
+        loadComponent: () =>
+          import('./features/requests/request-detail').then((m) => m.RequestDetail),
+      },
       {
         path: 'customers',
         loadComponent: () =>

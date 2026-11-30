@@ -12,6 +12,18 @@
   --color-danger: #b42318;
   --color-danger-surface: #fdecea;
 
+  // Statuts des demandes : memes couleurs pour les colonnes, les pastilles et la liste.
+  --color-status-new: #1d4ed8;
+  --color-status-new-surface: #e8efff;
+  --color-status-quoting: #8a5300;
+  --color-status-quoting-surface: #fff3d6;
+  --color-status-quote-sent: #6b3fa0;
+  --color-status-quote-sent-surface: #f1eafb;
+  --color-status-won: #1e6b34;
+  --color-status-won-surface: #e6f4ea;
+  --color-status-lost: #5b6875;
+  --color-status-lost-surface: #eceff1;
+
   --font-latin: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   // Polices systeme qui couvrent bien l'arabe sous Windows, macOS et Android
   --font-arabic: 'Segoe UI', Tahoma, 'Geeza Pro', 'Noto Sans Arabic', sans-serif;

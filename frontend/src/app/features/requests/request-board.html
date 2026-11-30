@@ -1,0 +1,174 @@
+@if (notice(); as n) {
+  <app-notice [notice]="n" (closed)="dismissNotice()" />
+}
+
+<p class="sr-only" role="status" aria-live="polite">{{ announcement() }}</p>
+
+<div class="board" [dir]="direction()" cdkDropListGroup>
+  @for (col of columns(); track col.status) {
+    <section
+      class="column"
+      [attr.data-status]="col.status"
+      [class.drop-allowed]="dropState(col.status) === 'allowed'"
+      [class.drop-refused]="dropState(col.status) === 'refused'"
+      [attr.aria-labelledby]="'column-' + col.status"
+    >
+      <header class="column-header">
+        <h2 [id]="'column-' + col.status">{{ columnKey(col.status) | translate }}</h2>
+        @if (col.loading) {
+          <span
+            class="spinner"
+            role="status"
+            [attr.aria-label]="'common.loading' | translate"
+          ></span>
+        }
+        <span class="column-count"
+          ><bdi>{{ col.total }}</bdi></span
+        >
+      </header>
+
+      <div
+        class="column-body"
+        role="list"
+        cdkDropList
+        [cdkDropListData]="col.status"
+        [cdkDropListEnterPredicate]="enterPredicate"
+        [cdkDropListSortingDisabled]="true"
+        (cdkDropListDropped)="dropped($event)"
+      >
+        @for (item of col.items; track item.id) {
+          <article
+            class="card"
+            role="listitem"
+            cdkDrag
+            [cdkDragData]="item"
+            [cdkDragDisabled]="!canWrite() || isBusy(item.id)"
+            [cdkDragStartDelay]="dragDelay"
+            [attr.data-id]="item.id"
+            [attr.aria-busy]="isBusy(item.id)"
+            (cdkDragStarted)="dragStarted(item)"
+            (cdkDragEnded)="dragEnded()"
+            (click)="open(item, $event)"
+          >
+            <a class="card-customer" [routerLink]="['/requests', item.id]"
+              ><bdi>{{ item.customer.name }}</bdi></a
+            >
+            @if (item.destination) {
+              <span class="card-destination"
+                ><bdi>{{ item.destination }}</bdi></span
+              >
+            }
+            @if (dates(item); as d) {
+              <span class="card-dates"
+                ><bdi>{{ d }}</bdi></span
+              >
+            }
+            <span class="card-meta">
+              <span
+                class="card-people"
+                [attr.title]="
+                  'crm.requests.card.peopleDetail'
+                    | translate: { adults: item.adults, children: item.children }
+                "
+                >{{ 'crm.requests.card.people' | translate }}
+                <bdi dir="ltr">{{ peopleText(item) }}</bdi></span
+              >
+              @if (item.budget; as b) {
+                <bdi class="card-budget" dir="ltr">{{ money(b) }}</bdi>
+              }
+            </span>
+            <span class="card-footer">
+              @if (owner(item); as o) {
+                <span class="owner-initials" aria-hidden="true" [attr.title]="o.name">{{
+                  o.initials
+                }}</span>
+                <span class="sr-only"
+                  ><bdi>{{ o.name }}</bdi></span
+                >
+              }
+              <span class="card-channel">{{ channelKey(item.channel) | translate }}</span>
+              <span
+                class="card-age"
+                [attr.title]="item.statusChangedAt | date: dateFormat : undefined : lang()"
+                ><bdi>{{ age(item) }}</bdi></span
+              >
+            </span>
+            @if (canWrite() && targets(item.status).length > 0) {
+              <span class="card-actions">
+                <button
+                  type="button"
+                  class="menu-toggle"
+                  aria-haspopup="menu"
+                  [attr.aria-expanded]="menuFor() === item.id"
+                  [attr.aria-disabled]="isBusy(item.id) || null"
+                  (click)="toggleMenu(item, $event)"
+                >
+                  {{ 'crm.requests.board.changeStatus' | translate }}
+                </button>
+                @if (menuFor() === item.id) {
+                  <span
+                    class="status-menu"
+                    role="menu"
+                    [attr.aria-label]="'crm.requests.board.changeStatus' | translate"
+                    (keydown)="menuKeydown(item, $event)"
+                  >
+                    @for (t of targets(item.status); track t) {
+                      <button
+                        type="button"
+                        role="menuitem"
+                        [attr.data-target]="t"
+                        (click)="choose(item, t, $event)"
+                      >
+                        {{ moveKey(t) | translate }}
+                      </button>
+                    }
+                  </span>
+                }
+              </span>
+            }
+          </article>
+        } @empty {
+          @if (col.state === 'ready') {
+            <p class="column-empty">{{ 'crm.requests.board.empty' | translate }}</p>
+          }
+        }
+        @if (col.state === 'error') {
+          <div class="column-error" role="alert">
+            <span>{{ 'crm.list.loadError' | translate }}</span>
+            <button type="button" class="retry" (click)="retry(col.status)">
+              {{ 'common.retry' | translate }}
+            </button>
+          </div>
+        }
+      </div>
+
+      @if (col.state === 'ready' && col.items.length < col.total) {
+        <button type="button" class="more" [disabled]="col.loading" (click)="more(col.status)">
+          {{ 'crm.requests.board.more' | translate }}
+        </button>
+      }
+    </section>
+  }
+</div>
+
+@if (lostMove(); as m) {
+  <app-lost-reason-dialog
+    [subject]="m.original.customer.name"
+    [busy]="isBusy(m.original.id)"
+    [error]="lostError()"
+    (confirmed)="confirmLost($event)"
+    (cancelled)="cancelLost()"
+  />
+}
+
+@if (wonMove(); as m) {
+  <app-confirm-dialog
+    titleKey="crm.requests.won.title"
+    messageKey="crm.requests.won.message"
+    confirmKey="crm.requests.won.confirm"
+    tone="primary"
+    [subject]="m.original.customer.name"
+    (confirmed)="confirmWon()"
+    (cancelled)="cancelWon()"
+  />
+}

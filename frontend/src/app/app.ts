@@ -10,9 +10,10 @@ import { MODULE_CODES, modulePath } from './core/modules/module-code';
 
 /**
  * Ecrans du socle (CRM et fournisseurs), visibles par tout utilisateur d'agence, avant les
- * modules.
+ * modules. Les demandes d'abord : point d'entree de l'activite commerciale.
  */
 const CRM_LINKS = [
+  { id: 'requests', path: '/requests', key: 'nav.requests' },
   { id: 'customers', path: '/customers', key: 'nav.customers' },
   { id: 'travelers', path: '/travelers', key: 'nav.travelers' },
   { id: 'suppliers', path: '/suppliers', key: 'nav.suppliers' },

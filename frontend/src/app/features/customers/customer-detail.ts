@@ -38,6 +38,7 @@ import {
   successNotice,
 } from '../crm-shared';
 import { CustomerContacts } from './customer-contacts';
+import { CustomerRequests } from './customer-requests';
 import { CustomerTravelers } from './customer-travelers';
 
 /** Limites alignees sur CreateCustomerRequest et UpdateCustomerRequest. */
@@ -60,11 +61,11 @@ const DEFAULT_COUNTRY = 'MA';
 const DEFAULT_LOCALE = 'fr';
 
 type DetailState = 'loading' | 'ready' | 'not-found' | 'error';
-type Tab = 'info' | 'contacts' | 'travelers';
+type Tab = 'info' | 'contacts' | 'travelers' | 'requests';
 
 /**
  * Fiche client (`/customers/:id`) et creation (`/customers/new`) : onglets Informations,
- * Contacts (entreprises) et Voyageurs ; alerte de doublon probable, conflit de version sans
+ * Contacts (entreprises), Voyageurs et Demandes ; alerte de doublon probable, conflit de version sans
  * perte de saisie, archivage et restauration. Les boutons d'ecriture sont masques sans
  * crm.write (confort : le serveur controle chaque appel).
  */
@@ -83,6 +84,7 @@ type Tab = 'info' | 'contacts' | 'travelers';
     NoticeBanner,
     CustomerContacts,
     CustomerTravelers,
+    CustomerRequests,
   ],
   templateUrl: './customer-detail.html',
   styleUrls: ['../admin-page.scss', '../crm-page.scss'],

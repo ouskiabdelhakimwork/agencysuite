@@ -11,6 +11,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import fr from '../../../../public/i18n/fr.json';
 import { ContactResponse, CustomerResponse } from '../../core/api/customers-api';
+import { RequestItem } from '../../core/api/requests-api';
 import { TravelerItem } from '../../core/api/travelers-api';
 import { CurrentUserService } from '../../core/auth/current-user.service';
 import { LanguageService } from '../../core/i18n/language.service';
@@ -27,6 +28,8 @@ const K1 = '0190a1b2-0000-7000-8000-0000000000d1';
 const K2 = '0190a1b2-0000-7000-8000-0000000000d2';
 const T1 = '0190a1b2-0000-7000-8000-0000000000e1';
 const T2 = '0190a1b2-0000-7000-8000-0000000000e2';
+const R1 = '0190a1b2-0000-7000-8000-0000000000a1';
+const R2 = '0190a1b2-0000-7000-8000-0000000000a2';
 const CONFLICT = { status: 409, statusText: 'Conflict' };
 
 const TEAM = [
@@ -181,6 +184,8 @@ describe('CustomerDetail', () => {
           { path: 'customers/:id', component: CustomerDetail },
           { path: 'travelers/new', component: Stub },
           { path: 'travelers/:id', component: Stub },
+          { path: 'requests/new', component: Stub },
+          { path: 'requests/:id', component: Stub },
         ]),
       ],
     });
@@ -251,7 +256,7 @@ describe('CustomerDetail', () => {
       expect(text('.value-phone')).toBe('+212522000000');
       expect(text('.value-country')).toBe('Maroc');
       expect(text('.value-source')).toBe('Recommandation');
-      expect(tabs()).toEqual(['Informations', 'Contacts', 'Voyageurs']);
+      expect(tabs()).toEqual(['Informations', 'Contacts', 'Voyageurs', 'Demandes']);
       expect(el.querySelector('.archived-banner')).toBeNull();
       expect(el.querySelector('button.edit')).not.toBeNull();
       expect(el.querySelector('button.archive')).not.toBeNull();
@@ -263,7 +268,7 @@ describe('CustomerDetail', () => {
       expect(text('.customer-type')).toBe('Particulier');
       expect(el.querySelector('.value-ice')).toBeNull();
       expect(el.querySelector('.value-if')).toBeNull();
-      expect(tabs()).toEqual(['Informations', 'Voyageurs']);
+      expect(tabs()).toEqual(['Informations', 'Voyageurs', 'Demandes']);
       expect(text('.header-owner app-owner-name')).toBe('Ali Sales');
     });
 
@@ -303,6 +308,10 @@ describe('CustomerDetail', () => {
       http.expectNone(`${BASE}/${C1}/archive`);
       expect(text('app-confirm-dialog .subject bdi')).toBe('Atlas Événements');
       expect(text('app-confirm-dialog .title')).toBe(fr.crm.customers.detail.confirmArchive.title);
+      expect(el.querySelector('app-confirm-dialog button.confirm')!.classList).toContain('danger');
+      expect(el.querySelector('app-confirm-dialog button.confirm')!.classList).not.toContain(
+        'primary',
+      );
 
       click('app-confirm-dialog button.confirm');
       await settle();
@@ -855,6 +864,107 @@ describe('CustomerDetail', () => {
       await settle();
 
       expect(TestBed.inject(Router).url).toBe(`/travelers/new?customerId=${C2}`);
+    });
+  });
+
+  describe('requests tab', () => {
+    function requestItem(id: string, extra: Partial<RequestItem> = {}): RequestItem {
+      return {
+        id,
+        status: 'QUOTING',
+        statusChangedAt: '2026-11-20T09:00:00Z',
+        customer: { id: C1, name: COMPANY.name, type: 'COMPANY' },
+        ownerUserId: ME_ID,
+        channel: 'EMAIL',
+        destination: 'Istanbul',
+        departureDate: '2027-07-10',
+        returnDate: '2027-07-17',
+        datesNote: null,
+        adults: 20,
+        children: 0,
+        budget: null,
+        version: 1,
+        createdAt: '2026-11-15T09:00:00Z',
+        ...extra,
+      };
+    }
+
+    function requestsPage(items: RequestItem[], number = 0, totalPages = 1) {
+      return { items, page: number, size: 25, totalElements: items.length, totalPages };
+    }
+
+    async function openRequests(
+      customer = COMPANY,
+      items = [
+        requestItem(R1),
+        requestItem(R2, {
+          status: 'LOST',
+          destination: null,
+          departureDate: null,
+          returnDate: null,
+          datesNote: 'automne',
+        }),
+      ],
+      permissions?: string[],
+    ): Promise<void> {
+      await render(`/customers/${customer.id}`, { customer, permissions });
+      click('.tab-requests');
+      await settle();
+      const req = http.expectOne((r) => r.url === '/api/v1/requests');
+      expect(req.request.params.toString()).toBe(
+        `customerId=${customer.id}&page=0&size=25&sort=-createdAt`,
+      );
+      req.flush(requestsPage(items));
+      await settle();
+    }
+
+    it('lists the requests of the customer, each status linking to its request', async () => {
+      await openRequests();
+
+      const rows = Array.from(el.querySelectorAll('table.requests tbody tr'));
+      expect(rows.map((r) => text('.status', r))).toEqual(['En chiffrage', 'Perdue']);
+      expect(rows[0].querySelector('.status a')?.getAttribute('href')).toBe(`/requests/${R1}`);
+      expect(rows[0].querySelector('.status-badge')?.getAttribute('data-status')).toBe('QUOTING');
+      expect(text('.destination', rows[0])).toBe('Istanbul');
+      expect(text('.dates', rows[0])).toBe('10 juil. 2027 – 17 juil. 2027');
+      expect(text('.created', rows[0])).toBe('15 nov. 2026');
+      expect(text('.destination', rows[1])).toBe('—');
+      expect(text('.dates', rows[1])).toBe('automne');
+    });
+
+    it('opens a new request for this customer', async () => {
+      await openRequests(COMPANY, []);
+
+      expect(text('.customer-requests .empty')).toBe('Aucune demande pour ce client.');
+      expect(text('button.new-request')).toBe('Nouvelle demande');
+      click('button.new-request');
+      await settle();
+      expect(TestBed.inject(Router).url).toBe(`/requests/new?customerId=${C1}`);
+    });
+
+    it('hides "New request" for an archived customer or without crm.write', async () => {
+      await openRequests({ ...COMPANY, archived: true, archivedAt: '2026-11-21T08:00:00Z' }, []);
+      expect(el.querySelector('button.new-request')).toBeNull();
+      TestBed.resetTestingModule();
+
+      await openRequests(COMPANY, [], []);
+      expect(el.querySelector('button.new-request')).toBeNull();
+    });
+
+    it('shows an error and retries', async () => {
+      await render(`/customers/${C1}`, { customer: COMPANY });
+      click('.tab-requests');
+      await settle();
+      http
+        .expectOne((r) => r.url === '/api/v1/requests')
+        .flush({}, { status: 500, statusText: 'Server Error' });
+      await settle();
+      expect(text('.customer-requests .load-error span')).toBe(fr.crm.list.loadError);
+
+      click('.customer-requests .retry');
+      http.expectOne((r) => r.url === '/api/v1/requests').flush(requestsPage([requestItem(R1)]));
+      await settle();
+      expect(el.querySelectorAll('table.requests tbody tr').length).toBe(1);
     });
   });
 });

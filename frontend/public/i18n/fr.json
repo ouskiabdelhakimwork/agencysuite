@@ -24,7 +24,8 @@
     "adminAudit": "Journal d'activité",
     "customers": "Clients",
     "travelers": "Voyageurs",
-    "suppliers": "Fournisseurs"
+    "suppliers": "Fournisseurs",
+    "requests": "Demandes"
   },
   "module": {
     "TRAVEL": {
@@ -380,7 +381,8 @@
         "tabs": {
           "info": "Informations",
           "contacts": "Contacts",
-          "travelers": "Voyageurs"
+          "travelers": "Voyageurs",
+          "requests": "Demandes"
         },
         "confirmArchive": {
           "title": "Archiver ce client ?",
@@ -412,6 +414,10 @@
         "empty": "Aucun voyageur rattaché.",
         "linked": "Voyageur rattaché.",
         "unlinked": "Voyageur détaché."
+      },
+      "requests": {
+        "new": "Nouvelle demande",
+        "empty": "Aucune demande pour ce client."
       }
     },
     "travelers": {
@@ -462,6 +468,133 @@
         "archived": "Archivé",
         "linked": "Client rattaché.",
         "unlinked": "Client détaché."
+      }
+    },
+    "requests": {
+      "status": {
+        "NEW": "Nouvelle",
+        "QUOTING": "En chiffrage",
+        "QUOTE_SENT": "Devis envoyé",
+        "WON": "Gagnée",
+        "LOST": "Perdue"
+      },
+      "channel": {
+        "FORM": "Formulaire",
+        "EMAIL": "E-mail",
+        "WHATSAPP": "WhatsApp",
+        "PHONE": "Téléphone",
+        "WALK_IN": "Visite en agence"
+      },
+      "lostReason": {
+        "PRICE": "Prix",
+        "COMPETITOR": "Concurrent",
+        "DATES_UNAVAILABLE": "Dates ou disponibilités",
+        "PROJECT_CANCELLED": "Projet annulé",
+        "NO_RESPONSE": "Pas de réponse du client",
+        "OTHER": "Autre"
+      },
+      "moveTo": {
+        "NEW": "Rouvrir",
+        "QUOTING": "Passer en chiffrage",
+        "QUOTE_SENT": "Marquer « Devis envoyé »",
+        "WON": "Marquer gagnée",
+        "LOST": "Marquer perdue"
+      },
+      "fields": {
+        "customer": "Client",
+        "channel": "Canal",
+        "source": "Source",
+        "owner": "Responsable",
+        "status": "Statut",
+        "destination": "Destination",
+        "dates": "Dates",
+        "departureDate": "Date de départ",
+        "returnDate": "Date de retour",
+        "datesNote": "Dates approximatives",
+        "adults": "Adultes",
+        "children": "Enfants",
+        "people": "Personnes",
+        "budget": "Budget indicatif",
+        "budgetCurrency": "Devise du budget",
+        "description": "Description",
+        "lostReason": "Raison de la perte",
+        "lostComment": "Commentaire"
+      },
+      "list": {
+        "title": "Demandes",
+        "new": "Nouvelle demande",
+        "search": "Rechercher (destination, client)",
+        "mine": "Mes demandes",
+        "allOwners": "Tous les responsables",
+        "allChannels": "Tous les canaux",
+        "sort": {
+          "newest": "Dernières créées",
+          "statusChanged": "Dernier changement de statut",
+          "departure": "Date de départ"
+        }
+      },
+      "view": {
+        "label": "Affichage",
+        "board": "Colonnes",
+        "list": "Liste"
+      },
+      "board": {
+        "columns": {
+          "NEW": "Nouvelles",
+          "QUOTING": "En chiffrage",
+          "QUOTE_SENT": "Devis envoyé",
+          "WON": "Gagnées",
+          "LOST": "Perdues"
+        },
+        "changeStatus": "Changer le statut",
+        "more": "Voir plus",
+        "empty": "Aucune demande.",
+        "moreError": "Impossible de charger la suite de la colonne.",
+        "moved": "Demande de {{customer}} déplacée vers « {{status}} »."
+      },
+      "card": {
+        "people": "Personnes :",
+        "peopleDetail": "Adultes : {{adults}}, enfants : {{children}}"
+      },
+      "detail": {
+        "back": "Retour aux demandes",
+        "newTitle": "Nouvelle demande",
+        "create": "Créer la demande",
+        "saved": "Demande enregistrée.",
+        "statusChanged": "Statut modifié.",
+        "since": "Statut changé",
+        "notFound": "Cette demande est introuvable.",
+        "loadError": "Impossible de charger cette demande."
+      },
+      "lost": {
+        "title": "Demande perdue",
+        "confirm": "Marquer perdue"
+      },
+      "won": {
+        "title": "Demande gagnée",
+        "message": "« Gagnée » est un état final : la demande ne pourra plus changer de statut.",
+        "confirm": "Marquer gagnée"
+      },
+      "quickCustomer": {
+        "title": "Nouveau client",
+        "create": "Créer le client"
+      },
+      "customerPicker": {
+        "search": "Rechercher un client actif",
+        "new": "Nouveau client",
+        "change": "Changer"
+      },
+      "errors": {
+        "invalidTransition": "La demande ne peut pas passer de « {{from}} » à « {{to}} » : elle a changé entre-temps.",
+        "stale": "La demande a été modifiée entre-temps par quelqu'un d'autre.",
+        "returnBeforeDeparture": "La date de retour doit être égale ou postérieure à la date de départ.",
+        "noPerson": "Au moins une personne : adulte ou enfant.",
+        "people": "Nombre entier de 0 à 999.",
+        "amountMalformed": "Montant invalide : chiffres uniquement, avec un point ou une virgule.",
+        "amountTooLarge": "Montant trop grand : 15 chiffres au plus avant la virgule.",
+        "amountDecimals": "{{max}} décimales au plus pour cette devise.",
+        "amountNoDecimals": "Cette devise n'a pas de décimales.",
+        "amountNotPositive": "Le montant doit être supérieur à zéro."
       }
     }
   },

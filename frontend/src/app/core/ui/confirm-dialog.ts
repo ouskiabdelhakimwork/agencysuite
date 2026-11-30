@@ -1,10 +1,13 @@
 import { Component, ElementRef, afterNextRender, inject, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 
+/** Style du bouton de confirmation : danger (archiver, supprimer...) ou primaire (action positive). */
+export type ConfirmTone = 'danger' | 'primary';
+
 /**
  * Petit dialogue de confirmation (jamais window.confirm). Le parent l'affiche avec @if et
  * reagit a `confirmed` ou `cancelled`. Les textes sont des cles de traduction ; `subject`
- * (nom, e-mail) est affiche isole dans un <bdi>, jamais en HTML.
+ * (nom, e-mail) est affiche isole dans un <bdi>, jamais en HTML. `tone` : 'danger' par defaut.
  */
 @Component({
   selector: 'app-confirm-dialog',
@@ -29,7 +32,13 @@ import { TranslatePipe } from '@ngx-translate/core';
         <button type="button" class="cancel" (click)="cancelled.emit()">
           {{ 'common.cancel' | translate }}
         </button>
-        <button type="button" class="confirm" (click)="confirmed.emit()">
+        <button
+          type="button"
+          class="confirm"
+          [class.danger]="tone() === 'danger'"
+          [class.primary]="tone() === 'primary'"
+          (click)="confirmed.emit()"
+        >
           {{ confirmKey() | translate }}
         </button>
       </div>
@@ -82,9 +91,15 @@ import { TranslatePipe } from '@ngx-translate/core';
       cursor: pointer;
     }
     .confirm {
+      color: #fff;
+    }
+    .confirm.danger {
       border-color: var(--color-danger);
       background: var(--color-danger);
-      color: #fff;
+    }
+    .confirm.primary {
+      border-color: var(--color-primary);
+      background: var(--color-primary);
     }
   `,
 })
@@ -93,6 +108,7 @@ export class ConfirmDialog {
   readonly messageKey = input.required<string>();
   readonly confirmKey = input.required<string>();
   readonly subject = input<string | null>(null);
+  readonly tone = input<ConfirmTone>('danger');
 
   readonly confirmed = output<void>();
   readonly cancelled = output<void>();

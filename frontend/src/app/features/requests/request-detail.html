@@ -1,0 +1,360 @@
+<!-- Message : detail traduit par le serveur, ou cle de traduction ; conflit : bouton Recharger. -->
+<ng-template #message let-m>
+  @if (m.detail) {
+    {{ m.detail }}
+  } @else {
+    {{ m.key | translate: m.params }}
+  }
+</ng-template>
+
+<section class="request-detail">
+  <a class="back" routerLink="/requests">{{ 'crm.requests.detail.back' | translate }}</a>
+
+  @switch (state()) {
+    @case ('loading') {
+      <span class="spinner" role="status" [attr.aria-label]="'common.loading' | translate"></span>
+    }
+    @case ('not-found') {
+      <p class="empty not-found">{{ 'crm.requests.detail.notFound' | translate }}</p>
+    }
+    @case ('error') {
+      <div class="load-error" role="alert">
+        <span>{{ 'crm.requests.detail.loadError' | translate }}</span>
+        <button type="button" class="retry" (click)="retry()">
+          {{ 'common.retry' | translate }}
+        </button>
+      </div>
+    }
+    @case ('ready') {
+      @if (creating()) {
+        <header class="page-header">
+          <h1>{{ 'crm.requests.detail.newTitle' | translate }}</h1>
+        </header>
+        <ng-container *ngTemplateOutlet="editForm" />
+      } @else if (request(); as r) {
+        <header class="page-header">
+          <h1>
+            <bdi class="customer-name">{{ r.customer.name }}</bdi>
+          </h1>
+          <span class="status-badge header-status" [attr.data-status]="r.status">{{
+            statusKey(r.status) | translate
+          }}</span>
+          <span class="status-since"
+            >{{ 'crm.requests.detail.since' | translate }}
+            <bdi [attr.title]="r.statusChangedAt | date: dateFormat : undefined : lang()">{{
+              age(r)
+            }}</bdi></span
+          >
+          @if (canWrite() && !editing() && targets().length > 0) {
+            <div class="actions transitions">
+              @for (t of targets(); track t) {
+                <button
+                  type="button"
+                  class="move"
+                  [attr.data-target]="t"
+                  [disabled]="busy()"
+                  (click)="ask(t)"
+                >
+                  {{ moveKey(t) | translate }}
+                </button>
+              }
+            </div>
+          }
+        </header>
+
+        @if (r.status === 'LOST') {
+          <div class="archived-banner lost-banner" role="status">
+            <span>
+              {{ 'crm.requests.fields.lostReason' | translate }} :
+              <span class="lost-reason">{{ lostReasonKey(r.lostReason) | translate }}</span>
+              @if (r.lostComment) {
+                — <bdi class="lost-comment">{{ r.lostComment }}</bdi>
+              }
+            </span>
+          </div>
+        }
+
+        @if (statusError(); as e) {
+          <p class="form-error status-error" role="alert">
+            <ng-container *ngTemplateOutlet="message; context: { $implicit: e }" />
+            @if (e.stale) {
+              <button
+                type="button"
+                class="reload"
+                [disabled]="busy()"
+                (click)="reloadAfterConflict()"
+              >
+                {{ 'crm.stale.reload' | translate }}
+              </button>
+            }
+          </p>
+        }
+
+        @if (notice(); as n) {
+          <app-notice [notice]="n" (closed)="dismissNotice()" />
+        }
+
+        @if (editing()) {
+          <ng-container *ngTemplateOutlet="editForm" />
+        } @else {
+          <dl class="grid info">
+            <div>
+              <dt>{{ 'crm.requests.fields.customer' | translate }}</dt>
+              <dd class="value-customer">
+                <a [routerLink]="['/customers', r.customer.id]"
+                  ><bdi>{{ r.customer.name }}</bdi></a
+                >
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'crm.requests.fields.channel' | translate }}</dt>
+              <dd class="value-channel">{{ channelKey(r.channel) | translate }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'crm.requests.fields.source' | translate }}</dt>
+              <dd class="value-source">
+                @if (r.source) {
+                  {{ sourceKey(r.source) | translate }}
+                } @else {
+                  —
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'crm.requests.fields.owner' | translate }}</dt>
+              <dd class="value-owner"><app-owner-name [userId]="r.ownerUserId" /></dd>
+            </div>
+            <div>
+              <dt>{{ 'crm.requests.fields.destination' | translate }}</dt>
+              <dd class="value-destination">
+                <bdi>{{ r.destination || '—' }}</bdi>
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'crm.requests.fields.dates' | translate }}</dt>
+              <dd class="value-dates">
+                <bdi>{{ dates(r) || '—' }}</bdi>
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'crm.requests.fields.datesNote' | translate }}</dt>
+              <dd class="value-dates-note">
+                <bdi>{{ r.datesNote || '—' }}</bdi>
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'crm.requests.fields.adults' | translate }}</dt>
+              <dd class="value-adults">
+                <bdi>{{ r.adults }}</bdi>
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'crm.requests.fields.children' | translate }}</dt>
+              <dd class="value-children">
+                <bdi>{{ r.children }}</bdi>
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'crm.requests.fields.budget' | translate }}</dt>
+              <dd class="value-budget">
+                @if (r.budget; as b) {
+                  <bdi dir="ltr">{{ money(b) }}</bdi>
+                } @else {
+                  —
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'crm.fields.createdAt' | translate }}</dt>
+              <dd>
+                <bdi>{{ r.createdAt | date: dateFormat : undefined : lang() }}</bdi>
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'crm.fields.updatedAt' | translate }}</dt>
+              <dd>
+                <bdi>{{ r.updatedAt | date: dateFormat : undefined : lang() }}</bdi>
+              </dd>
+            </div>
+            <div class="wide">
+              <dt>{{ 'crm.requests.fields.description' | translate }}</dt>
+              <dd class="value-description">
+                <bdi>{{ r.description || '—' }}</bdi>
+              </dd>
+            </div>
+          </dl>
+          @if (canWrite()) {
+            <div class="buttons">
+              <button type="button" class="primary edit" (click)="startEdit()">
+                {{ 'crm.actions.edit' | translate }}
+              </button>
+            </div>
+          }
+        }
+      }
+    }
+  }
+</section>
+
+<ng-template #editForm>
+  <form class="panel request-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="grid">
+      <div class="field wide customer-field">
+        <span>{{ 'crm.requests.fields.customer' | translate }}</span>
+        <app-customer-picker
+          [customer]="customer()"
+          [disabled]="busy()"
+          (picked)="pickCustomer($event)"
+        />
+        <app-field-error [control]="form.controls.customerId" />
+      </div>
+      <label class="field">
+        <span>{{ 'crm.requests.fields.channel' | translate }}</span>
+        <select formControlName="channel" name="channel">
+          <option value="">—</option>
+          @for (c of channels; track c) {
+            <option [value]="c">{{ channelKey(c) | translate }}</option>
+          }
+        </select>
+        <app-field-error [control]="form.controls.channel" />
+      </label>
+      <label class="field">
+        <span>{{ 'crm.requests.fields.source' | translate }}</span>
+        <select formControlName="source" name="source">
+          <option value="">—</option>
+          @for (s of sources; track s) {
+            <option [value]="s">{{ sourceKey(s) | translate }}</option>
+          }
+        </select>
+        <app-field-error [control]="form.controls.source" />
+      </label>
+      <label class="field">
+        <span>{{ 'crm.requests.fields.owner' | translate }}</span>
+        <select formControlName="ownerUserId" name="ownerUserId">
+          <option value="">—</option>
+          @for (m of team.members(); track m.id) {
+            <option [value]="m.id">{{ m.fullName || '—' }}</option>
+          }
+          @if (unknownOwner()) {
+            <option [value]="formValue().ownerUserId">{{ 'crm.owner.unknown' | translate }}</option>
+          }
+        </select>
+        <app-field-error [control]="form.controls.ownerUserId" />
+      </label>
+      <label class="field">
+        <span>{{ 'crm.requests.fields.destination' | translate }}</span>
+        <input type="text" formControlName="destination" name="destination" autocomplete="off" />
+        <app-field-error [control]="form.controls.destination" />
+      </label>
+      <label class="field">
+        <span>{{ 'crm.requests.fields.departureDate' | translate }}</span>
+        <input type="date" formControlName="departureDate" name="departureDate" dir="ltr" />
+        <app-field-error [control]="form.controls.departureDate" />
+      </label>
+      <label class="field">
+        <span>{{ 'crm.requests.fields.returnDate' | translate }}</span>
+        <input type="date" formControlName="returnDate" name="returnDate" dir="ltr" />
+        <app-field-error [control]="form.controls.returnDate" [errorKeys]="dateErrors" />
+      </label>
+      <label class="field">
+        <span>{{ 'crm.requests.fields.datesNote' | translate }}</span>
+        <input type="text" formControlName="datesNote" name="datesNote" autocomplete="off" />
+        <app-field-error [control]="form.controls.datesNote" />
+      </label>
+      <label class="field">
+        <span>{{ 'crm.requests.fields.adults' | translate }}</span>
+        <input
+          type="number"
+          formControlName="adults"
+          name="adults"
+          min="0"
+          max="999"
+          step="1"
+          dir="ltr"
+        />
+        <app-field-error [control]="form.controls.adults" [errorKeys]="peopleErrors" />
+      </label>
+      <label class="field">
+        <span>{{ 'crm.requests.fields.children' | translate }}</span>
+        <input
+          type="number"
+          formControlName="children"
+          name="children"
+          min="0"
+          max="999"
+          step="1"
+          dir="ltr"
+        />
+        <app-field-error [control]="form.controls.children" [errorKeys]="peopleErrors" />
+      </label>
+      <label class="field">
+        <span>{{ 'crm.requests.fields.budget' | translate }}</span>
+        <input
+          type="text"
+          formControlName="budgetAmount"
+          name="budgetAmount"
+          inputmode="decimal"
+          dir="ltr"
+          autocomplete="off"
+        />
+        <app-field-error [control]="form.controls.budgetAmount" [errorKeys]="budgetErrors" />
+      </label>
+      <label class="field">
+        <span>{{ 'crm.requests.fields.budgetCurrency' | translate }}</span>
+        <select formControlName="budgetCurrency" name="budgetCurrency">
+          @for (c of currencies(); track c.code) {
+            <option [value]="c.code">{{ c.label }}</option>
+          }
+        </select>
+        <app-field-error [control]="form.controls.budgetCurrency" />
+      </label>
+      <label class="field wide">
+        <span>{{ 'crm.requests.fields.description' | translate }}</span>
+        <textarea formControlName="description" name="description" rows="4"></textarea>
+        <app-field-error [control]="form.controls.description" />
+      </label>
+    </div>
+
+    @if (formError(); as e) {
+      <p class="form-error" role="alert">
+        <ng-container *ngTemplateOutlet="message; context: { $implicit: e }" />
+        @if (e.stale) {
+          <button type="button" class="reload" [disabled]="busy()" (click)="reloadAfterConflict()">
+            {{ 'crm.stale.reload' | translate }}
+          </button>
+        }
+      </p>
+    }
+
+    <div class="buttons">
+      <button type="button" class="cancel" (click)="cancelEdit()">
+        {{ 'common.cancel' | translate }}
+      </button>
+      <button type="submit" class="primary save" [disabled]="busy()">
+        {{ (creating() ? 'crm.requests.detail.create' : 'crm.actions.save') | translate }}
+      </button>
+    </div>
+  </form>
+</ng-template>
+
+@if (losing()) {
+  <app-lost-reason-dialog
+    [subject]="request()?.customer?.name ?? null"
+    [busy]="busy()"
+    [error]="lostError()"
+    (confirmed)="confirmLost($event)"
+    (cancelled)="cancelLost()"
+  />
+}
+
+@if (confirmingWon()) {
+  <app-confirm-dialog
+    titleKey="crm.requests.won.title"
+    messageKey="crm.requests.won.message"
+    confirmKey="crm.requests.won.confirm"
+    tone="primary"
+    [subject]="request()?.customer?.name ?? null"
+    (confirmed)="confirmWon()"
+    (cancelled)="cancelWon()"
+  />
+}
