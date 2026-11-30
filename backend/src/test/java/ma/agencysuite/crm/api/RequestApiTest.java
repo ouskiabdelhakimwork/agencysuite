@@ -147,7 +147,11 @@ class RequestApiTest {
     @Test
     void atLeastOnePersonIsRequired() throws Exception {
         Map<String, Object> nobody = with(with(request(atlas, "PHONE"), "adults", 0), "children", 0);
-        customers.expectProblem(api.create(agency(agencyA), nobody), 400, "validation-failed");
+        // Regle portee par isAtLeastOnePerson() : erreur nommee d'apres la propriete, sans champ du corps.
+        customers.expectProblem(api.create(agency(agencyA), nobody)
+                .andExpect(jsonPath("$.errors.length()").value(1))
+                .andExpect(jsonPath("$.errors[0].field").value("atLeastOnePerson"))
+                .andExpect(jsonPath("$.errors[0].code").value("INVALID")), 400, "validation-failed");
         customers.expectProblem(api.create(agency(agencyA), with(request(atlas, "PHONE"), "adults", 1000)), 400,
                 "validation-failed");
         customers.expectProblem(api.create(agency(agencyA), with(request(atlas, "PHONE"), "children", -1)), 400,

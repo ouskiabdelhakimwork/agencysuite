@@ -306,6 +306,7 @@
             <option [value]="country.code">{{ country.name }}</option>
           }
         </select>
+        <app-field-error [control]="form.controls.country" />
       </label>
       <label class="field">
         <span>{{ 'crm.customers.fields.preferredLocale' | translate }}</span>
@@ -314,6 +315,7 @@
             <option [value]="l.code" [attr.lang]="l.code">{{ l.label }}</option>
           }
         </select>
+        <app-field-error [control]="form.controls.preferredLocale" />
       </label>
       <label class="field">
         <span>{{ 'crm.customers.fields.sector' | translate }}</span>
@@ -328,6 +330,7 @@
             <option [value]="s">{{ sourceKey(s) | translate }}</option>
           }
         </select>
+        <app-field-error [control]="form.controls.source" />
       </label>
       <label class="field">
         <span>{{ 'crm.customers.fields.owner' | translate }}</span>
@@ -340,6 +343,7 @@
             <option [value]="formValue().ownerUserId">{{ 'crm.owner.unknown' | translate }}</option>
           }
         </select>
+        <app-field-error [control]="form.controls.ownerUserId" />
       </label>
       <label class="field wide">
         <span>{{ 'crm.fields.notes' | translate }}</span>

@@ -148,6 +148,11 @@ class TravelerApiTest {
             api.expectProblem(api.create(agency(agencyA), with(traveler("Test", "Invalide"), (String) invalid[0],
                     invalid[1])), 400, "validation-failed");
         }
+        api.expectProblem(api.create(agency(agencyA), with(traveler("Test", "Invalide"), "birthDate",
+                        LocalDate.now().plusDays(1).toString()))
+                .andExpect(jsonPath("$.errors.length()").value(1))
+                .andExpect(jsonPath("$.errors[0].field").value("birthDate"))
+                .andExpect(jsonPath("$.errors[0].code").value("INVALID_DATE")), 400, "validation-failed");
         api.expectProblem(api.create(agency(agencyA), with(traveler("Test", "Invalide"), "gender", "AUTRE")), 400,
                 "malformed-request");
         api.create(agency(agencyA), with(traveler("Test", "Aujourdhui"), "birthDate", LocalDate.now().toString()))

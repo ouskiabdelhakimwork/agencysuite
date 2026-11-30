@@ -28,6 +28,7 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { DATE_TIME_FORMAT } from '../../core/i18n/locale-data';
 import { ConfirmDialog } from '../../core/ui/confirm-dialog';
 import { DuplicateDialog } from '../../core/ui/duplicate-dialog';
+import { phoneValidator } from '../../core/forms/phone';
 import { FieldError } from '../../core/ui/field-error';
 import { Notice, NoticeBanner } from '../../core/ui/notice';
 import {
@@ -38,6 +39,7 @@ import {
   enumKey,
   errorNotice,
   notBlank,
+  serverFormError,
   successNotice,
 } from '../crm-shared';
 import { TravelerCustomers } from './traveler-customers';
@@ -55,6 +57,9 @@ export const TRAVELER_LIMITS = {
 
 /** La date de naissance doit etre posterieure au 01/01/1900 (TravelerRequests.MIN_BIRTH_DATE). */
 export const MIN_BIRTH_DATE = '1900-01-02';
+
+/** Erreurs du serveur portees par une regle (@AssertTrue) : champ du formulaire concerne. */
+const TRAVELER_FIELDS = { birthDateAfterMinimum: 'birthDate' } as const;
 
 /** Date du jour (fuseau du navigateur), au format AAAA-MM-JJ. */
 export function todayIso(): string {
@@ -157,10 +162,10 @@ export class TravelerDetail {
     birthPlace: ['', Validators.maxLength(TRAVELER_LIMITS.birthPlace)],
     nationality: [''],
     email: ['', [Validators.email, Validators.maxLength(TRAVELER_LIMITS.email)]],
-    phone: ['', Validators.maxLength(TRAVELER_LIMITS.phone)],
+    phone: ['', [Validators.maxLength(TRAVELER_LIMITS.phone), phoneValidator()]],
     dietary: ['', Validators.maxLength(TRAVELER_LIMITS.dietary)],
     emergencyContactName: ['', Validators.maxLength(TRAVELER_LIMITS.emergencyContactName)],
-    emergencyContactPhone: ['', Validators.maxLength(TRAVELER_LIMITS.phone)],
+    emergencyContactPhone: ['', [Validators.maxLength(TRAVELER_LIMITS.phone), phoneValidator()]],
     notes: ['', Validators.maxLength(TRAVELER_LIMITS.notes)],
   });
 
@@ -315,7 +320,7 @@ export class TravelerDetail {
         this.retryWithConfirmation = () => this.save(call, done, true);
         this.duplicates.set(candidates);
       } else {
-        this.formError.set(crmError(error));
+        this.formError.set(serverFormError(this.form, error, TRAVELER_FIELDS));
       }
     } finally {
       this.busy.set(false);

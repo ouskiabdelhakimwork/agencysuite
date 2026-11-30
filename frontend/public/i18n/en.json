@@ -113,7 +113,22 @@
       "required": "Required field.",
       "maxLength": "{{max}} characters at most.",
       "email": "Invalid email address.",
-      "invalid": "Invalid value."
+      "invalid": "Invalid value.",
+      "phone": "Invalid phone number: 10 digits for a Moroccan number, or international format (+…)."
+    },
+    "validation": {
+      "REQUIRED": "Required field.",
+      "TOO_LONG": "Value too long.",
+      "TOO_SHORT": "Value too short.",
+      "INVALID_FORMAT": "Invalid format.",
+      "INVALID_EMAIL": "Invalid email address.",
+      "INVALID_PHONE": "Invalid phone number.",
+      "INVALID_COUNTRY": "Invalid country.",
+      "INVALID_CURRENCY": "Invalid currency.",
+      "INVALID_LOCALIZED_TEXT": "Invalid text: check the languages entered and their length.",
+      "OUT_OF_RANGE": "Value outside the allowed range.",
+      "INVALID_DATE": "Invalid date.",
+      "INVALID": "Invalid value."
     },
     "pagination": {
       "label": "Pagination",

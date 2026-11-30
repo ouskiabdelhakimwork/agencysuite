@@ -250,6 +250,7 @@
             <option [value]="g">{{ genderKey(g) | translate }}</option>
           }
         </select>
+        <app-field-error [control]="form.controls.gender" />
       </label>
       @if (canReadIdentity()) {
         <label class="field">
@@ -301,6 +302,7 @@
             <option [value]="country.code">{{ country.name }}</option>
           }
         </select>
+        <app-field-error [control]="form.controls.nationality" />
       </label>
       <label class="field">
         <span>{{ 'crm.fields.email' | translate }}</span>

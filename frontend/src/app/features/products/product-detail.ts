@@ -18,7 +18,7 @@ import {
 import { DATE_TIME_FORMAT } from '../../core/i18n/locale-data';
 import { ConfirmDialog } from '../../core/ui/confirm-dialog';
 import { Notice, NoticeBanner } from '../../core/ui/notice';
-import { CrmMessage, crmError, errorNotice, successNotice } from '../crm-shared';
+import { errorNotice, successNotice } from '../crm-shared';
 import { SUPPLIER_WRITE, productTypeKey } from '../suppliers/supplier-shared';
 import { ProductForm } from './product-form';
 import { ProductRates } from './product-rates';
@@ -64,7 +64,8 @@ export class ProductDetail {
   protected readonly supplierCurrency = signal<string | null>(null);
   protected readonly editing = signal(false);
   protected readonly busy = signal(false);
-  protected readonly formError = signal<CrmMessage | null>(null);
+  /** Erreur du dernier enregistrement, affichee par le formulaire (champs et bandeau). */
+  protected readonly formError = signal<unknown>(null);
   protected readonly notice = signal<Notice | null>(null);
   protected readonly confirmingArchive = signal(false);
   /** Prestation donnee au formulaire : remplacee seulement a l'ouverture et sur « Recharger ». */
@@ -157,7 +158,7 @@ export class ProductDetail {
       this.notice.set(successNotice('suppliers.product.saved'));
     } catch (error) {
       // La saisie reste dans le formulaire (conflit de version : bouton « Recharger »).
-      this.formError.set(crmError(error));
+      this.formError.set(error);
     } finally {
       this.busy.set(false);
     }
@@ -177,7 +178,7 @@ export class ProductDetail {
       this.editVersion = fresh.version;
       this.formError.set(null);
     } catch (error) {
-      this.formError.set(crmError(error));
+      this.formError.set(error);
     } finally {
       this.busy.set(false);
     }

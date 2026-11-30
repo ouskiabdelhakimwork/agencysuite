@@ -105,6 +105,17 @@ function problem(code: string, detail: string, extra: Record<string, unknown> = 
   return { type: `urn:agencysuite:problem:${code}`, title: 'x', status: 409, detail, ...extra };
 }
 
+const BAD_REQUEST = { status: 400, statusText: 'Bad Request' };
+const INVALID_FIELDS = 'Un ou plusieurs champs sont manquants ou invalides.';
+
+/** 400 validation-failed, avec ou sans liste `errors`. */
+function validationFailed(errors?: { field: string | null; code: string }[]) {
+  return {
+    ...problem('validation-failed', INVALID_FIELDS, { status: 400 }),
+    ...(errors ? { errors } : {}),
+  };
+}
+
 @Component({ template: '' })
 class Stub {}
 
@@ -395,6 +406,56 @@ describe('TravelerDetail', () => {
       expect(field('input[name="phone"]').value).toBe('+212600000077');
       await submit();
       expect(expectPut().request.body.version).toBe(5);
+    });
+  });
+
+  describe('field errors', () => {
+    async function create(): Promise<TestRequest> {
+      await render('/travelers/new');
+      type('input[name="lastName"]', 'Bennani');
+      type('input[name="firstName"]', 'Yasmine');
+      type('input[name="birthDate"]', '1990-04-12');
+      await submit();
+      return http.expectOne((r) => r.url === BASE && r.method === 'POST');
+    }
+
+    it('flags an implausible phone and emergency contact phone before sending', async () => {
+      await render('/travelers/new');
+      type('input[name="lastName"]', 'Bennani');
+      type('input[name="firstName"]', 'Yasmine');
+      type('input[name="phone"]', '069865987854');
+      type('input[name="emergencyContactPhone"]', '+21206 61 00 00 00');
+      await submit();
+
+      http.expectNone((r) => r.method === 'POST');
+      expect(text('input[name="phone"] + app-field-error')).toBe(fr.common.form.phone);
+      expect(text('input[name="emergencyContactPhone"] + app-field-error')).toBe(
+        fr.common.form.phone,
+      );
+    });
+
+    it('shows the server errors under their fields, a rule on the birth date included', async () => {
+      (await create()).flush(
+        validationFailed([
+          { field: 'birthDateAfterMinimum', code: 'INVALID' },
+          { field: 'emergencyContactPhone', code: 'INVALID_PHONE' },
+        ]),
+        BAD_REQUEST,
+      );
+      await settle();
+
+      expect(text('input[name="birthDate"] + app-field-error')).toBe(fr.common.validation.INVALID);
+      expect(text('input[name="emergencyContactPhone"] + app-field-error')).toBe(
+        fr.common.validation.INVALID_PHONE,
+      );
+      expect(el.querySelector('.traveler-form .form-error')).toBeNull();
+    });
+
+    it('keeps the banner for a 400 without field errors', async () => {
+      (await create()).flush(validationFailed(), BAD_REQUEST);
+      await settle();
+
+      expect(text('.traveler-form .form-error')).toBe(INVALID_FIELDS);
     });
   });
 

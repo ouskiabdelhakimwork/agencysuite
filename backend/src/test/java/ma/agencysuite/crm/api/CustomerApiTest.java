@@ -155,6 +155,10 @@ class CustomerApiTest {
             api.expectProblem(api.create(agency(agencyA), with(company("Societe Test"), invalid.field(),
                     invalid.value())), 400, "validation-failed");
         }
+        api.expectProblem(api.create(agency(agencyA), with(company("Societe Test"), "email", "pas-un-email"))
+                .andExpect(jsonPath("$.errors.length()").value(1))
+                .andExpect(jsonPath("$.errors[0].field").value("email"))
+                .andExpect(jsonPath("$.errors[0].code").value("INVALID_EMAIL")), 400, "validation-failed");
         api.expectProblem(api.create(agency(agencyA), with(company("Societe Test"), "source", "PIGEON")), 400,
                 "malformed-request");
         api.expectProblem(api.create(agency(agencyA), with(company("Societe Test"), "type", null)), 400,

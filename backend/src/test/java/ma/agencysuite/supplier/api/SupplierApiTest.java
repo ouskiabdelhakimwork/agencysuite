@@ -124,6 +124,13 @@ class SupplierApiTest {
                 code);
         expectProblem(api.createSupplier(agency(agencyA), with(supplier("HOTEL", "Hotel Test"), "email", "pas-un-mail")),
                 400, code);
+        // Le champ refuse et son code sont nommes, sans la valeur envoyee.
+        String phone = expectProblem(api.createSupplier(agency(agencyA),
+                        with(supplier("HOTEL", "Hotel Test"), "phone", "069865987854"))
+                .andExpect(jsonPath("$.errors.length()").value(1))
+                .andExpect(jsonPath("$.errors[0].field").value("phone"))
+                .andExpect(jsonPath("$.errors[0].code").value("INVALID_PHONE")), 400, code);
+        assertThat(phone).doesNotContain("069865987854");
         expectProblem(api.createSupplier(agency(agencyA), with(supplier("HOTEL", "Hotel Test"), "phone", "12")), 400,
                 code);
         expectProblem(api.createSupplier(agency(agencyA), with(supplier("HOTEL", "Hotel Test"), "country", "ma")), 400,

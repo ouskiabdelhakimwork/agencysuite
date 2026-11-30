@@ -197,6 +197,7 @@
             <option [value]="t">{{ typeKey(t) | translate }}</option>
           }
         </select>
+        <app-field-error [control]="form.controls.type" />
       </label>
       <label class="field">
         <span>{{ 'suppliers.fields.name' | translate }}</span>
@@ -248,6 +249,7 @@
             <option [value]="country.code">{{ country.name }}</option>
           }
         </select>
+        <app-field-error [control]="form.controls.country" />
       </label>
       <label class="field">
         <span>{{ 'suppliers.fields.defaultCurrency' | translate }}</span>
@@ -256,6 +258,7 @@
             <option [value]="c.code">{{ c.label }}</option>
           }
         </select>
+        <app-field-error [control]="form.controls.defaultCurrency" />
         @if (currencyChanged()) {
           <span class="warning currency-kept" role="status">{{
             'suppliers.detail.currencyKept' | translate

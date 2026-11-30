@@ -7,6 +7,7 @@
           <option [value]="t">{{ typeKey(t) | translate }}</option>
         }
       </select>
+      <app-field-error [control]="form.controls.type" />
     </label>
   </div>
 
@@ -48,6 +49,7 @@
         </label>
       }
     </div>
+    <app-field-error [control]="form.controls.description" />
   </fieldset>
 
   <label class="field wide">
@@ -56,7 +58,7 @@
     <app-field-error [control]="form.controls.cancellationPolicy" />
   </label>
 
-  @if (error(); as e) {
+  @if (message(); as e) {
     <p class="form-error" role="alert">
       @if (e.detail) {
         {{ e.detail }}

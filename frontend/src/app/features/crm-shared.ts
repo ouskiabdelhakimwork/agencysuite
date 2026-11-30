@@ -1,6 +1,7 @@
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 import { CrmSort, STALE_VERSION } from '../core/api/crm';
 import { problemCode, problemDetail } from '../core/http/problem';
+import { FieldMap, applyServerErrors } from '../core/http/server-errors';
 import { Notice } from '../core/ui/notice';
 
 /** Permissions lues par les ecrans du CRM (confort d'affichage : le serveur controle chaque appel). */
@@ -29,6 +30,21 @@ export function crmError(error: unknown): CrmMessage {
   }
   const detail = problemDetail(error);
   return detail ? { detail } : GENERIC_ERROR;
+}
+
+/**
+ * Erreur d'enregistrement d'un formulaire : les erreurs de champ d'un 400 validation-failed
+ * s'affichent sous leurs champs (applyServerErrors) ; le bandeau `message` (par defaut celui de
+ * crmError) n'est rendu que s'il reste des erreurs non rattachees ou si la reponse n'en porte pas.
+ */
+export function serverFormError(
+  form: AbstractControl,
+  error: unknown,
+  fieldMap: FieldMap = {},
+  message: CrmMessage = crmError(error),
+): CrmMessage | null {
+  const unattached = applyServerErrors(form, error, fieldMap);
+  return unattached !== null && unattached.length === 0 ? null : message;
 }
 
 export function successNotice(key: string): Notice {

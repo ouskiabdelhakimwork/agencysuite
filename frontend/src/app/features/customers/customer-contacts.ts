@@ -10,9 +10,10 @@ import {
   CustomersApi,
 } from '../../core/api/customers-api';
 import { ConfirmDialog } from '../../core/ui/confirm-dialog';
+import { phoneValidator } from '../../core/forms/phone';
 import { FieldError } from '../../core/ui/field-error';
 import { Notice, NoticeBanner } from '../../core/ui/notice';
-import { CrmMessage, crmError, errorNotice, notBlank, successNotice } from '../crm-shared';
+import { CrmMessage, errorNotice, notBlank, serverFormError, successNotice } from '../crm-shared';
 
 /** Limites alignees sur ContactRequest. */
 export const CONTACT_LIMITS = { fullName: 200, jobTitle: 100, email: 254, phone: 30 } as const;
@@ -55,7 +56,7 @@ export class CustomerContacts {
     fullName: ['', [Validators.required, notBlank, Validators.maxLength(CONTACT_LIMITS.fullName)]],
     jobTitle: ['', Validators.maxLength(CONTACT_LIMITS.jobTitle)],
     email: ['', [Validators.email, Validators.maxLength(CONTACT_LIMITS.email)]],
-    phone: ['', Validators.maxLength(CONTACT_LIMITS.phone)],
+    phone: ['', [Validators.maxLength(CONTACT_LIMITS.phone), phoneValidator()]],
     isPrimary: [false],
   });
 
@@ -112,7 +113,7 @@ export class CustomerContacts {
       await this.refresh();
     } catch (error) {
       // La saisie reste dans le formulaire.
-      this.formError.set(crmError(error));
+      this.formError.set(serverFormError(this.form, error));
     } finally {
       this.busy.set(false);
     }

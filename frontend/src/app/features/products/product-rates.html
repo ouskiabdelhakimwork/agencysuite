@@ -29,6 +29,7 @@
               <option [value]="b">{{ basisKey(b) | translate }}</option>
             }
           </select>
+          <app-field-error [control]="form.controls.basis" />
         </label>
         <label class="field">
           <span>{{ 'suppliers.rates.fields.validFrom' | translate }}</span>

@@ -113,7 +113,22 @@
       "required": "Champ obligatoire.",
       "maxLength": "{{max}} caractères au plus.",
       "email": "Adresse e-mail invalide.",
-      "invalid": "Valeur invalide."
+      "invalid": "Valeur invalide.",
+      "phone": "Numéro de téléphone invalide : 10 chiffres pour un numéro marocain, ou format international (+…)."
+    },
+    "validation": {
+      "REQUIRED": "Champ obligatoire.",
+      "TOO_LONG": "Valeur trop longue.",
+      "TOO_SHORT": "Valeur trop courte.",
+      "INVALID_FORMAT": "Format invalide.",
+      "INVALID_EMAIL": "Adresse e-mail invalide.",
+      "INVALID_PHONE": "Numéro de téléphone invalide.",
+      "INVALID_COUNTRY": "Pays invalide.",
+      "INVALID_CURRENCY": "Devise invalide.",
+      "INVALID_LOCALIZED_TEXT": "Texte invalide : vérifiez les langues saisies et leur longueur.",
+      "OUT_OF_RANGE": "Valeur hors des limites autorisées.",
+      "INVALID_DATE": "Date invalide.",
+      "INVALID": "Valeur invalide."
     },
     "pagination": {
       "label": "Pagination",

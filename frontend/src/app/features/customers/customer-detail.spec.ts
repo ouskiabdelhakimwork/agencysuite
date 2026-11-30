@@ -125,6 +125,17 @@ function problem(code: string, detail: string, extra: Record<string, unknown> = 
   return { type: `urn:agencysuite:problem:${code}`, title: 'x', status: 409, detail, ...extra };
 }
 
+const BAD_REQUEST = { status: 400, statusText: 'Bad Request' };
+const INVALID_FIELDS = 'Un ou plusieurs champs sont manquants ou invalides.';
+
+/** 400 validation-failed, avec ou sans liste `errors`. */
+function validationFailed(errors?: { field: string | null; code: string }[]) {
+  return {
+    ...problem('validation-failed', INVALID_FIELDS, { status: 400 }),
+    ...(errors ? { errors } : {}),
+  };
+}
+
 function travelerPage(items: TravelerItem[]) {
   return { items, page: 0, size: 25, totalElements: items.length, totalPages: 1 };
 }
@@ -432,6 +443,55 @@ describe('CustomerDetail', () => {
     });
   });
 
+  describe('field errors', () => {
+    async function createIndividual(): Promise<TestRequest> {
+      await render('/customers/new');
+      type('input[name="name"]', 'Karim Alaoui');
+      type('input[name="email"]', 'karim@example.test');
+      await submit();
+      return http.expectOne((r) => r.url === BASE && r.method === 'POST');
+    }
+
+    it('flags an implausible phone before sending anything', async () => {
+      await render('/customers/new');
+      type('input[name="name"]', 'Karim Alaoui');
+      type('input[name="phone"]', '+212 06 61 00 00 00');
+      await submit();
+
+      http.expectNone((r) => r.method === 'POST');
+      expect(text('input[name="phone"] + app-field-error')).toBe(fr.common.form.phone);
+    });
+
+    it('shows the server error under its field, without the banner', async () => {
+      (await createIndividual()).flush(
+        validationFailed([{ field: 'email', code: 'INVALID_EMAIL' }]),
+        BAD_REQUEST,
+      );
+      await settle();
+
+      expect(text('input[name="email"] + app-field-error')).toBe(
+        fr.common.validation.INVALID_EMAIL,
+      );
+      expect(el.querySelector('.customer-form .form-error')).toBeNull();
+    });
+
+    it('keeps the banner without errors, or for a rule on the whole customer', async () => {
+      (await createIndividual()).flush(validationFailed(), BAD_REQUEST);
+      await settle();
+      expect(text('.customer-form .form-error')).toBe(INVALID_FIELDS);
+
+      await submit();
+      http
+        .expectOne((r) => r.url === BASE && r.method === 'POST')
+        .flush(
+          validationFailed([{ field: 'legalIdentifiersOnlyForCompany', code: 'INVALID' }]),
+          BAD_REQUEST,
+        );
+      await settle();
+      expect(text('.customer-form .form-error')).toBe(INVALID_FIELDS);
+    });
+  });
+
   describe('possible duplicate', () => {
     async function createDuplicate(): Promise<TestRequest> {
       await render('/customers/new');
@@ -619,6 +679,37 @@ describe('CustomerDetail', () => {
       ]);
       expect(el.querySelectorAll('.primary-badge')).toHaveLength(1);
       expect(text('app-notice .notice-text')).toBe(fr.crm.customers.contacts.saved);
+    });
+
+    it('flags an implausible contact phone, then shows the server errors under the fields', async () => {
+      await openContacts();
+      click('button.add-contact');
+      await settle();
+      type('.contact-form input[name="fullName"]', 'Nadia Tazi');
+      type('.contact-form input[name="phone"]', '0012');
+      await submit('form.contact-form');
+
+      http.expectNone((r) => r.method === 'POST');
+      expect(text('.contact-form input[name="phone"] + app-field-error')).toBe(
+        fr.common.form.phone,
+      );
+
+      type('.contact-form input[name="phone"]', '+33 6 12 34 56 78');
+      await submit('form.contact-form');
+      http
+        .expectOne(`${BASE}/${C1}/contacts`)
+        .flush(validationFailed([{ field: 'phone', code: 'INVALID_PHONE' }]), BAD_REQUEST);
+      await settle();
+      expect(text('.contact-form input[name="phone"] + app-field-error')).toBe(
+        fr.common.validation.INVALID_PHONE,
+      );
+      expect(el.querySelector('.contact-form .form-error')).toBeNull();
+
+      type('.contact-form input[name="phone"]', '+33 6 12 34 56 79');
+      await submit('form.contact-form');
+      http.expectOne(`${BASE}/${C1}/contacts`).flush(validationFailed(), BAD_REQUEST);
+      await settle();
+      expect(text('.contact-form .form-error')).toBe(INVALID_FIELDS);
     });
 
     it('updates a contact with its version and offers to reload on a conflict', async () => {

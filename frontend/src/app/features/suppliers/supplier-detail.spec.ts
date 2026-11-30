@@ -83,6 +83,17 @@ function problem(code: string, detail: string, extra: Record<string, unknown> = 
   return { type: `urn:agencysuite:problem:${code}`, title: 'x', status: 409, detail, ...extra };
 }
 
+const BAD_REQUEST = { status: 400, statusText: 'Bad Request' };
+const INVALID_FIELDS = 'Un ou plusieurs champs sont manquants ou invalides.';
+
+/** 400 validation-failed, avec ou sans liste `errors`. */
+function validationFailed(errors?: { field: string | null; code: string }[]) {
+  return {
+    ...problem('validation-failed', INVALID_FIELDS, { status: 400 }),
+    ...(errors ? { errors } : {}),
+  };
+}
+
 function productPage(items: ProductItem[]): PageResponse<ProductItem> {
   return { items, page: 0, size: 25, totalElements: items.length, totalPages: 1 };
 }
@@ -348,6 +359,72 @@ describe('SupplierDetail', () => {
     });
   });
 
+  describe('field errors', () => {
+    async function createWithPhone(phone: string): Promise<TestRequest> {
+      await render('/suppliers/new');
+      type('input[name="name"]', 'Hotel Test');
+      type('input[name="phone"]', phone);
+      await submit();
+      return http.expectOne((r) => r.url === BASE && r.method === 'POST');
+    }
+
+    it('flags an implausible phone before sending, then sends the input unchanged', async () => {
+      await render('/suppliers/new');
+      type('input[name="name"]', 'Hotel Test');
+      type('input[name="phone"]', '069865987854');
+      await settle();
+
+      expect(text('input[name="phone"] + app-field-error')).toBe(fr.common.form.phone);
+      await submit();
+      http.expectNone((r) => r.method === 'POST');
+
+      type('input[name="phone"]', '06 61 00 00 00');
+      await submit();
+      const req = http.expectOne((r) => r.url === BASE && r.method === 'POST');
+      expect(req.request.body.phone).toBe('06 61 00 00 00');
+    });
+
+    it('shows the server error under its field without the banner, until the field changes', async () => {
+      const req = await createWithPhone('0612345678');
+      req.flush(validationFailed([{ field: 'phone', code: 'INVALID_PHONE' }]), BAD_REQUEST);
+      await settle();
+
+      expect(text('input[name="phone"] + app-field-error')).toBe(
+        fr.common.validation.INVALID_PHONE,
+      );
+      expect(el.querySelector('.supplier-form .form-error')).toBeNull();
+      expect(inputValue('input[name="phone"]')).toBe('0612345678');
+
+      type('input[name="phone"]', '0612345679');
+      await settle();
+      expect(text('input[name="phone"] + app-field-error')).toBe('');
+      await submit();
+      http.expectOne((r) => r.url === BASE && r.method === 'POST');
+    });
+
+    it('shows an unknown code with the generic message', async () => {
+      const req = await createWithPhone('0612345678');
+      req.flush(validationFailed([{ field: 'phone', code: 'TOO_FANCY' }]), BAD_REQUEST);
+      await settle();
+
+      expect(text('input[name="phone"] + app-field-error')).toBe(fr.common.validation.INVALID);
+    });
+
+    it('keeps the banner without errors, or when an error names no field of the form', async () => {
+      const first = await createWithPhone('0612345678');
+      first.flush(validationFailed(), BAD_REQUEST);
+      await settle();
+      expect(text('.supplier-form .form-error')).toBe(INVALID_FIELDS);
+
+      await submit();
+      http
+        .expectOne((r) => r.url === BASE && r.method === 'POST')
+        .flush(validationFailed([{ field: 'version', code: 'REQUIRED' }]), BAD_REQUEST);
+      await settle();
+      expect(text('.supplier-form .form-error')).toBe(INVALID_FIELDS);
+    });
+  });
+
   describe('possible duplicate', () => {
     it('lists the candidates (ICE, e-mail, phone) and confirms on "Save anyway"', async () => {
       await render('/suppliers/new');
@@ -545,6 +622,51 @@ describe('SupplierDetail', () => {
       expect(text('.product-form .form-error')).toBe('Ce fournisseur est archivé.');
       expect(inputValue('.product-form input[name="name-fr"]')).toBe('Dîner');
       expect(TestBed.inject(Router).url).toBe(`/suppliers/${S1}`);
+    });
+
+    it('shows a name or a description refused by the server under it, without the banner', async () => {
+      await render(`/suppliers/${S1}`, { supplier: RIAD });
+      await openProducts();
+      click('button.new-product');
+      await settle();
+      type('.product-form input[name="name-fr"]', 'Dîner');
+      await submit('form.product-form');
+
+      http
+        .expectOne((r) => r.url === `${BASE}/${S1}/products`)
+        .flush(
+          validationFailed([
+            { field: 'description', code: 'INVALID_LOCALIZED_TEXT' },
+            { field: 'name', code: 'INVALID_LOCALIZED_TEXT' },
+          ]),
+          BAD_REQUEST,
+        );
+      await settle();
+
+      const refused = fr.common.validation.INVALID_LOCALIZED_TEXT;
+      expect(text('fieldset.names > app-field-error')).toBe(refused);
+      expect(text('fieldset.descriptions > app-field-error')).toBe(refused);
+      expect(el.querySelector('.product-form .form-error')).toBeNull();
+      type('.product-form input[name="name-fr"]', 'Dîner marocain');
+      await settle();
+      expect(text('fieldset.names > app-field-error')).toBe('');
+      expect(text('fieldset.descriptions > app-field-error')).toBe(refused);
+    });
+
+    it('keeps the banner for a 400 without field errors on a product', async () => {
+      await render(`/suppliers/${S1}`, { supplier: RIAD });
+      await openProducts();
+      click('button.new-product');
+      await settle();
+      type('.product-form input[name="name-fr"]', 'Dîner');
+      await submit('form.product-form');
+
+      http
+        .expectOne((r) => r.url === `${BASE}/${S1}/products`)
+        .flush(validationFailed(), BAD_REQUEST);
+      await settle();
+
+      expect(text('.product-form .form-error')).toBe(INVALID_FIELDS);
     });
   });
 });

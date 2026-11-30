@@ -3,6 +3,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { map, startWith, switchMap } from 'rxjs';
+import { SERVER_ERROR, validationKey } from '../http/server-errors';
 
 interface FieldMessage {
   readonly key: string;
@@ -10,9 +11,10 @@ interface FieldMessage {
 }
 
 /**
- * Message d'erreur traduit d'un champ de formulaire, affiche une fois le champ touche :
- * obligatoire, erreurs propres au champ (`errorKeys`), longueur maximale, e-mail ; toute autre
- * erreur (format, date...) prend `invalidKey`.
+ * Message d'erreur traduit d'un champ de formulaire, affiche une fois le champ touche : erreur
+ * renvoyee par le serveur (`server`, posee par applyServerErrors : `common.validation.<CODE>`),
+ * obligatoire, erreurs propres au champ (`errorKeys`), longueur maximale, e-mail, telephone ;
+ * toute autre erreur (format, date...) prend `invalidKey`.
  */
 @Component({
   selector: 'app-field-error',
@@ -57,6 +59,9 @@ export class FieldError {
     if (!control.touched || control.valid || !control.errors) {
       return null;
     }
+    if (control.hasError(SERVER_ERROR)) {
+      return { key: validationKey(control.getError(SERVER_ERROR)) };
+    }
     if (control.hasError('required')) {
       return { key: 'common.form.required' };
     }
@@ -74,6 +79,9 @@ export class FieldError {
     }
     if (control.hasError('email')) {
       return { key: 'common.form.email' };
+    }
+    if (control.hasError('phone')) {
+      return { key: 'common.form.phone' };
     }
     return { key: this.invalidKey() };
   });

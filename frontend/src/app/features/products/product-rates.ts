@@ -39,6 +39,7 @@ import {
   crmError,
   fieldValue,
   messageNotice,
+  serverFormError,
   successNotice,
 } from '../crm-shared';
 import { rateBasisKey } from '../suppliers/supplier-shared';
@@ -119,6 +120,13 @@ const AMOUNT_ERRORS = {
   amountNoDecimals: 'suppliers.rates.errors.amountNoDecimals',
 } as const;
 const PERIOD_ERRORS = { periodOrder: 'suppliers.rates.errors.periodOrder' } as const;
+
+/** Chemins du corps (CreateRateRequest) -> controles du formulaire. */
+const RATE_FIELDS = {
+  'purchase.amount': 'amount',
+  'purchase.currency': 'currency',
+  periodOrdered: 'validTo',
+} as const;
 
 type RateTab = 'active' | 'archived';
 type Editing = { readonly mode: 'new' } | { readonly mode: 'edit'; readonly rate: RateResponse };
@@ -289,7 +297,9 @@ export class ProductRates {
     } catch (error) {
       // La saisie reste dans le formulaire ; un chevauchement met la ligne en conflit en evidence.
       this.conflictId.set(rateOverlap(error)?.conflictingRateId ?? null);
-      this.formError.set(rateError(error, this.lang(), v.currency));
+      this.formError.set(
+        serverFormError(this.form, error, RATE_FIELDS, rateError(error, this.lang(), v.currency)),
+      );
     } finally {
       this.busy.set(false);
     }

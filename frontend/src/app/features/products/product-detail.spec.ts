@@ -96,6 +96,17 @@ function problem(code: string, detail: string, extra: Record<string, unknown> = 
   return { type: `urn:agencysuite:problem:${code}`, title: 'x', status: 409, detail, ...extra };
 }
 
+const BAD_REQUEST = { status: 400, statusText: 'Bad Request' };
+const INVALID_FIELDS = 'Un ou plusieurs champs sont manquants ou invalides.';
+
+/** 400 validation-failed, avec ou sans liste `errors`. */
+function validationFailed(errors?: { field: string | null; code: string }[]) {
+  return {
+    ...problem('validation-failed', INVALID_FIELDS, { status: 400 }),
+    ...(errors ? { errors } : {}),
+  };
+}
+
 function money(lang: string, currency: string, value: number): string {
   return new Intl.NumberFormat(lang, {
     style: 'currency',
@@ -337,6 +348,33 @@ describe('ProductDetail', () => {
       expect(el.querySelector('form.product-form')).toBeNull();
       expect(text('.value-name-en')).toBe('Double room');
       expect(text('.product-detail > app-notice')).toContain(fr.suppliers.product.saved);
+    });
+
+    it('shows a name refused by the server under the names; the banner only without errors', async () => {
+      await render();
+      click('button.edit');
+      await settle();
+      type('.product-form input[name="name-en"]', 'Double room');
+      await submit('form.product-form');
+      http
+        .expectOne((r) => r.url === PRODUCT_URL && r.method === 'PUT')
+        .flush(validationFailed([{ field: 'name', code: 'INVALID_LOCALIZED_TEXT' }]), BAD_REQUEST);
+      await settle();
+
+      expect(text('fieldset.names > app-field-error')).toBe(
+        fr.common.validation.INVALID_LOCALIZED_TEXT,
+      );
+      expect(el.querySelector('.product-form .form-error')).toBeNull();
+
+      type('.product-form input[name="name-en"]', 'Double room, garden');
+      await settle();
+      expect(text('fieldset.names > app-field-error')).toBe('');
+      await submit('form.product-form');
+      http
+        .expectOne((r) => r.url === PRODUCT_URL && r.method === 'PUT')
+        .flush(validationFailed(), BAD_REQUEST);
+      await settle();
+      expect(text('.product-form .form-error')).toBe(INVALID_FIELDS);
     });
 
     it('refuses to save without a name in at least one language', async () => {
@@ -667,6 +705,43 @@ describe('ProductDetail', () => {
         .flush(problem('product-archived', 'Cette prestation est archivée.'), CONFLICT);
       await settle();
       expect(text('.rate-form .form-error')).toBe('Cette prestation est archivée.');
+    });
+
+    it('shows the amount and the period refused by the server under their fields', async () => {
+      await render();
+      await openNewRate();
+      await fillRate({ validFrom: '2027-07-01', validTo: '2027-07-31', amount: '95' });
+      await submit('form.rate-form');
+      http
+        .expectOne((r) => r.url === RATES_URL && r.method === 'POST')
+        .flush(
+          validationFailed([
+            { field: 'periodOrdered', code: 'INVALID' },
+            { field: 'purchase.amount', code: 'INVALID_FORMAT' },
+          ]),
+          BAD_REQUEST,
+        );
+      await settle();
+
+      expect(text('.rate-form input[name="amount"] + app-field-error')).toBe(
+        fr.common.validation.INVALID_FORMAT,
+      );
+      expect(text('.rate-form input[name="validTo"] + app-field-error')).toBe(
+        fr.common.validation.INVALID,
+      );
+      expect(el.querySelector('.rate-form .form-error')).toBeNull();
+      expect(inputValue('.rate-form input[name="amount"]')).toBe('95');
+
+      // Corriger le debut suffit a retirer l'erreur de periode (fin controlee de nouveau).
+      await fillRate({ validFrom: '2027-07-02', amount: '96' });
+      expect(text('.rate-form input[name="validTo"] + app-field-error')).toBe('');
+      expect(text('.rate-form input[name="amount"] + app-field-error')).toBe('');
+      await submit('form.rate-form');
+      http
+        .expectOne((r) => r.url === RATES_URL && r.method === 'POST')
+        .flush(validationFailed(), BAD_REQUEST);
+      await settle();
+      expect(text('.rate-form .form-error')).toBe(INVALID_FIELDS);
     });
 
     it('edits a rate with its version, the stored amount and currency prefilled', async () => {

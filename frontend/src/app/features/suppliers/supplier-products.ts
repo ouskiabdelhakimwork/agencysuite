@@ -13,7 +13,7 @@ import {
   textDir,
 } from '../../core/i18n/localized-text';
 import { Pagination } from '../../core/ui/pagination';
-import { CrmMessage, LoadState, crmError } from '../crm-shared';
+import { LoadState } from '../crm-shared';
 import { ProductForm } from '../products/product-form';
 import { productTypeKey } from './supplier-shared';
 
@@ -52,7 +52,8 @@ export class SupplierProducts {
   protected readonly result = signal<PageResponse<ProductItem> | null>(null);
   protected readonly creating = signal(false);
   protected readonly busy = signal(false);
-  protected readonly formError = signal<CrmMessage | null>(null);
+  /** Erreur de la derniere creation, affichee par le formulaire (champs et bandeau). */
+  protected readonly formError = signal<unknown>(null);
   /** Numero du dernier chargement de la liste. */
   private loads = 0;
 
@@ -102,7 +103,7 @@ export class SupplierProducts {
       void this.router.navigate(['/products', created.id]);
     } catch (error) {
       // 409 supplier-archived, 400 validation-failed : message du serveur, saisie gardee.
-      this.formError.set(crmError(error));
+      this.formError.set(error);
     } finally {
       this.busy.set(false);
     }

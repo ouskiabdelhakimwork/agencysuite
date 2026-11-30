@@ -123,8 +123,13 @@ class RateApiTest {
                 400, invalid);
         expectProblem(api.createRate(agency(agencyA), room, rate("DOUBLE", "2027-01-01", "2027-06-30", "-10", null)),
                 400, invalid);
-        expectProblem(api.createRate(agency(agencyA), room, rate("DOUBLE", "2027-01-01", "2027-06-30", "1e3", null)),
-                400, invalid);
+        // Montant mal forme : refuse par la validation du corps, champ imbrique nomme, sans la valeur envoyee.
+        String malformed = expectProblem(api.createRate(agency(agencyA), room,
+                        rate("DOUBLE", "2027-01-01", "2027-06-30", "1e3", null))
+                .andExpect(jsonPath("$.errors.length()").value(1))
+                .andExpect(jsonPath("$.errors[0].field").value("purchase.amount"))
+                .andExpect(jsonPath("$.errors[0].code").value("INVALID_FORMAT")), 400, invalid);
+        assertThat(malformed).doesNotContain("1e3");
         expectProblem(api.createRate(agency(agencyA), room,
                 rate("DOUBLE", "2027-01-01", "2027-06-30", "1000000000000000", null)), 400, invalid);
         expectProblem(api.createRate(agency(agencyA), room, rate("DOUBLE", "2027-01-01", "2027-06-30", "95", "eur")),

@@ -23,6 +23,7 @@ import { DATE_TIME_FORMAT } from '../../core/i18n/locale-data';
 import { TeamDirectory } from '../../core/team/team-directory.service';
 import { ConfirmDialog } from '../../core/ui/confirm-dialog';
 import { DuplicateDialog } from '../../core/ui/duplicate-dialog';
+import { phoneValidator } from '../../core/forms/phone';
 import { FieldError } from '../../core/ui/field-error';
 import { OwnerName } from '../../core/ui/owner-name';
 import { NoticeBanner, Notice } from '../../core/ui/notice';
@@ -33,6 +34,7 @@ import {
   enumKey,
   errorNotice,
   notBlank,
+  serverFormError,
   successNotice,
 } from '../crm-shared';
 import { CustomerContacts } from './customer-contacts';
@@ -130,7 +132,7 @@ export class CustomerDetail {
     ifNumber: ['', Validators.maxLength(CUSTOMER_LIMITS.ifNumber)],
     rc: ['', Validators.maxLength(CUSTOMER_LIMITS.rc)],
     email: ['', [Validators.email, Validators.maxLength(CUSTOMER_LIMITS.email)]],
-    phone: ['', Validators.maxLength(CUSTOMER_LIMITS.phone)],
+    phone: ['', [Validators.maxLength(CUSTOMER_LIMITS.phone), phoneValidator()]],
     addressLine: ['', Validators.maxLength(CUSTOMER_LIMITS.addressLine)],
     city: ['', Validators.maxLength(CUSTOMER_LIMITS.city)],
     country: [DEFAULT_COUNTRY],
@@ -291,7 +293,7 @@ export class CustomerDetail {
         this.retryWithConfirmation = () => this.save(call, done, true);
         this.duplicates.set(candidates);
       } else {
-        this.formError.set(crmError(error));
+        this.formError.set(serverFormError(this.form, error));
       }
     } finally {
       this.busy.set(false);

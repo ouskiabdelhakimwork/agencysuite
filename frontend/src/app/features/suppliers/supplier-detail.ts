@@ -21,9 +21,17 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { DATE_TIME_FORMAT } from '../../core/i18n/locale-data';
 import { ConfirmDialog } from '../../core/ui/confirm-dialog';
 import { DuplicateDialog } from '../../core/ui/duplicate-dialog';
+import { phoneValidator } from '../../core/forms/phone';
 import { FieldError } from '../../core/ui/field-error';
 import { Notice, NoticeBanner } from '../../core/ui/notice';
-import { CrmMessage, crmError, errorNotice, notBlank, successNotice } from '../crm-shared';
+import {
+  CrmMessage,
+  crmError,
+  errorNotice,
+  notBlank,
+  serverFormError,
+  successNotice,
+} from '../crm-shared';
 import { SUPPLIER_WRITE, supplierTypeKey } from './supplier-shared';
 import { SupplierProducts } from './supplier-products';
 
@@ -106,7 +114,7 @@ export class SupplierDetail {
     ice: ['', Validators.pattern(SUPPLIER_ICE_PATTERN)],
     contactName: ['', Validators.maxLength(SUPPLIER_LIMITS.contactName)],
     email: ['', [Validators.email, Validators.maxLength(SUPPLIER_LIMITS.email)]],
-    phone: ['', Validators.maxLength(SUPPLIER_LIMITS.phone)],
+    phone: ['', [Validators.maxLength(SUPPLIER_LIMITS.phone), phoneValidator()]],
     addressLine: ['', Validators.maxLength(SUPPLIER_LIMITS.addressLine)],
     city: ['', Validators.maxLength(SUPPLIER_LIMITS.city)],
     country: [DEFAULT_COUNTRY],
@@ -255,7 +263,7 @@ export class SupplierDetail {
         this.retryWithConfirmation = () => this.save(call, done, true);
         this.duplicates.set(candidates);
       } else {
-        this.formError.set(crmError(error));
+        this.formError.set(serverFormError(this.form, error));
       }
     } finally {
       this.busy.set(false);
