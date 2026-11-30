@@ -255,10 +255,44 @@ class RequestApiTest {
                 .andExpect(jsonPath("$.items[0].adults").value(1))
                 .andExpect(jsonPath("$.items[0].ownerUserId").isNotEmpty())
                 .andExpect(jsonPath("$.items[0].createdAt").isNotEmpty())
-                .andExpect(jsonPath("$.items[0]", not(hasKey("description"))))
-                .andExpect(jsonPath("$.items[0]", not(hasKey("budget"))));
+                .andExpect(jsonPath("$.items[0]", not(hasKey("description"))));
         customers.expectProblem(api.list(agency(agencyA), "size=101"), 400, "validation-failed");
         customers.expectProblem(api.list(agency(agencyA), "sort=destination"), 400, "validation-failed");
+    }
+
+    @Test
+    void theListCarriesTheVersionTheBudgetAndTheDatesNote() throws Exception {
+        Map<String, Object> full = with(with(request(atlas, "WHATSAPP"), "datesNote", "mi-juillet, une semaine"),
+                "budget", Map.of("amount", "1999.99", "currency", "EUR"));
+        UUID quoting = api.createOk(agency(agencyA), full);
+        api.moveTo(agency(agencyA), quoting, "QUOTING");
+        UUID minimal = api.createOk(agency(agencyA), request(atlas, "PHONE"));
+
+        api.list(agency(agencyA), "status=QUOTING")
+                .andExpect(jsonPath("$.items[0].id").value(quoting.toString()))
+                .andExpect(jsonPath("$.items[0].version").value(1))
+                .andExpect(jsonPath("$.items[0].budget.amount").value("1999.99"))
+                .andExpect(jsonPath("$.items[0].budget.currency").value("EUR"))
+                .andExpect(jsonPath("$.items[0].datesNote").value("mi-juillet, une semaine"))
+                .andExpect(jsonPath("$.items[0]", not(hasKey("description"))))
+                .andExpect(jsonPath("$.items[0]", not(hasKey("lostComment"))))
+                .andExpect(jsonPath("$.items[0]", not(hasKey("searchKey"))));
+        // Sans budget ni note : cles presentes, valeur null (meme forme que la fiche).
+        api.list(agency(agencyA), "status=NEW")
+                .andExpect(jsonPath("$.items[0].id").value(minimal.toString()))
+                .andExpect(jsonPath("$.items[0].version").value(0))
+                .andExpect(jsonPath("$.items[0]", hasKey("budget")))
+                .andExpect(jsonPath("$.items[0].budget").value(nullValue()))
+                .andExpect(jsonPath("$.items[0]", hasKey("datesNote")))
+                .andExpect(jsonPath("$.items[0].datesNote").value(nullValue()));
+
+        // La version lue dans la liste suffit pour changer le statut ; une fois perimee, 409.
+        api.changeStatus(agency(agencyA), quoting, 1, "QUOTE_SENT", null, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(2));
+        customers.expectProblem(api.changeStatus(agency(agencyA), quoting, 1, "WON", null, null), 409,
+                "stale-version");
+        api.list(agency(agencyA), "status=QUOTE_SENT").andExpect(jsonPath("$.items[0].version").value(2));
     }
 
     @Test

@@ -1,5 +1,6 @@
 package ma.agencysuite.crm.api;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -30,16 +31,27 @@ final class RequestResponses {
         }
     }
 
-    /** Ligne de la liste. */
+    /**
+     * Ligne de la liste. Porte la version, le budget et la note de dates pour la vue en colonnes :
+     * une carte se deplace (POST /api/v1/requests/{id}/status) sans relire la fiche.
+     */
     record RequestItem(UUID id, RequestStatus status, Instant statusChangedAt, RequestCustomer customer,
             UUID ownerUserId, RequestChannel channel, String destination, LocalDate departureDate,
-            LocalDate returnDate, int adults, int children, Instant createdAt) {
+            LocalDate returnDate,
+            @Schema(description = "Dates approximatives en texte libre ; null si absentes") String datesNote,
+            int adults, int children,
+            @Schema(description = "Budget indicatif ; null si absent") MoneyJson budget,
+            @Schema(description = "Version de la demande (verrouillage optimiste), a renvoyer pour changer son "
+                    + "statut") Long version,
+            Instant createdAt) {
 
         static RequestItem from(RequestView view) {
             CustomerRequest r = view.request();
+            Money budget = r.getBudget();
             return new RequestItem(r.getId(), r.getStatus(), r.getStatusChangedAt(),
                     RequestCustomer.from(view.customer()), r.getOwnerUserId(), r.getChannel(), r.getDestination(),
-                    r.getDepartureDate(), r.getReturnDate(), r.getAdults(), r.getChildren(), r.getCreatedAt());
+                    r.getDepartureDate(), r.getReturnDate(), r.getDatesNote(), r.getAdults(), r.getChildren(),
+                    budget == null ? null : MoneyJson.from(budget), r.getVersion(), r.getCreatedAt());
         }
     }
 
