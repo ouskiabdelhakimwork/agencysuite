@@ -9,6 +9,7 @@ import com.jayway.jsonpath.JsonPath;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import ma.agencysuite.ResponseEcho;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
 import org.springframework.test.web.servlet.MockMvc;
@@ -149,8 +150,8 @@ public final class CrmApi {
                             .with(token).header("Accept-Language", expected[0]))
                     .andExpect(jsonPath("$.title").value(expected[1]))
                     .andExpect(jsonPath("$.detail").value(expected[2])), 400, "validation-failed");
+            ResponseEcho.assertNotEchoed(body, value);
             org.assertj.core.api.Assertions.assertThat(body)
-                    .doesNotContain(value)
                     .doesNotContain("Failed to convert")
                     .doesNotContain("Exception");
         }

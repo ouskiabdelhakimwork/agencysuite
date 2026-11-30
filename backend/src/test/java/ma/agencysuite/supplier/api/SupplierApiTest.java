@@ -1,5 +1,6 @@
 package ma.agencysuite.supplier.api;
 
+import static ma.agencysuite.ResponseEcho.assertNotEchoed;
 import static ma.agencysuite.TestTokens.agency;
 import static ma.agencysuite.TestTokens.agencyUser;
 import static ma.agencysuite.supplier.SupplierApi.expectProblem;
@@ -130,7 +131,7 @@ class SupplierApiTest {
                 .andExpect(jsonPath("$.errors.length()").value(1))
                 .andExpect(jsonPath("$.errors[0].field").value("phone"))
                 .andExpect(jsonPath("$.errors[0].code").value("INVALID_PHONE")), 400, code);
-        assertThat(phone).doesNotContain("069865987854");
+        assertNotEchoed(phone, "069865987854");
         expectProblem(api.createSupplier(agency(agencyA), with(supplier("HOTEL", "Hotel Test"), "phone", "12")), 400,
                 code);
         expectProblem(api.createSupplier(agency(agencyA), with(supplier("HOTEL", "Hotel Test"), "country", "ma")), 400,

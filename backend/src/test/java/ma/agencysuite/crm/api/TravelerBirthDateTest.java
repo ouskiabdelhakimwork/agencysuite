@@ -1,5 +1,6 @@
 package ma.agencysuite.crm.api;
 
+import static ma.agencysuite.ResponseEcho.assertNotEchoed;
 import static ma.agencysuite.TestTokens.agency;
 import static ma.agencysuite.TestTokens.agencyUser;
 import static ma.agencysuite.crm.TravelerApi.traveler;
@@ -150,7 +151,7 @@ class TravelerBirthDateTest {
                     .andExpect(jsonPath("$.birthPlace").value(nullValue()))
                     .andExpect(jsonPath("$.birthPlaceHidden").value(true))
                     .andReturn().getResponse().getContentAsString();
-            assertThat(body).doesNotContain(BIRTH_DATE).doesNotContain("1990").doesNotContain(BIRTH_PLACE);
+            assertNotEchoed(body, BIRTH_DATE, "1990", BIRTH_PLACE);
             api.get(reader, placeOnly)
                     .andExpect(jsonPath("$.birthDateHidden").value(false))
                     .andExpect(jsonPath("$.birthPlaceHidden").value(true));
@@ -219,7 +220,7 @@ class TravelerBirthDateTest {
                 .andExpect(jsonPath("$.items[0].birthDate").doesNotExist())
                 .andExpect(jsonPath("$.items[0].birthPlace").doesNotExist())
                 .andReturn().getResponse().getContentAsString();
-        assertThat(body).doesNotContain(BIRTH_DATE).doesNotContain(BIRTH_PLACE);
+        assertNotEchoed(body, BIRTH_DATE, BIRTH_PLACE);
         api.search(agency(agencyId), BIRTH_DATE).andExpect(jsonPath("$.totalElements").value(0));
         api.search(agency(agencyId), "1990").andExpect(jsonPath("$.totalElements").value(0));
         api.search(agency(agencyId), BIRTH_PLACE).andExpect(jsonPath("$.totalElements").value(0));
@@ -231,7 +232,7 @@ class TravelerBirthDateTest {
 
         String body = api.expectProblem(api.create(agency(agencyId),
                 with(traveler("EL FASSI", "zineb"), "birthDate", BIRTH_DATE)), 409, "possible-duplicate");
-        assertThat(body).doesNotContain(BIRTH_DATE);
+        assertNotEchoed(body, BIRTH_DATE);
         api.create(agency(agencyId), with(traveler("El Fassi", "Zineb"), "birthDate", BIRTH_DATE))
                 .andExpect(jsonPath("$.candidates[0].id").value(existing.toString()))
                 .andExpect(jsonPath("$.candidates[0].lastName").value("El Fassi"))

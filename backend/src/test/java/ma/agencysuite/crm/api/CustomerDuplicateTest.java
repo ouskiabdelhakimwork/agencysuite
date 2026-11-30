@@ -1,5 +1,6 @@
 package ma.agencysuite.crm.api;
 
+import static ma.agencysuite.ResponseEcho.assertNotEchoed;
 import static ma.agencysuite.TestTokens.agency;
 import static ma.agencysuite.crm.CrmApi.company;
 import static ma.agencysuite.crm.CrmApi.individual;
@@ -68,7 +69,7 @@ class CustomerDuplicateTest {
 
         assertThat(candidates(body)).containsExactly(Map.of("id", existing.toString(), "name", "Karim Test",
                 "criteria", List.of("EMAIL")));
-        assertThat(body).doesNotContain("karim@example.test");
+        assertNotEchoed(body, "karim@example.test");
     }
 
     @Test

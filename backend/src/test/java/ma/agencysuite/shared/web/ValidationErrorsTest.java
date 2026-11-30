@@ -1,5 +1,7 @@
 package ma.agencysuite.shared.web;
 
+import static ma.agencysuite.ResponseEcho.assertNotEchoed;
+import static ma.agencysuite.ResponseEcho.assertNotEchoedIgnoringCase;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -47,7 +49,7 @@ class ValidationErrorsTest {
               "code": "SENTINEL-LONG",
               "ice": "SENTINEL",
               "email": "sentinel-at-nowhere",
-              "phone": "0612",
+              "phone": "SENTINEL-PHONE",
               "country": "SENTINELLAND",
               "currency": "SENTINEL",
               "label": {"fr": "SENTINEL-TEXT"},
@@ -119,7 +121,7 @@ class ValidationErrorsTest {
         String body = postProbe(EVERYTHING_WRONG, "fr").andExpect(status().isBadRequest())
                 .andReturn().getResponse().getContentAsString();
 
-        assertThat(body.toLowerCase()).doesNotContain("sentinel", "0612", "2999");
+        assertNotEchoedIgnoringCase(body, "sentinel", "2999");
         assertThat(body).doesNotContain("jakarta", "ma.agencysuite", "Probe", "numero de telephone invalide",
                 "must", "regle de classe", "rejected");
     }
@@ -165,7 +167,8 @@ class ValidationErrorsTest {
                 .andReturn().getResponse().getContentAsString();
 
         assertThat(errors(body)).containsExactly("q:TOO_LONG", "size:OUT_OF_RANGE");
-        assertThat(body.toLowerCase()).doesNotContain("sentinel", "pagesize");
+        assertNotEchoedIgnoringCase(body, "sentinel");
+        assertThat(body.toLowerCase()).doesNotContain("pagesize");
     }
 
     /**
@@ -189,7 +192,8 @@ class ValidationErrorsTest {
                     .andReturn().getResponse().getContentAsString();
 
             assertThat(errors(body)).containsExactly("size:OUT_OF_RANGE");
-            assertThat(body).doesNotContain("101", "Validation failure");
+            assertNotEchoed(body, "101");
+            assertThat(body).doesNotContain("Validation failure");
         }
     }
 

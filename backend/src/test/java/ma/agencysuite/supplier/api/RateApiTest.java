@@ -1,5 +1,6 @@
 package ma.agencysuite.supplier.api;
 
+import static ma.agencysuite.ResponseEcho.assertNotEchoed;
 import static ma.agencysuite.TestTokens.agency;
 import static ma.agencysuite.supplier.SupplierApi.expectProblem;
 import static ma.agencysuite.supplier.SupplierApi.rate;
@@ -114,7 +115,8 @@ class RateApiTest {
         String invalid = "validation-failed";
         String body = expectProblem(api.createRate(agency(agencyA), room,
                 rate("DOUBLE", "2027-01-01", "2027-06-30", "95.555", null)), 400, invalid);
-        assertThat(body).contains("TOO_MANY_DECIMALS").doesNotContain("95.555");
+        assertThat(body).contains("TOO_MANY_DECIMALS");
+        assertNotEchoed(body, "95.555");
         expectProblem(api.createRate(agency(agencyA), room, rate("DOUBLE", "2027-01-01", "2027-06-30", "95.555", "EUR")),
                 400, invalid);
         expectProblem(api.createRate(agency(agencyA), room, rate("DOUBLE", "2027-01-01", "2027-06-30", "95.5", "JPY")),
@@ -123,13 +125,14 @@ class RateApiTest {
                 400, invalid);
         expectProblem(api.createRate(agency(agencyA), room, rate("DOUBLE", "2027-01-01", "2027-06-30", "-10", null)),
                 400, invalid);
-        // Montant mal forme : refuse par la validation du corps, champ imbrique nomme, sans la valeur envoyee.
+        // Montant mal forme (notation exponentielle ; le « + » ne peut pas figurer dans un UUID) : refuse par
+        // la validation du corps, champ imbrique nomme, sans la valeur envoyee.
         String malformed = expectProblem(api.createRate(agency(agencyA), room,
-                        rate("DOUBLE", "2027-01-01", "2027-06-30", "1e3", null))
+                        rate("DOUBLE", "2027-01-01", "2027-06-30", "1e+3", null))
                 .andExpect(jsonPath("$.errors.length()").value(1))
                 .andExpect(jsonPath("$.errors[0].field").value("purchase.amount"))
                 .andExpect(jsonPath("$.errors[0].code").value("INVALID_FORMAT")), 400, invalid);
-        assertThat(malformed).doesNotContain("1e3");
+        assertNotEchoed(malformed, "1e+3");
         expectProblem(api.createRate(agency(agencyA), room,
                 rate("DOUBLE", "2027-01-01", "2027-06-30", "1000000000000000", null)), 400, invalid);
         expectProblem(api.createRate(agency(agencyA), room, rate("DOUBLE", "2027-01-01", "2027-06-30", "95", "eur")),

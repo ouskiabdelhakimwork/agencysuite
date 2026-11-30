@@ -1,5 +1,6 @@
 package ma.agencysuite.platform.api;
 
+import static ma.agencysuite.ResponseEcho.assertNotEchoed;
 import static ma.agencysuite.TestTokens.platform;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -215,10 +216,10 @@ class BackofficeAgencyApiTest {
         assertThat(body).doesNotContainIgnoringCase("jackson")
                 .doesNotContainIgnoringCase("parse")
                 .doesNotContainIgnoringCase("deserialize")
-                .doesNotContain("SPACE_TRAVEL")
                 .doesNotContain("ma.agencysuite")
                 .doesNotContain("Exception")
                 .doesNotContain("line:");
+        assertNotEchoed(body, "SPACE_TRAVEL");
     }
 
     private static MockHttpServletRequestBuilder create(String json) {

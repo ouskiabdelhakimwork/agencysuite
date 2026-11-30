@@ -222,13 +222,16 @@ class RequestApiTest {
 
     @Test
     void theListFiltersByCreationPeriodInUtcDays() throws Exception {
+        // Jour UTC lu avant et apres la creation : le meme, sauf si minuit UTC passe entre les deux. La periode
+        // couvre alors les deux jours, sans supposer lequel porte la date de creation.
+        LocalDate before = LocalDate.now(ZoneOffset.UTC);
         UUID id = api.createOk(agency(agencyA), request(atlas, "PHONE"));
-        LocalDate today = LocalDate.now(ZoneOffset.UTC);
+        LocalDate after = LocalDate.now(ZoneOffset.UTC);
 
-        api.list(agency(agencyA), "createdFrom=" + today + "&createdTo=" + today)
+        api.list(agency(agencyA), "createdFrom=" + before + "&createdTo=" + after)
                 .andExpect(jsonPath("$.items[*].id").value(contains(id.toString())));
-        api.list(agency(agencyA), "createdFrom=" + today.plusDays(1)).andExpect(jsonPath("$.totalElements").value(0));
-        api.list(agency(agencyA), "createdTo=" + today.minusDays(1)).andExpect(jsonPath("$.totalElements").value(0));
+        api.list(agency(agencyA), "createdFrom=" + after.plusDays(1)).andExpect(jsonPath("$.totalElements").value(0));
+        api.list(agency(agencyA), "createdTo=" + before.minusDays(1)).andExpect(jsonPath("$.totalElements").value(0));
     }
 
     @Test
