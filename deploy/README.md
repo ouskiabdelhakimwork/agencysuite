@@ -193,6 +193,99 @@ Points d'attention constatés sur Keycloak 26.8.2 (vérifications préalables du
 
 L'e-mail d'invitation part par Mailpit (http://localhost:8025), dans la langue par défaut de l'agence (attribut `locale` de l'utilisateur). Le lien est valable 72 heures (`agencysuite.keycloak-admin.invitation-lifespan`).
 
+## Images Docker (recette)
+
+Trois images, construites depuis la racine du dépôt. Leurs versions de base sont figées dans les Dockerfiles : Node 24.23.0, Caddy 2.11.9, Temurin 25.0.5.1+2 et Keycloak 26.8.2.
+
+| Image | Dockerfile | Contenu |
+|---|---|---|
+| `agencysuite-frontend` | `frontend/Dockerfile` | build Angular servi par Caddy sur le port 8080, utilisateur non root |
+| `agencysuite-backend` | `backend/Dockerfile` | application Spring Boot en couches, JRE 25, port 8080, utilisateur non root |
+| `agencysuite-keycloak` | `deploy/keycloak/Dockerfile` | Keycloak optimisé (`start --optimized`) pour PostgreSQL, sondes de santé |
+
+> **Jamais de secret dans une image.** Ni `.env`, ni mot de passe, ni secret de client, ni realm avec des utilisateurs. Toute la configuration est donnée **au lancement** : variables d'environnement, ou fichier monté pour `config.json`. Une image se partage et se copie : tout ce qu'elle contient doit pouvoir être lu par n'importe qui.
+
+### Construire
+
+Le chemin du dépôt contient un espace (`projet sa`) : toujours le mettre entre guillemets.
+
+```powershell
+cd "D:\chemin\vers\projet sa\git"
+$sha = git rev-parse HEAD
+docker build -t agencysuite-frontend:local frontend
+docker build -t agencysuite-backend:local --build-arg GIT_SHA=$sha backend
+docker build -t agencysuite-keycloak:local deploy\keycloak
+docker images agencysuite-*
+```
+
+Le backend est compilé dans l'image **sans lancer les tests** (la CI les lance), avec `mvnw package`. Le premier build télécharge les dépendances Maven, ce qui prend plusieurs minutes. Les builds suivants réutilisent le cache de BuildKit. Ce cache reste sur la machine et n'entre jamais dans l'image.
+
+### Lancer le frontend avec sa configuration
+
+L'application lit `/config.json` au démarrage :
+
+- `oidc.issuer` : adresse publique du realm, en `https://` (ou `http://` pour `localhost` uniquement) ;
+- `oidc.clientId` : identifiant du client Keycloak.
+
+Le fichier fourni dans l'image contient les valeurs locales. Pour une autre configuration, monter un autre fichier en lecture seule à la place de `/srv/config.json` ; l'image reste la même :
+
+```powershell
+cd "D:\chemin\vers\projet sa\git\frontend"
+# Rancher Desktop : le moteur Docker tourne dans WSL et ne comprend pas un chemin Windows (D:\...)
+# dans -v ; docker compose fait cette conversion tout seul, docker run non.
+$config = "/mnt/" + $PWD.Path.Substring(0,1).ToLower() + ($PWD.Path.Substring(2) -replace '\\','/') + "/public/config.json"
+docker run --rm -p 127.0.0.1:4200:8080 `
+    -v "${config}:/srv/config.json:ro" `
+    --read-only --tmpfs /data:uid=10001,gid=10001,mode=0700 `
+    --cap-drop ALL --security-opt no-new-privileges `
+    agencysuite-frontend:local
+```
+
+- L'application est alors sur http://localhost:4200, la seule adresse de retour autorisée par le client `agencysuite-frontend` du realm local. Arrêter d'abord `npm start`, qui utilise le même port.
+- Le `tmpfs` sur `/data` est nécessaire avec `--read-only` : au démarrage, Caddy range son stockage TLS, même avec `auto_https off`. Sans lui, il écrit une erreur (non bloquante) dans son journal. `config.json` est servi avec `Cache-Control: no-store` : une configuration modifiée est prise en compte au rechargement de la page. Le HTTPS, les en-têtes de sécurité et la route `/api` relèvent du proxy de façade (lot 2), pas de cette image.
+
+### Lancer le backend contre la pile locale
+
+Le conteneur rejoint le réseau de la pile (`agencysuite_default`) : il joint PostgreSQL et Keycloak par leur nom de service. La pile doit être démarrée (`docker compose up -d`), et le port 8080 de l'hôte libre (backend lancé par `mvnw` arrêté). L'issuer reste l'adresse **publique** (`http://localhost:8180/...`, celle écrite dans les jetons). Seules les clés publiques sont lues à l'adresse interne (`KEYCLOAK_*_JWK_SET_URI`).
+
+```powershell
+cd "D:\chemin\vers\projet sa\git\deploy"
+docker run --rm --name agencysuite-backend --network agencysuite_default -p 127.0.0.1:8080:8080 `
+    --env-file .env `
+    -e DB_URL=jdbc:postgresql://postgres:5432/agencysuite `
+    -e KEYCLOAK_AGENCY_ISSUER=http://localhost:8180/realms/agencysuite `
+    -e KEYCLOAK_PLATFORM_ISSUER=http://localhost:8180/realms/platform `
+    -e KEYCLOAK_AGENCY_JWK_SET_URI=http://keycloak:8080/realms/agencysuite/protocol/openid-connect/certs `
+    -e KEYCLOAK_PLATFORM_JWK_SET_URI=http://keycloak:8080/realms/platform/protocol/openid-connect/certs `
+    -e KEYCLOAK_BASE_URL=http://keycloak:8080 `
+    --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges `
+    agencysuite-backend:local
+```
+
+- `--env-file .env` donne les mots de passe au **lancement**, comme le ferait la recette : ils n'entrent pas dans l'image.
+- Les ports ne sont publiés que sur `127.0.0.1`.
+
+Vérifier : `curl.exe http://localhost:8080/api/v1/platform/info`.
+
+Le backend fait confiance aux en-têtes `X-Forwarded-*` des seuls proxies internes : 127.0.0.0/8, réseaux privés 10/8, 172.16/12 et 192.168/16, entre autres (`server.forward-headers-strategy: native`). L'adresse IP enregistrée dans le journal d'audit est donc celle du client vue par le proxy de façade, et non celle du proxy.
+
+### Keycloak optimisé
+
+L'image `agencysuite-keycloak` est construite pour PostgreSQL, sondes de santé activées. Elle démarre en `start --optimized` et ne contient ni realm, ni utilisateur, ni mot de passe.
+
+- Le `docker-compose.yml` local n'utilise pas cette image : il reste en `start-dev`.
+- Base, nom d'hôte, en-têtes du proxy et import des realms sont donnés au lancement (lot 2).
+
+### Contrôler une image
+
+```powershell
+docker history --no-trunc agencysuite-backend:local | Select-String -Pattern "\.env|PASSWORD|SECRET"
+docker run --rm --entrypoint sh agencysuite-backend:local -c "id; ls -a /app"
+```
+
+- `docker history` ne doit afficher aucun `.env`, mot de passe ou secret.
+- `id` doit afficher l'utilisateur `agencysuite` (uid 10001), pas `root`.
+
 ## Points de vigilance
 
 - Le dossier `deploy/postgres/init` n'est lu qu'au **premier** démarrage de PostgreSQL. Pour rejouer l'initialisation : `docker compose down -v`.

@@ -38,6 +38,10 @@ spring:
 
 server:
   port: 8080
+  # Derriere le proxy (Caddy) : valve RemoteIpValve de Tomcat. X-Forwarded-For et X-Forwarded-Proto
+  # ne sont crus que si l'appelant direct est un proxy interne (adresses privees et locales, valeur par
+  # defaut de server.tomcat.remoteip.internal-proxies). Jamais "framework", qui croit tout appelant.
+  forward-headers-strategy: native
 
 management:
   endpoints:
@@ -60,6 +64,11 @@ agencysuite:
     agency-issuer: ${KEYCLOAK_AGENCY_ISSUER:http://localhost:8180/realms/agencysuite}
     platform-issuer: ${KEYCLOAK_PLATFORM_ISSUER:http://localhost:8180/realms/platform}
     audience: agencysuite-api
+    # Facultatif : adresse interne des cles publiques (ex. reseau Docker,
+    # http://keycloak:8080/realms/agencysuite/protocol/openid-connect/certs). Vide : adresse de l'issuer.
+    # L'issuer et l'audience restent verifies contre les valeurs publiques ci-dessus.
+    agency-jwk-set-uri: ${KEYCLOAK_AGENCY_JWK_SET_URI:}
+    platform-jwk-set-uri: ${KEYCLOAK_PLATFORM_JWK_SET_URI:}
   keycloak-admin:
     # API d'administration Keycloak, compte de service du client confidentiel agencysuite-backend
     # (etape 3, lot 5). Le secret n'est jamais dans le depot : variable d'environnement, en local

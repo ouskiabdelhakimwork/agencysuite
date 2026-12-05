@@ -58,7 +58,7 @@ class SecurityConfiguration {
     @Order(1)
     SecurityFilterChain backofficeSecurityChain(HttpSecurity http, CurrentUserResolver users) throws Exception {
         String issuer = properties.platformIssuer();
-        bearerTokenApi(http, KeycloakJwtDecoders.forRealm(issuer, properties.audience()))
+        bearerTokenApi(http, KeycloakJwtDecoders.forRealm(issuer, properties.platformJwkSetUri(), properties.audience()))
                 .securityMatcher("/api/v1/backoffice/**")
                 .authorizeHttpRequests(requests -> requests.anyRequest().access(issuedBy(issuer)))
                 .addFilterAfter(TenantScopeFilter.platform(issuer, users, problems), AuthorizationFilter.class);
@@ -70,7 +70,7 @@ class SecurityConfiguration {
     SecurityFilterChain agencySecurityChain(HttpSecurity http, PlatformApi platform, CurrentUserResolver users)
             throws Exception {
         String issuer = properties.agencyIssuer();
-        bearerTokenApi(http, KeycloakJwtDecoders.forRealm(issuer, properties.audience()))
+        bearerTokenApi(http, KeycloakJwtDecoders.forRealm(issuer, properties.agencyJwkSetUri(), properties.audience()))
                 .securityMatcher("/api/**")
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(HttpMethod.GET, "/api/v1/platform/info").permitAll()

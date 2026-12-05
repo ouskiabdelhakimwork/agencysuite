@@ -47,9 +47,10 @@ public class AuditTrail {
     }
 
     /**
-     * Adresse distante de la requete HTTP courante, {@code null} hors requete.
-     * TODO(etape-12): derriere le proxy de production, configurer les en-tetes transferes
-     * (server.forward-headers-strategy) pour obtenir l'adresse reelle du client.
+     * Adresse distante de la requete HTTP courante, {@code null} hors requete. Derriere le proxy,
+     * {@code getRemoteAddr()} est deja l'adresse reelle du client : la valve RemoteIpValve
+     * ({@code server.forward-headers-strategy: native}) la lit dans X-Forwarded-For, seulement si
+     * l'appelant direct est un proxy interne. Ne jamais lire l'en-tete ici (falsifiable par le client).
      */
     private static String remoteAddress() {
         RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
