@@ -7,6 +7,7 @@ import {
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { AuthSession } from '../auth/auth-session';
+import { CONFIG_URL } from '../config/app-config';
 import { authTokenInterceptor } from './auth-token.interceptor';
 
 const UNAUTHORIZED = { status: 401, statusText: 'Unauthorized' };
@@ -52,6 +53,11 @@ describe('authTokenInterceptor', () => {
     'api/v1/relative',
   ])('adds no token outside /api/ (%s)', (url) => {
     expect(authorizationFor(url)).toBeNull();
+  });
+
+  it('never sends the token with the configuration file (/config.json)', () => {
+    expect(CONFIG_URL).toBe('/config.json');
+    expect(authorizationFor(CONFIG_URL)).toBeNull();
   });
 
   it('adds no header when there is no token', () => {

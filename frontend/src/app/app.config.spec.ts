@@ -57,7 +57,17 @@ describe('appConfig (real translation loader, interceptors and OIDC library)', (
     sessionStorage.setItem('expires_at', String(Date.now() + 300_000));
   }
 
+  /** config.json (public/) : lu avant le fournisseur d'identite, sans jeton ni Accept-Language. */
+  async function answerConfig(http: HttpTestingController): Promise<void> {
+    await tick();
+    const config = http.expectOne('/config.json');
+    expect(config.request.headers.has('Authorization')).toBe(false);
+    expect(config.request.headers.has('Accept-Language')).toBe(false);
+    config.flush({ oidc: { issuer: ISSUER, clientId: 'agencysuite-frontend' } });
+  }
+
   async function answerIdentityProvider(http: HttpTestingController): Promise<void> {
+    await answerConfig(http);
     await tick();
     const discovery = http.expectOne(`${ISSUER}/.well-known/openid-configuration`);
     expect(discovery.request.headers.has('Authorization')).toBe(false);
@@ -125,6 +135,7 @@ describe('appConfig (real translation loader, interceptors and OIDC library)', (
   it('still shows the translated shell when the identity provider is unreachable', async () => {
     const http = TestBed.inject(HttpTestingController);
     answerTranslations(http);
+    await answerConfig(http);
     await tick();
     http
       .expectOne(`${ISSUER}/.well-known/openid-configuration`)

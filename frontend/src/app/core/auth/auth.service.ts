@@ -2,6 +2,7 @@ import { DOCUMENT, Injectable, inject, signal } from '@angular/core';
 import { OAuthService } from 'angular-oauth2-oidc';
 import { firstValueFrom } from 'rxjs';
 import { MeApi } from '../api/me-api';
+import { AppConfig, AppConfigService } from '../config/app-config';
 import { LanguageService } from '../i18n/language.service';
 import { ModuleAccessService } from '../modules/module-access.service';
 import { createAuthConfig } from './auth.config';
@@ -26,6 +27,7 @@ export class AuthService {
   private readonly modules = inject(ModuleAccessService);
   private readonly document = inject(DOCUMENT);
   private readonly meApi = inject(MeApi);
+  private readonly config = inject(AppConfigService);
 
   private readonly stateSignal = signal<AuthState>('initializing');
   private initialization: Promise<void> | null = null;
@@ -40,21 +42,25 @@ export class AuthService {
   }
 
   /**
-   * Charge le document de decouverte et traite le retour de connexion (code dans l'URL).
-   * Appele une seule fois au demarrage (appels suivants partages). Ne rejette jamais :
-   * si le fournisseur d'identite est injoignable, l'etat passe a 'unavailable'.
+   * Lit la configuration (/config.json), charge le document de decouverte et traite le retour de
+   * connexion (code dans l'URL). Appele une seule fois au demarrage (appels suivants partages).
+   * Ne rejette jamais : si la configuration est absente ou invalide, ou si le fournisseur
+   * d'identite est injoignable, l'etat passe a 'unavailable'.
    */
   init(): Promise<void> {
-    this.initialization ??= this.initialize();
+    this.initialization ??= this.initialize(() => this.config.load());
     return this.initialization;
   }
 
-  /** Recommence l'initialisation (bouton « Reessayer » de la page de connexion indisponible). */
+  /**
+   * Recommence l'initialisation (bouton « Reessayer » de la page de connexion indisponible), en
+   * relisant aussi la configuration (un montage corrige est pris en compte sans recharger la page).
+   */
   retry(): Promise<void> {
-    this.initialization = null;
     this.session.reset();
     this.stateSignal.set('initializing');
-    return this.init();
+    this.initialization = this.initialize(() => this.config.reload());
+    return this.initialization;
   }
 
   /** Redirige vers l'ecran de connexion, dans la langue de l'interface (une seule fois). */
@@ -75,12 +81,14 @@ export class AuthService {
     return this.oauth.hasValidAccessToken() ? this.oauth.getAccessToken() || null : null;
   }
 
-  private async initialize(): Promise<void> {
+  private async initialize(loadConfig: () => Promise<AppConfig>): Promise<void> {
     const origin = this.document.defaultView?.location.origin ?? '';
-    this.oauth.configure(createAuthConfig(origin));
     try {
+      const { oidc } = await loadConfig();
+      this.oauth.configure(createAuthConfig(origin, oidc));
       await this.oauth.loadDiscoveryDocument();
     } catch {
+      // Configuration absente ou invalide, ou fournisseur d'identite injoignable : meme ecran.
       this.stateSignal.set('unavailable');
       return;
     }

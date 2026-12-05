@@ -1,0 +1,6 @@
+{
+  "oidc": {
+    "issuer": "http://localhost:8180/realms/agencysuite",
+    "clientId": "agencysuite-frontend"
+  }
+}

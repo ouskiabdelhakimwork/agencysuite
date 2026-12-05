@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { OAuthService } from 'angular-oauth2-oidc';
+import { AppConfig, AppConfigError, AppConfigService } from '../config/app-config';
 import { LanguageService } from '../i18n/language.service';
 import { ModuleAccessService } from '../modules/module-access.service';
 import { AuthService } from './auth.service';
@@ -16,6 +17,19 @@ const PROFILE = {
   roles: ['MANAGER'],
   permissions: ['quote.read'],
 };
+
+/** Contenu de config.json (emetteur distinct de la valeur locale : il vient bien du fichier). */
+const CONFIG: AppConfig = {
+  oidc: { issuer: 'https://auth.example.test/realms/agencysuite', clientId: 'agencysuite-frontend' },
+};
+
+/** Lecture de config.json simulee (le service reel est teste dans app-config.spec.ts). */
+function fakeConfig() {
+  return {
+    load: vi.fn<() => Promise<AppConfig>>().mockResolvedValue(CONFIG),
+    reload: vi.fn<() => Promise<AppConfig>>().mockResolvedValue(CONFIG),
+  };
+}
 
 /** Bibliotheque OIDC simulee : seules les methodes utilisees par AuthService. */
 function fakeOAuth() {
@@ -33,16 +47,19 @@ function fakeOAuth() {
 
 describe('AuthService', () => {
   let oauth: ReturnType<typeof fakeOAuth>;
+  let config: ReturnType<typeof fakeConfig>;
   let http: HttpTestingController;
 
   beforeEach(() => {
     oauth = fakeOAuth();
+    config = fakeConfig();
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTranslateService({ fallbackLang: 'fr' }),
         { provide: OAuthService, useValue: oauth },
+        { provide: AppConfigService, useValue: config },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -120,9 +137,10 @@ describe('AuthService', () => {
     await auth.init();
 
     expect(auth.state()).toBe('authenticated');
+    expect(config.load).toHaveBeenCalledTimes(1);
     expect(oauth.configure).toHaveBeenCalledWith(
       expect.objectContaining({
-        issuer: 'http://localhost:8180/realms/agencysuite',
+        issuer: 'https://auth.example.test/realms/agencysuite',
         clientId: 'agencysuite-frontend',
         responseType: 'code',
         scope: 'openid profile email organization',
@@ -166,11 +184,24 @@ describe('AuthService', () => {
     expect(oauth.tryLogin).not.toHaveBeenCalled();
   });
 
+  it('is unavailable when the configuration is missing or invalid, without contacting the provider', async () => {
+    config.load.mockRejectedValue(new AppConfigError('oidc.issuer'));
+    const auth = TestBed.inject(AuthService);
+
+    await expect(auth.init()).resolves.toBeUndefined();
+
+    expect(auth.state()).toBe('unavailable');
+    expect(oauth.configure).not.toHaveBeenCalled();
+    expect(oauth.loadDiscoveryDocument).not.toHaveBeenCalled();
+    expect(oauth.tryLogin).not.toHaveBeenCalled();
+  });
+
   it('initializes only once for parallel init() calls', async () => {
     const auth = TestBed.inject(AuthService);
 
     await Promise.all([auth.init(), auth.init()]);
 
+    expect(config.load).toHaveBeenCalledTimes(1);
     expect(oauth.loadDiscoveryDocument).toHaveBeenCalledTimes(1);
   });
 
@@ -183,6 +214,25 @@ describe('AuthService', () => {
     await auth.retry();
 
     expect(oauth.loadDiscoveryDocument).toHaveBeenCalledTimes(2);
+    expect(auth.state()).toBe('unauthenticated');
+  });
+
+  it('retry() reads the configuration again and uses the corrected file', async () => {
+    config.load.mockRejectedValue(new AppConfigError('oidc.issuer'));
+    const corrected: AppConfig = {
+      oidc: { issuer: 'https://auth2.example.test/realms/agencysuite', clientId: 'agencysuite-frontend' },
+    };
+    config.reload.mockResolvedValue(corrected);
+    const auth = TestBed.inject(AuthService);
+    await auth.init();
+    expect(auth.state()).toBe('unavailable');
+
+    await auth.retry();
+
+    expect(config.reload).toHaveBeenCalledTimes(1);
+    expect(oauth.configure).toHaveBeenCalledWith(
+      expect.objectContaining({ issuer: 'https://auth2.example.test/realms/agencysuite' }),
+    );
     expect(auth.state()).toBe('unauthenticated');
   });
 
