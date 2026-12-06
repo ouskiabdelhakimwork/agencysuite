@@ -1,0 +1,6 @@
+{
+  "oidc": {
+    "issuer": "https://auth.recette.<domaine>/realms/agencysuite",
+    "clientId": "agencysuite-frontend"
+  }
+}

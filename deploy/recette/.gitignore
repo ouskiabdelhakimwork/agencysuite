@@ -1,0 +1,2 @@
+# Fichiers propres a chaque installation : jamais versionnes (.env est deja ignore par le .gitignore racine)
+frontend-config.json

@@ -1,0 +1,253 @@
+# Pile de RECETTE d'AgencySuite (recette, lot 2) : Caddy de facade, frontend, backend, Keycloak en
+# mode production, PostgreSQL. Meme fichier en essai local (avec compose.local.yaml) et sur le VPS.
+#
+# Depuis le dossier deploy/recette/ :
+#   Copy-Item .env.example .env             (une fois ; remplir les valeurs, voir README.md)
+#   docker compose config                   (controle sans rien lancer)
+#   docker compose up -d
+# Essai local (domaine fictif recette.localhost, certificats internes de Caddy, Mailpit) :
+#   docker compose -f compose.yaml -f compose.local.yaml up -d
+#
+# Projet Compose "agencysuite-recette" : reseaux et volumes propres, jamais partages avec la pile
+# locale de developpement (deploy/docker-compose.yml, projet "agencysuite").
+#
+# Seul Caddy est publie : 80 et 443, plus la console d'administration de Keycloak sur 127.0.0.1
+# seulement. Keycloak et le backend n'ont JAMAIS de "ports:" : la valve des en-tetes
+# transferes du backend croit les adresses privees (lot 1), un port publie permettrait a un client
+# de choisir l'adresse enregistree dans le journal d'audit ; pour Keycloak, voir le commentaire de Caddy.
+#
+# Services volontairement absents : RabbitMQ, SeaweedFS/S3, ClamAV, Gotenberg. Aucun code du backend
+# ne les utilise aujourd'hui (pom.xml et application.yml : pas de client AMQP, S3, antivirus ni PDF).
+# Ils entreront dans la pile avec l'etape qui les utilise.
+
+name: agencysuite-recette
+
+# Adresses publiques, calculees une fois. PUBLIC_PORT_SUFFIX est vide en recette (443) et vaut
+# ":8443" pour l'essai local : c'est l'adresse que voit le navigateur, donc celle des jetons.
+x-app-url: &app-url "https://${APP_DOMAIN:?APP_DOMAIN manquant dans .env}${PUBLIC_PORT_SUFFIX:-}"
+x-auth-url: &auth-url "https://${AUTH_DOMAIN:?AUTH_DOMAIN manquant dans .env}${PUBLIC_PORT_SUFFIX:-}"
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+# Durcissement commun. read_only et les limites de memoire sont propres a chaque service.
+x-hardening: &hardening
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging: *default-logging
+
+services:
+
+  # Facade : seul service publie. Runs en root (image officielle, utilisateur par defaut) mais sans
+  # aucune capacite sauf NET_BIND_SERVICE (ports 80 et 443).
+  caddy:
+    <<: *hardening
+    image: caddy:2.11.9-alpine
+    read_only: true
+    cap_add: [NET_BIND_SERVICE]
+    mem_limit: 128m
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
+      AUTH_DOMAIN: ${AUTH_DOMAIN}
+      PUBLIC_PORT_SUFFIX: ${PUBLIC_PORT_SUFFIX:-}
+      ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL manquant dans .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data            # certificats et compte ACME : a conserver
+    tmpfs:
+      - /config
+    ports:
+      - "80:80"
+      - "443:443"
+      # Console d'administration de Keycloak : 127.0.0.1 seulement (tunnel SSH sur le VPS). Publiee par
+      # Caddy et non par Keycloak : un conteneur sur deux reseaux dont un "internal" recoit deux regles
+      # de redirection de port, dont une vers le reseau interne (injoignable), au hasard de l'ordre.
+      - "127.0.0.1:${KC_ADMIN_PORT:-8181}:8181"
+    networks: [edge]
+    healthcheck:
+      # API d'administration de Caddy, jamais exposee (ecoute sur le localhost du conteneur)
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:2019/config/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    depends_on:
+      frontend: {condition: service_healthy}
+      backend: {condition: service_healthy}
+      keycloak: {condition: service_healthy}
+
+  # Fichiers statiques Angular (Caddy du lot 1, port 8080, utilisateur 10001)
+  frontend:
+    <<: *hardening
+    image: ${REGISTRY:?REGISTRY manquant dans .env}/agencysuite-frontend:${IMAGE_TAG:?IMAGE_TAG manquant dans .env}
+    read_only: true
+    mem_limit: 64m
+    tmpfs:
+      - /data:uid=10001,gid=10001,mode=0700   # stockage TLS que Caddy cree meme avec auto_https off
+    volumes:
+      # config.json de la recette (frontend-config.json.example) : remplace celui de l'image, en
+      # lecture seule. create_host_path: false -> erreur claire si le fichier n'a pas ete cree.
+      - type: bind
+        source: ./frontend-config.json
+        target: /srv/config.json
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [edge]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/config.json || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  # API Spring Boot. Jamais de "ports:" (voir l'en-tete de ce fichier).
+  backend:
+    <<: *hardening
+    image: ${REGISTRY}/agencysuite-backend:${IMAGE_TAG}
+    read_only: true
+    mem_limit: 768m
+    tmpfs:
+      - /tmp
+    environment:
+      TZ: UTC
+      DB_URL: jdbc:postgresql://postgres:5432/agencysuite
+      # Compte proprietaire de la base, NON super-utilisateur (postgres/init/02-...) : jamais POSTGRES_USER
+      DB_USERNAME: ${AGENCYSUITE_DB_USER:?AGENCYSUITE_DB_USER manquant dans .env}
+      DB_PASSWORD: ${AGENCYSUITE_DB_PASSWORD:?AGENCYSUITE_DB_PASSWORD manquant dans .env}
+      # Emetteurs = adresses PUBLIQUES (celles ecrites dans les jetons)
+      KEYCLOAK_AGENCY_ISSUER: "https://${AUTH_DOMAIN}${PUBLIC_PORT_SUFFIX:-}/realms/agencysuite"
+      KEYCLOAK_PLATFORM_ISSUER: "https://${AUTH_DOMAIN}${PUBLIC_PORT_SUFFIX:-}/realms/platform"
+      # Cles publiques lues par l'adresse INTERNE (reseau Docker)
+      KEYCLOAK_AGENCY_JWK_SET_URI: http://keycloak:8080/realms/agencysuite/protocol/openid-connect/certs
+      KEYCLOAK_PLATFORM_JWK_SET_URI: http://keycloak:8080/realms/platform/protocol/openid-connect/certs
+      # API d'administration de Keycloak (invitations) par l'adresse interne
+      KEYCLOAK_BASE_URL: http://keycloak:8080
+      KEYCLOAK_BACKEND_CLIENT_SECRET: ${KEYCLOAK_BACKEND_CLIENT_SECRET:-}
+      APP_BASE_URL: *app-url
+      # Pas de documentation de l'API en recette (springdoc 3.x : springdoc.api-docs.enabled et
+      # springdoc.swagger-ui.enabled)
+      SPRINGDOC_API_DOCS_ENABLED: "false"
+      SPRINGDOC_SWAGGER_UI_ENABLED: "false"
+    networks: [edge, data]
+    healthcheck:
+      # Ni curl ni wget dans l'image : requete HTTP par le /dev/tcp de bash (present dans l'image)
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8080 &&
+          printf 'GET /actuator/health/readiness HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3 &&
+          grep -q '"status":"UP"' <&3
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    depends_on:
+      postgres: {condition: service_healthy}
+      keycloak: {condition: service_healthy}
+
+  # Keycloak en mode production (image optimisee du lot 1 : "start --optimized").
+  # Les realms sont importes une seule fois (--import-realm n'importe qu'un realm absent).
+  keycloak:
+    <<: *hardening
+    image: ${REGISTRY}/agencysuite-keycloak:${IMAGE_TAG}
+    command: ["start", "--optimized", "--import-realm"]
+    read_only: true
+    mem_limit: 1280m
+    tmpfs:
+      - /tmp
+      - /opt/keycloak/data/tmp     # cache gzip des ressources statiques (sinon un avertissement par requete)
+    environment:
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?KEYCLOAK_DB_PASSWORD manquant dans .env}
+      # Adresse publique complete (le TLS est fait par Caddy)
+      KC_HOSTNAME: *auth-url
+      # Appels internes (backend -> http://keycloak:8080) alors que l'adresse publique est fixee :
+      # les URL "backchannel" sont resolues depuis la requete (documentation Keycloak 26.8, guide
+      # Configuring the hostname (v2), "Utilizing an internal URL for communication among clients")
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      # Console d'administration : adresse propre, jamais publique (tunnel SSH vers ce port, servi par Caddy)
+      KC_HOSTNAME_ADMIN: http://127.0.0.1:${KC_ADMIN_PORT:-8181}
+      KC_PROXY_HEADERS: xforwarded
+      KC_HTTP_ENABLED: "true"
+      # Un seul noeud : cache local, sans JGroups ni cache reparti
+      KC_CACHE: local
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:?KC_BOOTSTRAP_ADMIN_USERNAME manquant dans .env}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?KC_BOOTSTRAP_ADMIN_PASSWORD manquant dans .env}
+      # Variables lues par les fichiers de realm (${...}, import des realms)
+      APP_URL: *app-url
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_FROM: ${SMTP_FROM:-no-reply@invalid.example.test}
+      SMTP_AUTH: ${SMTP_AUTH:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
+      SMTP_SSL: ${SMTP_SSL:-false}
+    volumes:
+      - ./keycloak/realms:/opt/keycloak/data/import:ro
+    networks: [edge, data]
+    healthcheck:
+      # Port de gestion 9000 (non publie). Ni curl ni wget dans l'image : /dev/tcp de bash.
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /health/ready HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3 &&
+          grep -q '"status": "UP"' <&3
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  # Base de donnees de l'application et de Keycloak. Jamais publiee, reseau "data" seulement.
+  postgres:
+    <<: *hardening
+    image: postgres:18.7
+    user: postgres
+    read_only: true
+    mem_limit: 512m
+    environment:
+      POSTGRES_DB: agencysuite
+      # Super-utilisateur du conteneur : initialisation et administration seulement, pas le backend
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER manquant dans .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      AGENCYSUITE_DB_USER: ${AGENCYSUITE_DB_USER}
+      AGENCYSUITE_DB_PASSWORD: ${AGENCYSUITE_DB_PASSWORD}
+      TZ: UTC
+    volumes:
+      # PostgreSQL 18 : le volume se monte sur /var/lib/postgresql (et non plus .../data)
+      - postgres-data:/var/lib/postgresql
+      # Cree la base de Keycloak et le compte du backend au premier demarrage seulement
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    tmpfs:
+      - /tmp
+      - /run/postgresql
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d agencysuite"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+networks:
+  edge: {}
+  data:
+    internal: true        # aucun acces a Internet : PostgreSQL ne peut ni sortir ni etre joint de dehors
+
+volumes:
+  postgres-data:
+  caddy-data:

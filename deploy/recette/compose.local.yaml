@@ -1,0 +1,81 @@
+# Surcharge pour l'ESSAI LOCAL de la pile de recette (recette, lot 2). Jamais sur le VPS.
+#
+#   docker compose -f compose.yaml -f compose.local.yaml up -d
+#
+# - Domaine fictif recette.localhost / auth.recette.localhost : Chromium resout *.localhost vers la
+#   machine, aucune modification du fichier hosts (donc aucun droit administrateur). Le .env local
+#   porte APP_DOMAIN, AUTH_DOMAIN et PUBLIC_PORT_SUFFIX=:8443 (voir .env.example).
+# - Caddy publie sur 127.0.0.1:8443 seulement, avec les certificats de son autorite interne : le
+#   navigateur affiche un avertissement a accepter (ou importer le certificat racine, voir README).
+# - Mailpit recoit les e-mails d'invitation de Keycloak.
+# - Images construites sur le poste (README), jamais tirees d'un registre.
+# - Poste Windows avec Rancher Desktop : le moteur Docker tourne dans WSL et ne comprend pas un chemin
+#   Windows (D:...) pour monter un fichier. RECETTE_HOST_DIR (.env) donne alors le dossier
+#   deploy/recette vu par WSL (/mnt/d/...). Vide ou absent : chemins relatifs, comme sur le VPS.
+
+services:
+
+  caddy:
+    # "!override" : remplace la liste des ports du fichier de base (80 et 443), au lieu de l'allonger
+    ports: !override
+      - "127.0.0.1:8443:443"
+      - "127.0.0.1:${KC_ADMIN_PORT:-8181}:8181"      # console d'administration de Keycloak
+    volumes:   # meme cible que compose.yaml : cette ligne remplace la source (voir RECETTE_HOST_DIR)
+      - ${RECETTE_HOST_DIR:-.}/Caddyfile:/etc/caddy/Caddyfile:ro
+
+  frontend:
+    pull_policy: never
+    volumes:
+      - type: bind
+        source: ${RECETTE_HOST_DIR:-.}/frontend-config.json
+        target: /srv/config.json
+        read_only: true
+        bind:
+          create_host_path: false
+
+  backend:
+    pull_policy: never
+
+  keycloak:
+    pull_policy: never
+    environment:
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_FROM: no-reply@recette.example.test
+      SMTP_AUTH: "false"
+      SMTP_STARTTLS: "false"
+      SMTP_SSL: "false"
+    volumes:
+      - ${RECETTE_HOST_DIR:-.}/keycloak/realms:/opt/keycloak/data/import:ro
+    depends_on:
+      mailpit: {condition: service_started}
+
+  postgres:
+    volumes:
+      - ${RECETTE_HOST_DIR:-.}/postgres/init:/docker-entrypoint-initdb.d:ro
+
+  # Fausse boite e-mail : l'interface web est sur http://127.0.0.1:8026 ; le SMTP (1025) n'est joignable
+  # que par Keycloak, sur le reseau Docker.
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs:
+      - /tmp                # base temporaire de Mailpit (messages gardes en memoire, perdus a l'arret)
+    mem_limit: 128m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    ports:
+      - "127.0.0.1:8026:8025"
+    networks: [edge]
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 5s

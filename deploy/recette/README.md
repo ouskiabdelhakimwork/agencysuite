@@ -1,0 +1,289 @@
+# Pile de recette (Docker Compose)
+
+Toute la pile de **recette** : Caddy en façade (HTTPS, en-têtes de sécurité, CSP), frontend, backend, Keycloak en mode production et PostgreSQL. Le même `compose.yaml` sert à l'**essai local** (avec `compose.local.yaml`, domaine fictif `recette.localhost`) et au VPS. L'installation sur le VPS elle-même (serveur, DNS, pare-feu, SMTP réel, sauvegardes) est décrite dans les lots suivants : ce fichier ne couvre que la pile.
+
+Références : ADR-18, ADR-19, ADR-43. Données **fictives uniquement** (`@example.test`) : aucune donnée réelle en recette.
+
+## Contenu de la pile
+
+| Service | Image | Réseaux | Publié |
+|---|---|---|---|
+| `caddy` | `caddy:2.11.9-alpine` | `edge` | **seul service public** : 80 et 443 (essai local : `127.0.0.1:8443`) ; console d'administration de Keycloak sur `127.0.0.1:${KC_ADMIN_PORT}` seulement |
+| `frontend` | `${REGISTRY}/agencysuite-frontend:${IMAGE_TAG}` | `edge` | non |
+| `backend` | `${REGISTRY}/agencysuite-backend:${IMAGE_TAG}` | `edge`, `data` | non, **jamais de `ports:`** |
+| `keycloak` | `${REGISTRY}/agencysuite-keycloak:${IMAGE_TAG}` (`start --optimized`) | `edge`, `data` | non (sa console est servie par Caddy sur `127.0.0.1`) |
+| `postgres` | `postgres:18.7` | `data` | non |
+| `mailpit` (essai local seulement) | `axllent/mailpit:v1.34.1` | `edge` | `127.0.0.1:8026` (interface web) |
+
+- Réseau `data` : `internal: true`, sans accès à Internet. PostgreSQL ne peut ni sortir ni être joint de l'extérieur.
+- **Absents volontairement** : RabbitMQ, SeaweedFS (S3), ClamAV, Gotenberg. Aucun code du backend ne les utilise aujourd'hui (pas de client AMQP, S3, antivirus ni PDF dans `pom.xml` ni `application.yml`). Ils entreront dans la pile avec l'étape qui les utilise.
+- Projet Compose `agencysuite-recette` : réseaux et volumes (`postgres-data`, `caddy-data`) propres, jamais partagés avec la pile de développement (`deploy/docker-compose.yml`, projet `agencysuite`).
+- Le backend ne doit **jamais** être publié : sa valve d'en-têtes transférés croit les adresses privées, un port ouvert permettrait à un client de choisir l'adresse écrite dans le journal d'audit.
+
+Fichiers :
+
+| Fichier | Rôle |
+|---|---|
+| `compose.yaml` | la pile |
+| `compose.local.yaml` | surcharge de l'**essai local** (ports, Mailpit, images locales) |
+| `Caddyfile` | façade : deux sites, en-têtes, CSP, routage |
+| `.env.example` | modèle de `.env` (sans aucun secret) ; `.env` est ignoré par Git |
+| `frontend-config.json.example` | modèle du `config.json` du frontend ; `frontend-config.json` est ignoré par Git |
+| `keycloak/realms/*.json` | realms `agencysuite` et `platform` de recette (sans utilisateur ni client de développement) |
+| `postgres/init/` | au premier démarrage de PostgreSQL : crée la base de Keycloak (`01-`) et le compte du backend, propriétaire non super-utilisateur de la base `agencysuite` (`02-`) |
+
+## Essai local (poste Windows, PowerShell, Rancher Desktop)
+
+Rancher Desktop doit être démarré. Le chemin du dépôt contient un espace (`projet sa`) : toujours le mettre entre guillemets. Mémoire utilisée par la pile : environ 1,25 Go au repos (limites des conteneurs : 2,7 Go au total, Mailpit compris 2,9 Go).
+
+### 1. Construire les images
+
+Depuis la racine du dépôt (images locales : `REGISTRY=local`, `IMAGE_TAG=local`, jamais tirées d'un registre) :
+
+```powershell
+cd "D:\chemin\vers\projet sa\git"
+$sha = git rev-parse HEAD
+docker build -t local/agencysuite-frontend:local frontend
+docker build -t local/agencysuite-backend:local --build-arg GIT_SHA=$sha backend
+docker build -t local/agencysuite-keycloak:local deploy\keycloak
+```
+
+### 2. Préparer `.env` et `frontend-config.json`
+
+```powershell
+cd deploy\recette
+Copy-Item .env.example .env
+Copy-Item frontend-config.json.example frontend-config.json
+
+function New-Secret { -join ((48..57) + (97..122) | Get-Random -Count 32 | ForEach-Object { [char]$_ }) }
+$t = Get-Content .env -Raw
+foreach ($k in 'POSTGRES_PASSWORD', 'KEYCLOAK_DB_PASSWORD', 'AGENCYSUITE_DB_PASSWORD', 'KC_BOOTSTRAP_ADMIN_PASSWORD') {
+    $t = $t -replace "(?m)^$k=.*$", "$k=$(New-Secret)"
+}
+$t = $t -replace '(?m)^ACME_EMAIL=.*$', 'ACME_EMAIL=admin@example.test'
+# Rancher Desktop : le moteur Docker tourne dans WSL et ne comprend pas un chemin Windows (D:\...)
+# pour monter un fichier. RECETTE_HOST_DIR donne le dossier tel que WSL le voit (/mnt/d/...).
+$p = (Get-Location).Path
+$wsl = '/mnt/' + $p.Substring(0, 1).ToLower() + ($p.Substring(2) -replace '\\', '/')
+$t = $t -replace '(?m)^RECETTE_HOST_DIR=.*$', "RECETTE_HOST_DIR=$wsl"
+Set-Content .env $t -NoNewline -Encoding ascii
+
+(Get-Content frontend-config.json.example -Raw) -replace 'auth\.recette\.<domaine>', 'auth.recette.localhost:8443' |
+    Set-Content frontend-config.json -NoNewline -Encoding ascii
+```
+
+Les valeurs de domaine du `.env.example` sont déjà celles de l'essai local (`recette.localhost`, `auth.recette.localhost`, `PUBLIC_PORT_SUFFIX=:8443`). Les mots de passe sont aléatoires et ne s'affichent nulle part. `KEYCLOAK_BACKEND_CLIENT_SECRET` reste **vide** pour l'instant (voir « Premier démarrage »).
+
+`frontend-config.json` doit contenir la **même adresse publique de Keycloak** que `AUTH_DOMAIN` et `PUBLIC_PORT_SUFFIX`. Le fichier est monté en lecture seule sur `/srv/config.json` ; sans lui, `docker compose` refuse de démarrer (erreur claire, au lieu de créer un dossier vide).
+
+### 3. Démarrer
+
+```powershell
+$env:COMPOSE_FILE = "compose.yaml;compose.local.yaml"    # une fois par fenêtre PowerShell
+docker compose config -q                                  # contrôle, sans rien lancer
+docker compose up -d
+docker compose ps                                         # tous les services "healthy" (Keycloak : environ 1 minute)
+```
+
+Au premier démarrage, Keycloak importe les realms `agencysuite` et `platform` : `docker compose logs keycloak | Select-String "imported"`.
+
+### 4. Accepter le certificat de Caddy
+
+Le domaine `*.localhost` utilise l'autorité **interne** de Caddy : le navigateur affiche un avertissement. Ouvrir **d'abord** `https://auth.recette.localhost:8443/realms/agencysuite` et l'accepter, puis `https://recette.localhost:8443` et l'accepter aussi. Sans le premier, l'application ne peut pas joindre Keycloak (échec silencieux du `fetch`).
+
+Aucune modification du fichier `hosts` : Chromium (Chrome, Edge) résout `*.localhost` vers la machine.
+
+## Premier démarrage
+
+À faire une fois, dans cet ordre, **dans la même fenêtre PowerShell** que l'essai local (elle porte `$env:COMPOSE_FILE` et la fonction `New-Secret`). Les commandes `kcadm` tournent dans un conteneur Keycloak **séparé** (pas dans le service, dont la mémoire est limitée) ; définir d'abord cette fonction :
+
+```powershell
+# Identifiants de kcadm : au début, l'administrateur temporaire du .env.
+$kcImage = "local/agencysuite-keycloak:local"      # même image que le service keycloak
+function Get-EnvValue($name) { (Select-String -Path .env -Pattern "^$name=(.*)$").Matches[0].Groups[1].Value }
+$env:KCADM_USER = Get-EnvValue 'KC_BOOTSTRAP_ADMIN_USERNAME'
+$env:KCADM_PASSWORD = Get-EnvValue 'KC_BOOTSTRAP_ADMIN_PASSWORD'
+
+# PowerShell 5.1 ajoute un BOM UTF-8 aux chaînes envoyées sur l'entrée d'une commande native, ce qui fait
+# échouer sh et psql : les scripts passent donc en base64, décodés dans le conteneur.
+function ConvertTo-Base64([string]$Text) {
+    [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes(($Text -replace "`r", "")))
+}
+# Exécute un script shell avec kcadm.sh, connecté au realm master (variables $K et $C disponibles).
+function Invoke-Kcadm([string]$Script) {
+    $head = 'K=/opt/keycloak/bin/kcadm.sh; C="--config /tmp/kcadm.config"; ' +
+        '$K config credentials --server http://keycloak:8080 --realm master --user "$KCADM_USER" --password "$KCADM_PASSWORD" $C >/dev/null 2>&1 || { echo "connexion kcadm refusée" >&2; exit 1; }' + "`n"
+    docker run --rm --network agencysuite-recette_edge -e KCADM_USER -e KCADM_PASSWORD `
+        -e "SCRIPT_B64=$(ConvertTo-Base64 ($head + $Script))" --entrypoint sh $kcImage -c 'echo "$SCRIPT_B64" | base64 -d | sh'
+}
+# Exécute du SQL sur la base de l'application, avec le compte propriétaire des tables.
+function Invoke-Psql([string]$Sql) {
+    docker compose exec -T -e "SQL_B64=$(ConvertTo-Base64 $Sql)" postgres sh -c 'echo "$SQL_B64" | base64 -d | psql -U "$POSTGRES_USER" -d agencysuite -v ON_ERROR_STOP=1'
+}
+```
+
+Avertissement : une fois qu'un administrateur a la double authentification (étape 7 ci-dessous), `kcadm` ne peut plus se connecter avec son mot de passe (pas de code TOTP possible). Les commandes `kcadm` de ce README se font **avant** l'étape 7 ; ensuite, utiliser la console.
+
+### 1. Régler le realm `master` (avant d'ouvrir la console)
+
+Le realm `master` (celui des administrateurs de Keycloak) n'est pas importé depuis nos fichiers : il est créé par Keycloak avec ses réglages par défaut. Trois réglages, à faire **avec `kcadm`, avant la première ouverture de la console** :
+
+- **adresse propre (« Frontend URL »)** = l'adresse de la console, `http://127.0.0.1:<KC_ADMIN_PORT>`. Le realm `master` publie alors ses adresses (émetteur, page de connexion, jetons) sur le port local, et plus sur le domaine public. Caddy peut donc répondre 404 à `/realms/master*` sur le site public (déjà dans le `Caddyfile`). Tant que ce réglage manque, la console tente de se connecter par l'adresse publique et obtient ce 404 ;
+- **détection de force brute** (désactivée par défaut dans ce realm) ;
+- **retirer l'écouteur d'événements `jboss-logging`**, qui écrit dans le journal du conteneur l'identifiant saisi et l'adresse IP de chaque échec de connexion (données personnelles ; il est déjà retiré des realms `agencysuite` et `platform`).
+
+```powershell
+$adminPort = Get-EnvValue 'KC_ADMIN_PORT'
+# La Frontend URL vient en dernier : le jeton de kcadm, émis avec l'ancienne adresse, est refusé juste après.
+Invoke-Kcadm @"
+`$K update realms/master `$C -s bruteForceProtected=true -s failureFactor=5
+`$K update events/config -r master `$C -s 'eventsListeners=[]'
+`$K update realms/master `$C -s 'attributes.frontendUrl=http://127.0.0.1:$adminPort'
+"@
+```
+
+Contrôle : `curl.exe -s http://127.0.0.1:8181/realms/master/.well-known/openid-configuration` donne un `issuer` en `http://127.0.0.1:8181/realms/master`, et le même chemin sur le site public (`https://auth.recette.localhost:8443/realms/master/...`) répond 404.
+
+Même chose par la console, une fois ouverte : realm `master` > *Realm settings* > *General* > *Frontend URL* ; *Security defenses* > *Brute force detection* ; *Events* > *Event listeners*. La Frontend URL du realm est prévue par Keycloak 26.8 avec hostname v2 (guide *Configuring the hostname (v2)*, « Sources for resolving the URL » : *Realm configuration for frontend URL*).
+
+Si ce réglage est perdu (`down -v` : le realm `master` est recréé), le refaire avant d'ouvrir la console.
+
+### 2. Console d'administration
+
+Adresse : **http://127.0.0.1:8181/admin** (`KC_ADMIN_PORT`, publié sur `127.0.0.1` seulement, par Caddy qui le transmet à Keycloak). Connexion avec `KC_BOOTSTRAP_ADMIN_USERNAME` / `KC_BOOTSTRAP_ADMIN_PASSWORD` du `.env`. Toute la connexion (page de connexion du realm `master`, jetons, console) passe par ce port local.
+
+Sur le VPS (lot 4), la console s'atteint par un tunnel SSH dont le **port local est le même** que `KC_ADMIN_PORT` (par exemple `ssh -L 8181:127.0.0.1:8181 ...`) : l'adresse du realm `master` est `http://127.0.0.1:8181`, le navigateur doit donc utiliser exactement celle-là.
+
+La console n'est **jamais** exposée sur Internet : sur le site de Keycloak, Caddy répond 404 à `/admin*`, `/metrics*` et `/realms/master*`. Les realms `agencysuite` et `platform` restent publics (connexion des utilisateurs).
+
+### 3. Secret du compte de service du backend
+
+Au premier démarrage, Keycloak génère le secret du client confidentiel `agencysuite-backend`. Sans lui, le backend démarre mais les invitations répondent 503 `identity-admin-unavailable`.
+
+1. Console > realm `agencysuite` > *Clients* > `agencysuite-backend` > onglet *Credentials* > copier le *Client secret*.
+2. Le coller dans `deploy/recette/.env` : `KEYCLOAK_BACKEND_CLIENT_SECRET=<secret copié>`.
+3. Recréer le backend pour qu'il lise la nouvelle valeur : `docker compose up -d backend`.
+
+Le secret n'est **jamais** dans un fichier versionné, ni dans une sortie de commande ou un compte rendu.
+
+### 4. Utilisateur éditeur (back-office)
+
+Le back-office n'a pas encore d'écran : l'éditeur appelle l'API avec un jeton du realm `platform`. Le realm de recette n'a **aucun client de développement** (pas de connexion par mot de passe) ; la procédure ci-dessous crée un client **temporaire**, supprimé aussitôt.
+
+Utilisateur fictif dans Keycloak (par exemple `essai-editeur`) :
+
+```powershell
+$editorPw = New-Secret
+Invoke-Kcadm @"
+`$K create users -r platform `$C -i -s username=essai-editeur -s email=editeur@example.test -s emailVerified=true -s enabled=true -s firstName=Essai -s lastName=Editeur > /tmp/id
+`$K set-password -r platform `$C --username essai-editeur --new-password '$editorPw'
+cat /tmp/id
+"@
+```
+
+La commande affiche l'identifiant (`sub`) de l'utilisateur. L'inscrire dans la base de l'application (table `platform_user`) :
+
+```powershell
+Invoke-Psql @"
+INSERT INTO platform_user (id, external_idp_id, email, full_name, role, status, created_at, updated_at, version)
+VALUES (uuidv7(), '<sub affiché ci-dessus>', 'editeur@example.test', 'Essai Editeur', 'ADMIN', 'ACTIVE', now(), now(), 0);
+"@
+```
+
+Première connexion (double authentification obligatoire dans le realm `platform`) : ouvrir `https://auth.recette.localhost:8443/realms/platform/account`, se connecter, configurer l'application TOTP (action requise).
+
+### 5. Agence de démonstration et rattachement du gérant
+
+**a. Client temporaire.** Créer un client `tmp-cli` dans le realm `platform` (accès direct par mot de passe, avec l'audience de l'API) :
+```powershell
+Invoke-Kcadm @"
+CID=`$(`$K create clients -r platform `$C -i -s clientId=tmp-cli -s enabled=true -s publicClient=true -s directAccessGrantsEnabled=true -s standardFlowEnabled=false -s 'redirectUris=[]' -s 'webOrigins=[]')
+`$K create clients/`$CID/protocol-mappers/models -r platform `$C -s name=agencysuite-api-audience -s protocol=openid-connect -s protocolMapper=oidc-audience-mapper -s consentRequired=false -s 'config."included.custom.audience"=agencysuite-api' -s 'config."access.token.claim"=true' -s 'config."id.token.claim"=false' -s 'config."introspection.token.claim"=true'
+"@
+```
+**b. Jeton, agence et gérant.** Obtenir un jeton (mot de passe de l'éditeur et code TOTP à 6 chiffres) et l'utiliser pour créer l'agence puis rattacher le gérant. Le jeton ne s'affiche pas et ne se colle nulle part :
+```powershell
+$app = "https://recette.localhost:8443"; $auth = "https://auth.recette.localhost:8443"
+$totp = Read-Host "Code TOTP de l'éditeur"
+$r = curl.exe -sk -X POST "$auth/realms/platform/protocol/openid-connect/token" -d grant_type=password -d client_id=tmp-cli -d scope=openid `
+     --data-urlencode "username=essai-editeur" --data-urlencode "password=$editorPw" -d "totp=$totp" | ConvertFrom-Json
+$h = @("-H", "Authorization: Bearer $($r.access_token)", "-H", "Content-Type: application/json")
+# Le JSON passe par un fichier temporaire (sans BOM) : le jeton ne s'affiche nulle part.
+function Invoke-Api([string]$Url, [string]$Json) {
+    $f = [System.IO.Path]::GetTempFileName()
+    [System.IO.File]::WriteAllText($f, $Json, [System.Text.UTF8Encoding]::new($false))
+    curl.exe -sk -X POST @h --data-binary "@$f" $Url
+    Remove-Item $f
+}
+
+$agencyJson = Invoke-Api "$app/api/v1/backoffice/agencies" '{"name":"Agence Demo Recette","subdomain":"agence-demo-recette","planCode":"PRO","period":"MONTHLY","startDate":"2026-12-05","modules":[]}'
+$agencyJson
+$agencyId = ($agencyJson | ConvertFrom-Json).id
+
+Invoke-Api "$app/api/v1/backoffice/agencies/$agencyId/manager" '{"email":"gerant@example.test","firstName":"Gerant","lastName":"Fictif"}'
+```
+Réponse attendue : `{"id":"...","status":"INVITED","invitationSent":true}`. C'est le **test des appels internes** du backend à Keycloak (jeton de service, Organization, utilisateur, e-mail). `503 identity-admin-unavailable` : le secret de l'étape 2 manque ou n'a pas été pris en compte.
+**c. Supprimer le client temporaire.**
+```powershell
+Invoke-Kcadm @"
+`$K delete clients/`$(`$K get clients -r platform `$C -q clientId=tmp-cli --fields id --format csv --noquotes) -r platform `$C
+"@
+```
+
+### 6. Invitation du gérant
+
+L'e-mail d'invitation arrive dans Mailpit : **http://127.0.0.1:8026**. Suivre le lien (valable 72 heures), choisir un mot de passe de 12 caractères au moins, puis ouvrir `https://recette.localhost:8443`. Le gérant peut ensuite inviter un commercial depuis *Administration > Utilisateurs* ; l'invitation arrive aussi dans Mailpit.
+
+### 7. Remplacer l'administrateur temporaire (en dernier)
+
+L'administrateur du `.env` est temporaire (Keycloak l'affiche d'ailleurs en bandeau). À remplacer par un compte nominatif avec double authentification, **en dernier** : ensuite `kcadm` n'est plus utilisable avec un mot de passe seul.
+
+1. Console > realm **`master`** > *Users* > *Add user* : nom, e-mail, *Email verified*. Onglet *Credentials* : mot de passe long. Onglet *Role mapping* > *Assign role* : rôle `admin`. Dans l'onglet *Details*, ajouter l'action requise *Configure OTP*.
+2. Fenêtre privée : se connecter avec ce compte, configurer l'application TOTP, vérifier que la console s'ouvre.
+3. Retour dans la console avec le premier compte : supprimer l'utilisateur temporaire (`temp-admin`).
+4. Les variables `KC_BOOTSTRAP_ADMIN_*` du `.env` restent sans effet tant que le realm `master` existe (elles ne servent qu'à sa création). Ne pas les réutiliser comme mot de passe.
+
+## Contrôles
+
+```powershell
+curl.exe -skI https://recette.localhost:8443/                  # en-têtes de sécurité et CSP
+curl.exe -sk https://recette.localhost:8443/api/v1/platform/info
+curl.exe -sk -o NUL -w "%{http_code}`n" https://recette.localhost:8443/actuator/health      # 200 : page du frontend, pas l'actuator
+curl.exe -sk https://auth.recette.localhost:8443/realms/agencysuite/.well-known/openid-configuration   # issuer public
+curl.exe -sk -o NUL -w "%{http_code}`n" https://auth.recette.localhost:8443/admin/          # 404
+curl.exe -sk -o NUL -w "%{http_code}`n" https://auth.recette.localhost:8443/realms/master/.well-known/openid-configuration   # 404 : le realm master n'est pas public
+```
+
+- Seuls `/api/*` atteignent le backend. `/actuator`, `/v3/api-docs` et `/swagger-ui` reçoivent la page du frontend (retour sur `index.html`) ; springdoc est de toute façon désactivé (`SPRINGDOC_API_DOCS_ENABLED`, `SPRINGDOC_SWAGGER_UI_ENABLED`).
+- Une violation de CSP s'affiche dans la console du navigateur (F12). Il ne doit y en avoir aucune.
+- L'adresse IP de l'audit est celle du client vue par Caddy : Caddy ignore les `X-Forwarded-For` envoyés par les clients et pose les siens (documentation Caddy 2.11, directive `reverse_proxy`).
+
+## Arrêt, remise à zéro, mise à jour
+
+```powershell
+docker compose stop                 # arrêt, données conservées
+docker compose up -d                # redémarrage
+docker compose down -v              # TOUT effacer : bases, realms, certificats de Caddy
+```
+
+- **Repartir de zéro** : `down -v`, puis `up -d`. Les realms ne sont importés (`--import-realm`) que s'ils **n'existent pas** : modifier `keycloak/realms/*.json` n'a d'effet que sur une base neuve (ou après suppression du realm dans la console, qui efface ses utilisateurs et Organizations). Les variables du `.env` lues par les realms (adresses, SMTP) ne sont lues **qu'à cet import** ; un changement ultérieur se fait dans la console (*Realm settings*, *Clients*).
+- Après `down -v`, le realm `master` est recréé et le secret du compte de service change : recommencer les étapes 1 et 3 du premier démarrage.
+- **Mettre à jour une image** : reconstruire l'image locale (ou, au lot 3, changer `IMAGE_TAG`), puis `docker compose up -d` : seuls les services dont l'image change sont recréés. Le schéma de la base est migré au démarrage du backend (Flyway). Modifier `Caddyfile` ne recrée pas Caddy : `docker compose up -d --force-recreate caddy`.
+- **Journaux** : `docker compose logs <service> --tail 50`. Rotation Docker : 3 fichiers de 10 Mo par service. Les journaux de Keycloak ne contiennent pas les connexions (écouteur `jboss-logging` retiré des realms) ; les événements se consultent dans la console (*Events*).
+- **Mémoire** : `docker stats --no-stream`.
+
+## Choix et points de vigilance
+
+- **Keycloak** (documentation 26.8, guides *Configuring the hostname (v2)* et *Importing and exporting realms*) :
+  - `KC_HOSTNAME` : adresse publique complète ; `KC_PROXY_HEADERS=xforwarded` ; `KC_HTTP_ENABLED=true` (le TLS est fait par Caddy) ;
+  - `KC_HOSTNAME_BACKCHANNEL_DYNAMIC=true` : le backend joint Keycloak par `http://keycloak:8080` alors que l'adresse publique est fixée ; les jetons gardent l'émetteur public ;
+  - `KC_HOSTNAME_ADMIN=http://127.0.0.1:<port>` : adresse propre à la console ; elle **n'empêche pas** l'accès à l'API d'administration par l'adresse publique, d'où le blocage de `/admin*` par Caddy ;
+  - `KC_CACHE=local` : un seul nœud, sans cache réparti ni JGroups ;
+  - les `${VARIABLE}` des fichiers de realm sont remplacées à l'import par les variables d'environnement du conteneur Keycloak.
+- **Console publiée par Caddy, pas par Keycloak** : un conteneur relié à `edge` et à `data` (réseau `internal`) reçoit, pour un port publié, **deux** règles de redirection de Docker : l'une vers son adresse du réseau `edge`, l'autre vers son adresse du réseau interne, injoignable. Selon l'ordre dans lequel Docker joint les réseaux, le port marchait ou non (constaté : timeout après certaines recréations). Caddy n'est que sur `edge` : son port est publié par une seule route, comme le 443. Ne pas remettre de `ports:` sur `keycloak` ni sur `backend`.
+- **Realm `master`** : il a pour Frontend URL l'adresse de la console (étape 1) et Caddy répond 404 à `/realms/master*` sur le site public : ni sa page de connexion ni son API ne sont joignables d'Internet. La connexion à la console ne passe que par `127.0.0.1:<port>` (tunnel SSH, même port local). Il reste à protéger les comptes `master` par un mot de passe long, la double authentification (étape 7) et la détection de force brute (étape 1). Ce réglage est un attribut du realm, stocké dans la base de Keycloak : il se refait après `down -v`.
+- **CSP** : `style-src 'unsafe-inline'` est un compromis assumé (Angular injecte les styles des composants en balises `<style>`). Dette : une nonce demanderait de réécrire `index.html` à chaque requête. `script-src 'self'` est strict : `angular.json` désactive l'inlining des CSS critiques (`inlineCritical: false`), qui ajoutait un `<script>` en ligne.
+- **Connexion à PostgreSQL** : le backend se connecte avec `AGENCYSUITE_DB_USER` (par défaut `agencysuite_owner`), propriétaire de la base `agencysuite` mais **non super-utilisateur**, avec `CREATEROLE` (la migration V3 crée le rôle `agencysuite_app`). À chaque connexion il prend ce rôle (`SET ROLE`), soumis à la Row Level Security. Le super-utilisateur du conteneur (`POSTGRES_USER`) ne sert qu'à l'initialisation et à l'administration (`Invoke-Psql`). Ce compte est créé au premier démarrage de PostgreSQL par `postgres/init/02-create-application-owner.sh` : sur un volume déjà initialisé, le script ne rejoue pas (`down -v`, ou créer le rôle à la main). En tant que propriétaire des tables, ce compte n'est pas soumis aux politiques tant qu'il n'a pas fait `SET ROLE agencysuite_app` : c'est le fonctionnement voulu par la migration V3.
+- **Keycloak fait confiance** aux `X-Forwarded-*` de tout appelant du réseau `edge` (Caddy et le backend). Aucune adresse n'est publiée hors de Caddy et de la console locale.
+- Le HTTP/3 est désactivé sur Caddy (le port UDP 443 n'est pas publié).
+- Valeurs de HSTS : `max-age=31536000` sans `includeSubDomains` ni `preload`, tant que le domaine principal n'est pas décidé.

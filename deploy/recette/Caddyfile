@@ -1,0 +1,91 @@
+# Caddy de facade de la pile de recette (recette, lot 2) : HTTPS, en-tetes de securite, CSP, routage.
+# Les adresses viennent de variables d'environnement (voir compose.yaml et .env.example) :
+#   APP_DOMAIN         application                      recette.<domaine>
+#   AUTH_DOMAIN        Keycloak                         auth.recette.<domaine>
+#   PUBLIC_PORT_SUFFIX port public si different de 443  vide en recette, ":8443" pour l'essai local
+#   ACME_EMAIL         adresse de contact pour Let's Encrypt
+#
+# X-Forwarded-For : par defaut, reverse_proxy IGNORE les en-tetes X-Forwarded-* envoyes par le client
+# et pose les siens (documentation Caddy 2.11, directive reverse_proxy, section "Headers" :
+# "For these X-Forwarded-* headers, by default, the proxy will ignore their values from incoming
+# requests, to prevent spoofing"). Aucune option "trusted_proxies" n'est donc configuree ici : Caddy
+# est le premier serveur que les clients contactent. Si un CDN est un jour place devant, il faudra
+# declarer ses plages (option globale servers > trusted_proxies).
+{
+	email {$ACME_EMAIL}
+	# Le conteneur est en lecture seule : seul /data (certificats) est un volume.
+	persist_config off
+	# Pas de magasin de confiance a modifier dans le conteneur (certificats internes, essai local)
+	skip_install_trust
+	servers {
+		# Pas de HTTP/3 : le port UDP 443 n'est pas publie, et l'en-tete Alt-Svc annoncerait un port
+		# injoignable (ou, en essai local, le mauvais port).
+		protocols h1 h2
+	}
+}
+
+# En-tetes communs aux deux sites. "?" : valeur posee seulement si l'amont n'en a pas mis une
+# (Keycloak a ses propres en-tetes de securite, il ne faut pas les ecraser).
+(common_security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		?X-Content-Type-Options "nosniff"
+		?Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+		-Via
+	}
+}
+
+# --- Application : recette.<domaine> -----------------------------------------------------------
+{$APP_DOMAIN} {
+	import common_security_headers
+
+	header {
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		# CSP appliquee. connect-src : l'application et Keycloak (decouverte OIDC, jeton, cles).
+		# style-src 'unsafe-inline' : compromis assume (Angular injecte les styles des composants
+		# en balises <style>), a traiter plus tard par une nonce.
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://{$AUTH_DOMAIN}{$PUBLIC_PORT_SUFFIX}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+	}
+
+	# A ajuster quand l'espace de fichiers arrivera.
+	request_body {
+		max_size 10MB
+	}
+
+	# Seule l'API atteint le backend. /actuator, /v3/api-docs et /swagger-ui ne sont pas joignables
+	# d'ici : ils tombent sur le frontend (retour sur index.html).
+	handle /api/* {
+		reverse_proxy backend:8080
+	}
+
+	handle {
+		reverse_proxy frontend:8080
+	}
+}
+
+# --- Keycloak : auth.recette.<domaine> ---------------------------------------------------------
+{$AUTH_DOMAIN} {
+	import common_security_headers
+
+	# La console d'administration, les metriques et le realm "master" (celui des administrateurs) ne
+	# sont jamais exposes sur Internet (ADR-43). Le realm master a pour "Frontend URL"
+	# http://127.0.0.1:<KC_ADMIN_PORT> : la console et sa connexion passent par le port local
+	# ci-dessous (tunnel SSH sur le VPS, voir README), jamais par ce site.
+	@forbidden path /admin* /metrics* /realms/master*
+	handle @forbidden {
+		respond 404
+	}
+
+	# Pas de CSP ici : Keycloak pose la sienne sur ses pages.
+	handle {
+		reverse_proxy keycloak:8080
+	}
+}
+
+# --- Console d'administration de Keycloak : 127.0.0.1 seulement -----------------------------------
+# Docker ne publie ce port que sur 127.0.0.1 (compose.yaml) : sur le VPS, on y arrive par un tunnel SSH.
+# Keycloak le connait par KC_HOSTNAME_ADMIN. Pas de TLS : le trafic ne quitte pas la machine.
+http://:8181 {
+	reverse_proxy keycloak:8080
+}
