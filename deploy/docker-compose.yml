@@ -14,7 +14,7 @@ services:
 
   # Base de donnees de l'application et de Keycloak (ADR-04, ADR-08)
   postgres:
-    image: postgres:18
+    image: postgres:18.7
     environment:
       POSTGRES_DB: agencysuite
       POSTGRES_USER: ${POSTGRES_USER}
@@ -57,7 +57,7 @@ services:
   # Stockage objet compatible S3 pour le developpement et les tests (remplace MinIO, ADR-09).
   # Sans authentification en local ; la production utilisera l'offre S3 de l'hebergeur.
   seaweedfs:
-    image: chrislusf/seaweedfs:latest
+    image: chrislusf/seaweedfs:4.56
     command: ["server", "-s3", "-dir=/data"]
     volumes:
       - seaweedfs-data:/data
@@ -66,7 +66,7 @@ services:
 
   # File de messages (ADR-10)
   rabbitmq:
-    image: rabbitmq:4-management
+    image: rabbitmq:4.4.1-management
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
@@ -78,14 +78,14 @@ services:
 
   # Fausse boite e-mail : capture tous les e-mails envoyes en local (Keycloak, devis...)
   mailpit:
-    image: axllent/mailpit:latest
+    image: axllent/mailpit:v1.34.1
     ports:
       - "127.0.0.1:8025:8025"   # interface web
       - "127.0.0.1:1025:1025"   # SMTP
 
   # Antivirus (ADR-12). Lourd : ~2 Go de memoire et telechargement des signatures au demarrage.
   clamav:
-    image: clamav/clamav:stable
+    image: clamav/clamav:1.5.5
     profiles: ["full"]
     volumes:
       - clamav-data:/var/lib/clamav
@@ -94,7 +94,7 @@ services:
 
   # Rendu PDF par Chromium (ADR-13)
   gotenberg:
-    image: gotenberg/gotenberg:8
+    image: gotenberg/gotenberg:8.40.0
     profiles: ["full"]
     ports:
       - "127.0.0.1:3000:3000"

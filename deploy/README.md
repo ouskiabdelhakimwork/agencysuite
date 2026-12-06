@@ -289,5 +289,5 @@ docker run --rm --entrypoint sh agencysuite-backend:local -c "id; ls -a /app"
 ## Points de vigilance
 
 - Le dossier `deploy/postgres/init` n'est lu qu'au **premier** démarrage de PostgreSQL. Pour rejouer l'initialisation : `docker compose down -v`.
-- Les images `latest` (SeaweedFS, Mailpit) sont à figer sur une version précise une fois l'environnement validé.
+- Toutes les images de `docker-compose.yml` sont figées sur une version exacte (PostgreSQL, Keycloak, SeaweedFS, RabbitMQ, Mailpit, ClamAV, Gotenberg), plus aucune en `latest`. Pour en changer une : vérifier la version à la source, la tester avec la pile, puis modifier le fichier.
 - Rancher Desktop : si la mémoire manque, augmenter la mémoire allouée à WSL ou n'utiliser que la pile de base.
