@@ -11,6 +11,10 @@
 # Projet Compose "agencysuite-recette" : reseaux et volumes propres, jamais partages avec la pile
 # locale de developpement (deploy/docker-compose.yml, projet "agencysuite").
 #
+# Images de l'application : ${REGISTRY}/agencysuite-<service>:<etiquette>. L'etiquette est IMAGE_TAG pour
+# les trois services, sauf si BACKEND_TAG, FRONTEND_TAG ou KEYCLOAK_TAG la remplace pour un seul (images
+# publiees par des commits differents : voir README, "Images publiees").
+#
 # Seul Caddy est publie : 80 et 443, plus la console d'administration de Keycloak sur 127.0.0.1
 # seulement. Keycloak et le backend n'ont JAMAIS de "ports:" : la valve des en-tetes
 # transferes du backend croit les adresses privees (lot 1), un port publie permettrait a un client
@@ -83,7 +87,7 @@ services:
   # Fichiers statiques Angular (Caddy du lot 1, port 8080, utilisateur 10001)
   frontend:
     <<: *hardening
-    image: ${REGISTRY:?REGISTRY manquant dans .env}/agencysuite-frontend:${IMAGE_TAG:?IMAGE_TAG manquant dans .env}
+    image: ${REGISTRY:?REGISTRY manquant dans .env}/agencysuite-frontend:${FRONTEND_TAG:-${IMAGE_TAG:?IMAGE_TAG manquant dans .env}}
     read_only: true
     mem_limit: 64m
     tmpfs:
@@ -108,7 +112,7 @@ services:
   # API Spring Boot. Jamais de "ports:" (voir l'en-tete de ce fichier).
   backend:
     <<: *hardening
-    image: ${REGISTRY}/agencysuite-backend:${IMAGE_TAG}
+    image: ${REGISTRY}/agencysuite-backend:${BACKEND_TAG:-${IMAGE_TAG:?IMAGE_TAG manquant dans .env}}
     read_only: true
     mem_limit: 768m
     tmpfs:
@@ -156,7 +160,7 @@ services:
   # Les realms sont importes une seule fois (--import-realm n'importe qu'un realm absent).
   keycloak:
     <<: *hardening
-    image: ${REGISTRY}/agencysuite-keycloak:${IMAGE_TAG}
+    image: ${REGISTRY}/agencysuite-keycloak:${KEYCLOAK_TAG:-${IMAGE_TAG:?IMAGE_TAG manquant dans .env}}
     command: ["start", "--optimized", "--import-realm"]
     read_only: true
     mem_limit: 1280m

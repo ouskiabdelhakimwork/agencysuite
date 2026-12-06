@@ -32,6 +32,81 @@ Fichiers :
 | `keycloak/realms/*.json` | realms `agencysuite` et `platform` de recette (sans utilisateur ni client de développement) |
 | `postgres/init/` | au premier démarrage de PostgreSQL : crée la base de Keycloak (`01-`) et le compte du backend, propriétaire non super-utilisateur de la base `agencysuite` (`02-`) |
 
+## Images publiées
+
+Après les tests, la CI (GitHub Actions) construit les images, les analyse avec Trivy, puis les publie dans **GitHub Container Registry** (ADR-19). Le VPS ne construit rien : il tire une version précise de chaque image.
+
+| Image | Publiée par | Quand |
+|---|---|---|
+| `ghcr.io/ouskiabdelhakimwork/agencysuite-backend` | workflow `backend`, job `image` (après le job `verify`) | push sur `main` touchant `backend/**` |
+| `ghcr.io/ouskiabdelhakimwork/agencysuite-frontend` | workflow `frontend`, job `image` (après le job `build-and-test`) | push sur `main` touchant `frontend/**` |
+| `ghcr.io/ouskiabdelhakimwork/agencysuite-keycloak` | workflow `keycloak-image` | push sur `main` touchant `deploy/keycloak/Dockerfile` (les realms de développement de `deploy/keycloak/realms/` ne déclenchent rien) |
+
+- Chaque workflow peut aussi se lancer à la main (*Actions* > le workflow > *Run workflow*, branche `main`) pour republier sans commit. Sur une autre branche, rien n'est publié.
+- Une pull request ne publie rien. Un commit qui ne touche que `deploy/recette/` ne publie rien non plus.
+- Si les tests échouent, le job `image` ne démarre pas. Si l'analyse Trivy bloque, il s'arrête avant la connexion à GHCR : rien n'est publié. Un échec à l'étape *Publication* elle-même (réseau, droits) peut en revanche laisser une étiquette publiée et pas l'autre : relancer le job (*Re-run failed jobs*, même commit).
+- **Analyse Trivy** : une vulnérabilité `CRITICAL` pour laquelle un correctif existe **bloque** la publication. Le rapport complet (`HIGH` et `CRITICAL`, correctif disponible ou non) est dans le journal du job et dans l'artefact `trivy-<image>` (30 jours). Une exception se décide au cas par cas, dans un fichier `.trivyignore` à la racine du dépôt (raison et date de réexamen en commentaire) : il n'y en a aucune.
+
+### Où les voir
+
+Page du dépôt sur GitHub, encadré **Packages** à droite (ou *Packages* sur le profil du compte). Chaque version porte ses étiquettes `sha-…` et `main` ; il n'y a **jamais** de `latest`. Le résumé du job `image` (onglet *Actions*) rappelle l'étiquette à utiliser et l'empreinte (`sha256:…`) de l'image publiée.
+
+Après la **première** publication, vérifier sur chaque paquet (*Package settings*) qu'il est **privé** et rattaché au dépôt. La visibilité d'un paquet GHCR est un réglage du paquet : le paquet hérite des **permissions** du dépôt lié, pas de sa visibilité (documentation GitHub, *Configuring a package's access control and visibility*). Un nouveau paquet est privé par défaut ; ne jamais le passer en public : le code compilé du backend se décompile.
+
+### Étiquettes
+
+- `sha-<7 premiers caractères du commit>` : **immuable**, jamais réécrite. C'est la seule à mettre dans le `.env` de la recette.
+- `main` : suit la dernière publication de l'image. Pratique pour un essai, **jamais** dans le `.env` de la recette (impossible de savoir quelle version tourne, retour arrière impossible).
+- Pas de `latest`.
+
+### Choisir `IMAGE_TAG`
+
+Chaque image n'est publiée que lorsque **ses** fichiers changent : un commit qui ne touche que le backend ne publie que l'image du backend. Les trois images portent donc la **même** étiquette `sha-…` seulement si le même commit les a publiées toutes les trois (c'est le cas du premier push qui ajoute les workflows). Sinon, chaque image a sa propre étiquette, et il faut les chercher une par une (onglet *Packages*, version la plus récente de l'image, ou résumé du dernier job `image` vert).
+
+Le `.env` le permet sans rien changer d'autre : `IMAGE_TAG` est l'étiquette par défaut des trois services, et `BACKEND_TAG`, `FRONTEND_TAG`, `KEYCLOAK_TAG` la remplacent pour un seul (vides : `IMAGE_TAG` s'applique).
+
+```
+REGISTRY=ghcr.io/ouskiabdelhakimwork
+IMAGE_TAG=sha-1a2b3c4          # par défaut, pour les trois images
+BACKEND_TAG=sha-9f8e7d6        # seulement si le backend vient d'un autre commit
+FRONTEND_TAG=
+KEYCLOAK_TAG=
+```
+
+`docker compose config --images` affiche les trois images avec leur étiquette, sans rien lancer ni afficher d'autre : à lancer avant `up`. Compose refuse de démarrer si une image n'a ni étiquette propre ni `IMAGE_TAG`. L'étiquette dit quel commit a produit l'image, pas que les trois images sont compatibles entre elles : choisir des commits cohérents entre eux (idéalement un même état de `main`).
+
+### Se connecter à GHCR (VPS)
+
+Les images sont privées : il faut se connecter avant de les tirer. La documentation GitHub (*Working with the Container registry* ; *About permissions for GitHub Packages*) est formelle : GitHub Packages n'accepte que le **jeton d'accès personnel classique** (*personal access token (classic)*), pas le jeton à granularité fine. Créer donc un jeton **classique** (GitHub > *Settings* > *Developer settings* > *Personal access tokens* > *Tokens (classic)*) avec :
+
+- la seule portée **`read:packages`** : rien d'autre, surtout pas `repo` ni `write:packages` ;
+- une **date d'expiration à 90 jours** : jamais « No expiration ». Noter la date d'expiration dans votre agenda au moment de la création.
+
+Un jeton classique est attaché au compte : il lit tous les paquets que ce compte peut lire, pas seulement ceux de ce dépôt. C'est pourquoi il ne sert qu'à lire et que sa durée est courte.
+
+**Où il est conservé : sur le VPS seulement**, dans la configuration Docker de l'utilisateur qui lance la pile (`~/.docker/config.json`, écrit par `docker login`). Nulle part ailleurs : ni dans le dépôt, ni dans le `.env`, ni dans un fichier de jeton, ni sur le poste de travail. Il ne s'écrit jamais dans une commande (elle finirait dans l'historique du shell) : il se saisit à l'invite, masqué, et passe par l'entrée standard avec `--password-stdin`.
+
+```sh
+# Sur le VPS (bash)
+read -rs -p "Jeton read:packages : " GHCR_TOKEN; echo
+printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u ouskiabdelhakimwork --password-stdin
+unset GHCR_TOKEN
+```
+
+Résultat attendu : `Login Succeeded`. Docker garde le jeton dans `~/.docker/config.json` (simple encodage, pas un chiffrement) : ce fichier ne doit être lisible que par son propriétaire (`chmod 600 ~/.docker/config.json`). Pour se déconnecter : `docker logout ghcr.io`.
+
+**Renouvellement, avant l'expiration** : créer le nouveau jeton (mêmes réglages, 90 jours), refaire la connexion ci-dessus sur le VPS, vérifier avec `docker compose pull`, puis **révoquer l'ancien jeton** sur GitHub. Un jeton expiré ne coupe pas la pile en marche : c'est le prochain `docker compose pull` qui échoue (`unauthorized`).
+
+**Essai depuis le poste** (contrôle n° 3 du plan du lot 3) : n'écrire le jeton nulle part. `docker login ghcr.io -u ouskiabdelhakimwork` demande le mot de passe à l'invite (saisie masquée) ; faire `docker logout ghcr.io` dès l'essai terminé. Si le jeton ne doit pas passer par le poste, faire ce contrôle depuis le VPS.
+
+### Mettre à jour la recette
+
+1. Dans `.env`, changer l'étiquette (`IMAGE_TAG`, ou `BACKEND_TAG`, `FRONTEND_TAG`, `KEYCLOAK_TAG`).
+2. `docker compose config --images` : contrôle des noms et des étiquettes.
+3. `docker compose pull` puis `docker compose up -d` : seuls les services dont l'image change sont recréés.
+
+Retour arrière : remettre l'ancienne étiquette (les `sha-…` ne sont pas supprimées) et relancer les deux commandes. Un retour arrière du **backend** ne défait pas les migrations Flyway déjà appliquées à la base : à vérifier avant de revenir en arrière.
+
 ## Essai local (poste Windows, PowerShell, Rancher Desktop)
 
 Rancher Desktop doit être démarré. Le chemin du dépôt contient un espace (`projet sa`) : toujours le mettre entre guillemets. Mémoire utilisée par la pile : environ 1,25 Go au repos (limites des conteneurs : 2,7 Go au total, Mailpit compris 2,9 Go).
@@ -99,7 +174,7 @@ Aucune modification du fichier `hosts` : Chromium (Chrome, Edge) résout `*.loca
 
 ```powershell
 # Identifiants de kcadm : au début, l'administrateur temporaire du .env.
-$kcImage = "local/agencysuite-keycloak:local"      # même image que le service keycloak
+$kcImage = docker compose config --images | Where-Object { $_ -like '*/agencysuite-keycloak:*' }   # même image que le service keycloak (locale ou GHCR, selon .env)
 function Get-EnvValue($name) { (Select-String -Path .env -Pattern "^$name=(.*)$").Matches[0].Groups[1].Value }
 $env:KCADM_USER = Get-EnvValue 'KC_BOOTSTRAP_ADMIN_USERNAME'
 $env:KCADM_PASSWORD = Get-EnvValue 'KC_BOOTSTRAP_ADMIN_PASSWORD'
@@ -268,7 +343,7 @@ docker compose down -v              # TOUT effacer : bases, realms, certificats 
 
 - **Repartir de zéro** : `down -v`, puis `up -d`. Les realms ne sont importés (`--import-realm`) que s'ils **n'existent pas** : modifier `keycloak/realms/*.json` n'a d'effet que sur une base neuve (ou après suppression du realm dans la console, qui efface ses utilisateurs et Organizations). Les variables du `.env` lues par les realms (adresses, SMTP) ne sont lues **qu'à cet import** ; un changement ultérieur se fait dans la console (*Realm settings*, *Clients*).
 - Après `down -v`, le realm `master` est recréé et le secret du compte de service change : recommencer les étapes 1 et 3 du premier démarrage.
-- **Mettre à jour une image** : reconstruire l'image locale (ou, au lot 3, changer `IMAGE_TAG`), puis `docker compose up -d` : seuls les services dont l'image change sont recréés. Le schéma de la base est migré au démarrage du backend (Flyway). Modifier `Caddyfile` ne recrée pas Caddy : `docker compose up -d --force-recreate caddy`.
+- **Mettre à jour une image** : reconstruire l'image locale (ou, avec les images publiées, changer l'étiquette : voir « Images publiées »), puis `docker compose up -d` : seuls les services dont l'image change sont recréés. Le schéma de la base est migré au démarrage du backend (Flyway). Modifier `Caddyfile` ne recrée pas Caddy : `docker compose up -d --force-recreate caddy`.
 - **Journaux** : `docker compose logs <service> --tail 50`. Rotation Docker : 3 fichiers de 10 Mo par service. Les journaux de Keycloak ne contiennent pas les connexions (écouteur `jboss-logging` retiré des realms) ; les événements se consultent dans la console (*Events*).
 - **Mémoire** : `docker stats --no-stream`.
 

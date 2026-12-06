@@ -1,7 +1,9 @@
 # CI du backend : compilation, tests unitaires et d'integration, verification
 # des frontieres entre modules (Spring Modulith).
-# Les etapes image Docker, analyse statique et deploiement seront ajoutees
-# dans les lots suivants (06-conventions-code.md, section 6).
+# Recette, lot 3 : apres les tests, un push sur main construit l'image Docker, l'analyse avec
+# Trivy puis la publie dans GitHub Container Registry (job "image"). Jamais sur une pull request.
+# L'analyse statique et le deploiement seront ajoutes dans les lots suivants
+# (06-conventions-code.md, section 6).
 name: backend
 
 on:
@@ -14,13 +16,17 @@ on:
     paths:
       - "backend/**"
       - ".github/workflows/backend.yml"
+  # Republier sans commit (Actions > backend > Run workflow, sur la branche main)
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
   group: backend-${{ github.ref }}
-  cancel-in-progress: true
+  # Seules les pull requests annulent le run precedent : un push sur main n'est jamais annule,
+  # pour que chaque commit de main ait son image sha-... (decision du 6 decembre 2026).
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:
@@ -57,3 +63,137 @@ jobs:
           name: spring-modulith-docs
           path: backend/target/spring-modulith-docs
           retention-days: 30
+
+  # Publication de l'image (recette, lot 3) : construire, analyser, puis pousser.
+  # - needs: pas d'image si un test echoue ;
+  # - if: uniquement un push (ou un lancement manuel) sur main, jamais une pull request ;
+  # - permissions propres a ce job : seul lui peut ecrire dans GHCR. Les autres gardent contents: read.
+  # Les actions tierces sont figees par l'empreinte de leur commit (la version est en commentaire).
+  image:
+    name: image (construction, analyse Trivy, publication)
+    needs: verify
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/ouskiabdelhakimwork/agencysuite-backend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # Etiquettes : sha-<7 caracteres> (immuable, c'est celle de IMAGE_TAG en recette) et main (derniere
+      # publication, jamais dans le .env de la recette). Jamais latest. Le titre OCI est fixe ici : sinon
+      # metadata-action mettrait le nom du depot ("agencysuite") a la place de celui de l'image.
+      # org.opencontainers.image.source (adresse du depot) rattache le paquet au depot.
+      - name: Etiquettes et labels OCI
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          flavor: |
+            latest=false
+          tags: |
+            type=sha,prefix=sha-,format=short,priority=900
+            type=raw,value=main
+          labels: |
+            org.opencontainers.image.title=agencysuite-backend
+
+      # Construction seule : l'image est chargee dans le Docker local du job, rien n'est envoye.
+      # GIT_SHA alimente l'etiquette org.opencontainers.image.revision du Dockerfile. Aucun secret en argument.
+      - name: Construction (sans publication)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: "false"
+        with:
+          context: backend
+          platforms: linux/amd64
+          load: true
+          push: false
+          provenance: false
+          sbom: false
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            GIT_SHA=${{ github.sha }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,scope=backend,mode=max,ignore-error=true
+
+      # Rapport complet (HIGH et CRITICAL, correctif disponible ou non) : jamais bloquant. Vulnerabilites
+      # seulement (scanners: vuln) : choix assume, pas d'analyse de secrets.
+      - name: Trivy - rapport HIGH et CRITICAL
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ fromJSON(steps.meta.outputs.json).tags[0] }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          format: table
+          output: trivy-backend.txt
+          exit-code: "0"
+
+      - name: Trivy - rapport dans le journal
+        run: cat trivy-backend.txt
+
+      # Bloquant : une vulnerabilite CRITICAL pour laquelle un correctif existe arrete le job ici,
+      # donc ni connexion a GHCR ni publication. Exception justifiee : fichier .trivyignore a la racine
+      # du depot (lu par Trivy), avec la raison et une date de reexamen en commentaire. Aucun au depart.
+      - name: Trivy - controle bloquant (CRITICAL avec correctif)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ fromJSON(steps.meta.outputs.json).tags[0] }}
+          scanners: vuln
+          severity: CRITICAL
+          ignore-unfixed: true
+          format: table
+          exit-code: "1"
+
+      - name: Rapport Trivy (artefact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-backend
+          path: trivy-backend.txt
+          retention-days: 30
+          if-no-files-found: ignore
+
+      # Connexion avec le GITHUB_TOKEN du job, aucun autre secret. Apres l'analyse, donc jamais atteinte
+      # si elle bloque.
+      - name: Connexion a GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Envoie l'image qui vient d'etre analysee (meme contenu, meme empreinte), sous chacune de ses etiquettes.
+      - name: Publication
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          set -euo pipefail
+          while IFS= read -r tag; do
+            [ -n "$tag" ] || continue
+            docker push "$tag"
+          done <<< "$TAGS"
+
+      - name: Resume
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          {
+            echo "### Image publiee : backend"
+            echo
+            echo "IMAGE_TAG (ou BACKEND_TAG) a mettre dans le .env de la recette : \`${VERSION}\`"
+            echo
+            echo '```'
+            echo "$TAGS"
+            docker image inspect --format '{{index .RepoDigests 0}}' "${IMAGE}:${VERSION}" || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
