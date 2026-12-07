@@ -75,7 +75,7 @@ describe('App', () => {
   }
 
   function menuCodes(el: HTMLElement): (string | null)[] {
-    return Array.from(el.querySelectorAll('nav.shell-nav a.nav-link[data-module]')).map((a) =>
+    return Array.from(el.querySelectorAll('nav.shell-nav .nav-link[data-module]')).map((a) =>
       a.getAttribute('data-module'),
     );
   }
@@ -147,9 +147,10 @@ describe('App', () => {
     );
 
     expect(menuCodes(el)).toEqual(['TRAVEL', 'MICE', 'FLEET']);
-    const links = Array.from(el.querySelectorAll('nav.shell-nav a.nav-link'));
-    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/travel', '/mice', '/fleet']);
-    expect(links[0].textContent?.trim()).toBe('Voyages');
+    // Aucun module n'est construit : ils sont listes, mais non cliquables (voir app-shell.spec.ts).
+    expect(el.querySelectorAll('nav.shell-nav a.nav-link')).toHaveLength(0);
+    const first = el.querySelector('nav.shell-nav .nav-link[data-module]');
+    expect(first?.querySelector('bdi')?.textContent?.trim()).toBe('Voyages');
     expect(el.querySelector('nav.shell-nav')?.getAttribute('aria-label')).toBe(fr.nav.label);
     expect(el.querySelector('.banner')).toBeNull();
   });

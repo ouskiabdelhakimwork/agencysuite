@@ -1,11 +1,18 @@
-// Proprietes CSS logiques uniquement (RTL automatique).
+// Page « bientôt » d'un module souscrit mais pas encore construit (accès direct par l'URL).
+// Propriétés CSS logiques uniquement (RTL automatique).
 .placeholder {
   max-inline-size: 48rem;
-  margin-inline: auto;
-  padding-block: 2rem;
-  padding-inline: 1rem;
+}
+
+.title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-block-end: 0.75rem;
 }
 
 .muted {
-  color: var(--color-muted);
+  margin: 0;
+  color: var(--text-muted);
 }

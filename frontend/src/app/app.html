@@ -1,94 +1,161 @@
+<a class="skip-link" href="#main-content" (click)="skipToContent($event)">{{
+  'nav.skipToContent' | translate
+}}</a>
+
 <header class="shell-header">
-  <div class="brand">
-    <span class="brand-name">{{ 'app.name' | translate }}</span>
-    <span class="brand-tagline">{{ 'app.tagline' | translate }}</span>
-  </div>
+  @if (showNav()) {
+    <button
+      #toggle
+      type="button"
+      class="menu-toggle"
+      aria-controls="shell-nav"
+      [attr.aria-expanded]="menuOpen()"
+      [attr.aria-label]="'nav.menu' | translate"
+      (click)="toggleMenu()"
+    >
+      <svg viewBox="0 0 20 14" aria-hidden="true" focusable="false">
+        <path
+          d="M1 1h18M1 7h18M1 13h18"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+        />
+      </svg>
+    </button>
+  }
+  <a class="brand" routerLink="/">
+    <span class="brand-mark" aria-hidden="true">{{ 'app.logoMark' | translate }}</span>
+    <span class="brand-name">{{ 'app.productName' | translate }}</span>
+  </a>
   <div class="shell-tools">
     @if (loading()) {
       <span class="spinner" role="status" [attr.aria-label]="'auth.loading' | translate"></span>
     }
-    @if (user.profile(); as profile) {
-      <!-- Noms latins dans une interface arabe : isoles pour garder leur sens de lecture. -->
-      <div class="account">
-        <bdi class="user-name">{{ profile.fullName }}</bdi>
-        <bdi class="agency-name">{{ profile.agency.name }}</bdi>
-      </div>
-    }
-    <app-language-switcher />
-    @if (auth.state() === 'authenticated') {
-      <button type="button" class="logout" (click)="logout()">
-        {{ 'auth.logout' | translate }}
-      </button>
+    @if (signedIn()) {
+      <app-user-menu [profile]="user.profile()" (loggedOut)="logout()" />
+    } @else {
+      <app-language-switcher />
     }
   </div>
 </header>
 
-<nav class="shell-nav" [attr.aria-label]="'nav.label' | translate">
-  <ul class="nav-list">
-    @for (link of crmMenu(); track link.id) {
-      <li>
-        <a
-          class="nav-link crm-link"
-          [routerLink]="link.path"
-          routerLinkActive="active"
-          ariaCurrentWhenActive="page"
-          [attr.data-crm]="link.id"
-          >{{ link.key | translate }}</a
-        >
-      </li>
-    }
-    @for (item of menu(); track item.code) {
-      <li>
-        <a
-          class="nav-link"
-          [routerLink]="item.path"
-          routerLinkActive="active"
-          ariaCurrentWhenActive="page"
-          [attr.data-module]="item.code"
-          ><bdi>{{ 'module.' + item.code + '.name' | translate }}</bdi></a
-        >
-      </li>
-    }
-  </ul>
-  @if (adminMenu().length > 0) {
-    <div class="admin-section">
-      <span class="nav-section-label" id="nav-admin-label">{{ 'nav.admin' | translate }}</span>
-      <ul class="nav-list" aria-labelledby="nav-admin-label">
-        @for (link of adminMenu(); track link.id) {
-          <li>
-            <a
-              class="nav-link admin-link"
-              [routerLink]="link.path"
-              routerLinkActive="active"
-              ariaCurrentWhenActive="page"
-              [attr.data-admin]="link.id"
-              >{{ link.key | translate }}</a
-            >
-          </li>
-        }
-      </ul>
-    </div>
+<div class="shell-body" [class.with-nav]="showNav()">
+  @if (showNav()) {
+    <nav
+      #nav
+      id="shell-nav"
+      class="shell-nav"
+      [class.open]="menuOpen()"
+      [attr.aria-label]="'nav.label' | translate"
+      [cdkTrapFocus]="menuOpen()"
+    >
+      @if (crmMenu().length > 0) {
+        <ul class="nav-list">
+          @for (link of crmMenu(); track link.id) {
+            <li>
+              <a
+                class="nav-link crm-link"
+                [routerLink]="link.path"
+                routerLinkActive="active"
+                ariaCurrentWhenActive="page"
+                [attr.data-crm]="link.id"
+                >{{ link.key | translate }}</a
+              >
+            </li>
+          }
+        </ul>
+      }
+      @if (menu().length > 0) {
+        <div class="modules-section">
+          <span class="nav-section-label" id="nav-modules-label">{{
+            'nav.modules' | translate
+          }}</span>
+          <ul class="nav-list" aria-labelledby="nav-modules-label">
+            @for (item of menu(); track item.code) {
+              <li>
+                @if (item.built) {
+                  <a
+                    class="nav-link"
+                    [routerLink]="item.path"
+                    routerLinkActive="active"
+                    ariaCurrentWhenActive="page"
+                    [attr.data-module]="item.code"
+                    ><bdi>{{ 'module.' + item.code + '.name' | translate }}</bdi></a
+                  >
+                } @else {
+                  <!-- Souscrit mais pas encore construit : non cliquable, pour ne pas ouvrir une page vide. -->
+                  <span
+                    class="nav-link nav-soon"
+                    aria-disabled="true"
+                    [attr.data-module]="item.code"
+                    ><bdi>{{ 'module.' + item.code + '.name' | translate }}</bdi
+                    ><span class="soon-pill">{{ 'nav.soon' | translate }}</span></span
+                  >
+                }
+              </li>
+            }
+          </ul>
+        </div>
+      }
+      @if (adminMenu().length > 0) {
+        <div class="admin-section">
+          <span class="nav-section-label" id="nav-admin-label">{{ 'nav.admin' | translate }}</span>
+          <ul class="nav-list" aria-labelledby="nav-admin-label">
+            @for (link of adminMenu(); track link.id) {
+              <li>
+                <a
+                  class="nav-link admin-link"
+                  [routerLink]="link.path"
+                  routerLinkActive="active"
+                  ariaCurrentWhenActive="page"
+                  [attr.data-admin]="link.id"
+                  >{{ link.key | translate }}</a
+                >
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </nav>
+    <div class="scrim" [class.open]="menuOpen()" aria-hidden="true" (click)="closeMenu(true)"></div>
   }
-</nav>
 
-@if (access.state() === 'error' && !denied()) {
-  <div class="banner banner-error" role="alert">
-    <span>{{ 'modules.loadError' | translate }}</span>
-    <button type="button" class="retry" (click)="retry()">
-      {{ 'modules.retry' | translate }}
-    </button>
+  <div class="shell-content">
+    @if (access.state() === 'error' && !denied()) {
+      <div class="banner banner-error" role="alert">
+        <span>{{ 'modules.loadError' | translate }}</span>
+        <button type="button" class="retry" (click)="retry()">
+          {{ 'modules.retry' | translate }}
+        </button>
+      </div>
+    }
+
+    @if (notice.key(); as key) {
+      <div class="banner banner-info" role="status">
+        <span>{{ key | translate }}</span>
+        <button type="button" class="retry dismiss" (click)="notice.dismiss()">
+          {{ 'common.close' | translate }}
+        </button>
+      </div>
+    }
+
+    <main #main id="main-content" class="shell-main" tabindex="-1">
+      @if (crumbs().length > 0) {
+        <nav class="breadcrumb" [attr.aria-label]="'nav.breadcrumb' | translate">
+          <ol>
+            <li>
+              <a routerLink="/">{{ 'nav.home' | translate }}</a>
+            </li>
+            @for (key of crumbs(); track key; let last = $last) {
+              <li>
+                <span [attr.aria-current]="last ? 'page' : null">{{ key | translate }}</span>
+              </li>
+            }
+          </ol>
+        </nav>
+      }
+      <router-outlet />
+    </main>
   </div>
-}
-
-@if (notice.key(); as key) {
-  <div class="banner banner-info" role="status">
-    <span>{{ key | translate }}</span>
-    <button type="button" class="retry dismiss" (click)="notice.dismiss()">
-      {{ 'common.close' | translate }}
-    </button>
-  </div>
-}
-
-<main class="shell-main">
-  <router-outlet />
-</main>
+</div>

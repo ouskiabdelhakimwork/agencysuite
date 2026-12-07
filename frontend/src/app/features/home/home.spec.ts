@@ -1,37 +1,119 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideTranslateService } from '@ngx-translate/core';
+import { provideRouter } from '@angular/router';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
+import fr from '../../../../public/i18n/fr.json';
+import { CurrentUserService } from '../../core/auth/current-user.service';
 import { Home } from './home';
 
-describe('Home', () => {
-  it('isolates version, locale and direction left-to-right for the Arabic layout', async () => {
-    TestBed.configureTestingModule({
-      imports: [Home],
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        provideTranslateService({ fallbackLang: 'fr' }),
-      ],
-    });
-    const fixture = TestBed.createComponent(Home);
-    fixture.detectChanges();
-    TestBed.inject(HttpTestingController)
-      .expectOne('/api/v1/platform/info')
-      .flush({
-        name: 'AgencySuite',
-        version: '0.1.0-SNAPSHOT',
-        supportedLocales: ['fr', 'ar', 'en'],
-        locale: 'ar',
-        direction: 'rtl',
-        welcome: 'مرحبًا',
-      });
-    await fixture.whenStable();
-    fixture.detectChanges();
+const PROFILE = {
+  id: '0190a1b2-0000-7000-8000-000000000001',
+  email: 'test.user@example.test',
+  fullName: 'Test User',
+  agency: { id: '0190a1b2-0000-7000-8000-000000000002', name: 'Agence Test' },
+  roles: ['MANAGER'],
+  permissions: [] as string[],
+};
 
-    const isolated = Array.from(
-      (fixture.nativeElement as HTMLElement).querySelectorAll('dd > bdi[dir="ltr"]'),
-    ).map((b) => b.textContent);
-    expect(isolated).toEqual(['0.1.0-SNAPSHOT', 'ar', 'rtl']);
+describe('Home', () => {
+  describe('welcome and shortcuts', () => {
+    let http: HttpTestingController;
+
+    beforeEach(() => {
+      TestBed.configureTestingModule({
+        imports: [Home],
+        providers: [
+          provideRouter([]),
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          provideTranslateService({ fallbackLang: 'fr' }),
+        ],
+      });
+      const translate = TestBed.inject(TranslateService);
+      translate.setTranslation('fr', fr);
+      translate.use('fr');
+      http = TestBed.inject(HttpTestingController);
+    });
+
+    async function render(profile?: object): Promise<HTMLElement> {
+      const fixture = TestBed.createComponent(Home);
+      fixture.detectChanges();
+      if (profile) {
+        const done = TestBed.inject(CurrentUserService).load();
+        http.expectOne('/api/v1/me').flush(profile);
+        await done;
+      }
+      await fixture.whenStable();
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    }
+
+    const shortcuts = (el: HTMLElement) =>
+      Array.from(el.querySelectorAll('a.shortcut')).map((a) => ({
+        id: a.getAttribute('data-shortcut'),
+        href: a.getAttribute('href'),
+        title: a.querySelector('.shortcut-title')?.textContent?.trim(),
+      }));
+
+    it('greets the user and names the agency, each isolated in a <bdi>', async () => {
+      const el = await render(PROFILE);
+
+      expect(el.querySelector('h1')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+        `${fr.home.greeting} Test User`,
+      );
+      expect(el.querySelector('h1 bdi.user-name')?.textContent?.trim()).toBe('Test User');
+      expect(el.querySelector('p.agency bdi.agency-name')?.textContent?.trim()).toBe('Agence Test');
+    });
+
+    it('links to the four screens every agency user can see, without any permission', async () => {
+      const el = await render(PROFILE);
+
+      expect(shortcuts(el)).toEqual([
+        { id: 'requests', href: '/requests', title: fr.nav.requests },
+        { id: 'customers', href: '/customers', title: fr.nav.customers },
+        { id: 'travelers', href: '/travelers', title: fr.nav.travelers },
+        { id: 'suppliers', href: '/suppliers', title: fr.nav.suppliers },
+      ]);
+    });
+
+    it('adds the Administration shortcuts the permissions allow, in the menu order', async () => {
+      const el = await render({ ...PROFILE, permissions: ['audit.read', 'user.manage'] });
+
+      expect(shortcuts(el).map((s) => s.href)).toEqual([
+        '/requests',
+        '/customers',
+        '/travelers',
+        '/suppliers',
+        '/administration/utilisateurs',
+        '/administration/journal',
+      ]);
+    });
+
+    it('adds only the one Administration shortcut the permission allows', async () => {
+      const el = await render({ ...PROFILE, permissions: ['audit.read'] });
+
+      expect(shortcuts(el).map((s) => s.id)).toEqual([
+        'requests',
+        'customers',
+        'travelers',
+        'suppliers',
+        'audit',
+      ]);
+    });
+
+    it('shows neither greeting nor shortcut until the profile is loaded', async () => {
+      const el = await render();
+
+      expect(el.querySelector('h1')).toBeNull();
+      expect(el.querySelector('a.shortcut')).toBeNull();
+    });
+
+    it('shows no figure: a fake dashboard is out of scope, only real shortcuts', async () => {
+      const el = await render(PROFILE);
+
+      expect(el.querySelectorAll('.shortcut-text').length).toBe(4);
+      expect(el.querySelector('button')).toBeNull();
+    });
   });
 });

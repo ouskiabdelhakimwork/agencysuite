@@ -8,7 +8,7 @@ import { requiresModule } from './core/modules/requires-module.guard';
 const moduleRoutes: Routes = MODULE_CODES.map((code) => ({
   path: modulePath(code),
   canMatch: [requiresModule(code)],
-  data: { module: code },
+  data: { module: code, crumbs: ['module.' + code + '.name'] },
   // TODO(module): remplacer par le vrai module quand il sera construit.
   loadComponent: () =>
     import('./features/module-placeholder/module-placeholder').then((m) => m.ModulePlaceholder),
@@ -44,6 +44,7 @@ export const routes: Routes = [
       // Demandes : colonnes par defaut, liste avec ?view=list (meme ecran, meme chunk).
       {
         path: 'requests',
+        data: { crumbs: ['nav.requests'] },
         loadComponent: () =>
           import('./features/requests/requests-page').then((m) => m.RequestsPage),
       },
@@ -60,6 +61,7 @@ export const routes: Routes = [
       },
       {
         path: 'customers',
+        data: { crumbs: ['nav.customers'] },
         loadComponent: () =>
           import('./features/customers/customer-list').then((m) => m.CustomerList),
       },
@@ -76,6 +78,7 @@ export const routes: Routes = [
       },
       {
         path: 'travelers',
+        data: { crumbs: ['nav.travelers'] },
         loadComponent: () =>
           import('./features/travelers/traveler-list').then((m) => m.TravelerList),
       },
@@ -94,6 +97,7 @@ export const routes: Routes = [
       // demande supplier.write (confort : le serveur controle chaque appel).
       {
         path: 'suppliers',
+        data: { crumbs: ['nav.suppliers'] },
         loadComponent: () =>
           import('./features/suppliers/supplier-list').then((m) => m.SupplierList),
       },
@@ -116,11 +120,13 @@ export const routes: Routes = [
       // Administration : confort d'affichage, le serveur controle chaque appel (@RequiresPermission).
       {
         path: 'administration/utilisateurs',
+        data: { crumbs: ['nav.admin', 'nav.adminUsers'] },
         canMatch: [requiresPermission('user.manage')],
         loadComponent: () => import('./features/admin-users/admin-users').then((m) => m.AdminUsers),
       },
       {
         path: 'administration/journal',
+        data: { crumbs: ['nav.admin', 'nav.adminAudit'] },
         canMatch: [requiresPermission('audit.read')],
         loadComponent: () => import('./features/admin-audit/admin-audit').then((m) => m.AdminAudit),
       },

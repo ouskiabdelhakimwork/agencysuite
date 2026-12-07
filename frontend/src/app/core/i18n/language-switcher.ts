@@ -2,7 +2,7 @@ import { Component, inject } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LanguageService } from './language.service';
 
-/** Selecteur de langue FR / AR / EN affiche dans l'en-tete. */
+/** Selecteur de langue FR / AR / EN (menu du compte, ou en-tete quand personne n'est connecte). */
 @Component({
   selector: 'app-language-switcher',
   imports: [TranslatePipe],
@@ -24,22 +24,31 @@ import { LanguageService } from './language.service';
   styles: `
     .lang-switcher {
       display: flex;
+      flex-wrap: wrap;
       gap: 0.25rem;
     }
     button {
-      padding-block: 0.25rem;
+      min-block-size: 2rem;
+      padding-block: 0.125rem;
       padding-inline: 0.75rem;
-      border: 1px solid var(--color-border);
-      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-pill);
       background: transparent;
       color: inherit;
-      font: inherit;
-      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+    @media (max-width: 47.9375rem) {
+      button {
+        min-block-size: 1.875rem;
+        padding-inline: 0.625rem;
+        font-size: 0.8125rem;
+      }
     }
     button.active {
-      background: var(--color-primary);
-      border-color: var(--color-primary);
-      color: #fff;
+      background: var(--brand-secondary);
+      border-color: var(--on-color);
+      color: var(--on-color);
     }
   `,
 })

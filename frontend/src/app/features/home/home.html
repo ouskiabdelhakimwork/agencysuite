@@ -1,33 +1,27 @@
 <section class="home">
-  <h1>{{ 'home.title' | translate }}</h1>
-  <p class="intro">{{ 'home.intro' | translate }}</p>
+  @if (user.profile(); as profile) {
+    <header class="home-header">
+      <!-- Noms isoles dans des <bdi> : un nom latin garde son sens de lecture dans une interface arabe. -->
+      <h1>
+        {{ 'home.greeting' | translate }} <bdi class="user-name">{{ profile.fullName }}</bdi>
+      </h1>
+      <p class="agency">
+        <bdi class="agency-name">{{ profile.agency.name }}</bdi>
+      </p>
+    </header>
 
-  <article class="card">
-    <h2>{{ 'home.backendTitle' | translate }}</h2>
-
-    @let state = backend();
-    @if (state.status === 'ok') {
-      <!-- Valeurs techniques (version, code langue, sens) isolees en gauche-a-droite pour l'arabe. -->
-      <dl>
-        <dt>{{ 'home.version' | translate }}</dt>
-        <dd>
-          <bdi dir="ltr">{{ state.info.version }}</bdi>
-        </dd>
-        <dt>{{ 'home.serverLanguage' | translate }}</dt>
-        <dd>
-          <bdi dir="ltr">{{ state.info.locale }}</bdi>
-        </dd>
-        <dt>{{ 'home.direction' | translate }}</dt>
-        <dd>
-          <bdi dir="ltr">{{ state.info.direction }}</bdi>
-        </dd>
-        <dt>{{ 'home.serverMessage' | translate }}</dt>
-        <dd>{{ state.info.welcome }}</dd>
-      </dl>
-    } @else if (state.status === 'error') {
-      <p class="error" role="alert">{{ 'home.error' | translate }}</p>
-    } @else {
-      <p class="muted">{{ 'home.loading' | translate }}</p>
-    }
-  </article>
+    <section class="shortcuts-section" aria-labelledby="home-shortcuts">
+      <h2 class="eyebrow" id="home-shortcuts">{{ 'home.shortcuts' | translate }}</h2>
+      <ul class="shortcuts">
+        @for (link of shortcuts(); track link.id) {
+          <li>
+            <a class="shortcut" [routerLink]="link.path" [attr.data-shortcut]="link.id">
+              <span class="shortcut-title">{{ link.key | translate }}</span>
+              <span class="shortcut-text">{{ link.description | translate }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+    </section>
+  }
 </section>

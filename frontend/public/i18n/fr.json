@@ -1,24 +1,32 @@
 {
   "app": {
-    "name": "AgencySuite",
-    "tagline": "Gestion d'agence de voyage et MICE"
+    "productName": "AgencySuite",
+    "logoMark": "AS"
   },
   "shell": {
-    "language": "Langue"
+    "language": "Langue",
+    "account": "Compte"
   },
   "home": {
-    "title": "Bienvenue",
-    "intro": "Socle technique de l'étape 1 : langues, sens d'écriture et liaison avec l'API.",
-    "backendTitle": "État de l'API",
-    "loading": "Connexion à l'API…",
-    "error": "L'API ne répond pas. Lancez le backend sur le port 8080.",
-    "version": "Version",
-    "serverLanguage": "Langue renvoyée par le serveur",
-    "direction": "Sens d'écriture",
-    "serverMessage": "Message du serveur"
+    "greeting": "Bonjour,",
+    "shortcuts": "Accès rapides",
+    "shortcut": {
+      "requests": "Suivez vos demandes de la réception à la décision.",
+      "customers": "Fiches clients, contacts et historique des demandes.",
+      "travelers": "Voyageurs et clients auxquels ils sont rattachés.",
+      "suppliers": "Fournisseurs, prestations et tarifs.",
+      "adminUsers": "Inviter des utilisateurs et gérer leurs rôles.",
+      "adminAudit": "Consulter les actions enregistrées dans l'agence."
+    }
   },
   "nav": {
-    "label": "Modules",
+    "label": "Navigation principale",
+    "modules": "Modules",
+    "home": "Accueil",
+    "breadcrumb": "Fil d'Ariane",
+    "menu": "Menu",
+    "skipToContent": "Aller au contenu",
+    "soon": "Bientôt",
     "admin": "Administration",
     "adminUsers": "Utilisateurs",
     "adminAudit": "Journal d'activité",

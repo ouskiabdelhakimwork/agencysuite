@@ -1,24 +1,32 @@
 {
   "app": {
-    "name": "AgencySuite",
-    "tagline": "Travel agency and MICE management"
+    "productName": "AgencySuite",
+    "logoMark": "AS"
   },
   "shell": {
-    "language": "Language"
+    "language": "Language",
+    "account": "Account"
   },
   "home": {
-    "title": "Welcome",
-    "intro": "Step 1 technical foundation: languages, text direction and API connection.",
-    "backendTitle": "API status",
-    "loading": "Connecting to the API…",
-    "error": "The API is not responding. Start the backend on port 8080.",
-    "version": "Version",
-    "serverLanguage": "Language returned by the server",
-    "direction": "Text direction",
-    "serverMessage": "Server message"
+    "greeting": "Hello,",
+    "shortcuts": "Quick access",
+    "shortcut": {
+      "requests": "Follow your requests from intake to decision.",
+      "customers": "Customer records, contacts and request history.",
+      "travelers": "Travelers and the customers they belong to.",
+      "suppliers": "Suppliers, services and rates.",
+      "adminUsers": "Invite users and manage their roles.",
+      "adminAudit": "Review the actions recorded in the agency."
+    }
   },
   "nav": {
-    "label": "Modules",
+    "label": "Main navigation",
+    "modules": "Modules",
+    "home": "Home",
+    "breadcrumb": "Breadcrumb",
+    "menu": "Menu",
+    "skipToContent": "Skip to content",
+    "soon": "Soon",
     "admin": "Administration",
     "adminUsers": "Users",
     "adminAudit": "Activity log",

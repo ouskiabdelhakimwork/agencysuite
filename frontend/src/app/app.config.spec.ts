@@ -121,8 +121,8 @@ describe('appConfig (real translation loader, interceptors and OIDC library)', (
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
 
-    expect(el.querySelector('.brand-tagline')?.textContent?.trim()).toBe(fr.app.tagline);
-    expect(el.querySelector('a.nav-link[data-module]')?.textContent?.trim()).toBe(
+    expect(el.querySelector('.brand-name')?.textContent?.trim()).toBe(fr.app.productName);
+    expect(el.querySelector('.nav-link[data-module] bdi')?.textContent?.trim()).toBe(
       fr.module.TRAVEL.name,
     );
     expect(el.querySelector('bdi.user-name')?.textContent?.trim()).toBe('Test User');
@@ -147,7 +147,7 @@ describe('appConfig (real translation loader, interceptors and OIDC library)', (
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
 
-    expect(el.querySelector('.brand-tagline')?.textContent?.trim()).toBe(fr.app.tagline);
+    expect(el.querySelector('.brand-name')?.textContent?.trim()).toBe(fr.app.productName);
     expect(el.querySelector('button.logout')).toBeNull();
     http.expectNone('/api/v1/me');
     noCircularDependency();
