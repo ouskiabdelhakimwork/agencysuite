@@ -20,7 +20,7 @@
       <app-search-box labelKey="crm.customers.travelers.search" (search)="search($event)" />
       @if (candidates(); as found) {
         @if (found.length === 0) {
-          <p class="empty">{{ 'crm.list.empty' | translate }}</p>
+          <p class="empty">{{ 'common.list.empty' | translate }}</p>
         } @else {
           <ul class="results">
             @for (t of found; track t.id) {
@@ -30,7 +30,7 @@
                 >
                 <bdi dir="ltr">{{ t.phone }}</bdi>
                 <button type="button" class="link" [disabled]="busy()" (click)="link(t)">
-                  {{ 'crm.actions.link' | translate }}
+                  {{ 'common.actions.link' | translate }}
                 </button>
               </li>
             }
@@ -48,7 +48,7 @@
   @switch (state()) {
     @case ('error') {
       <div class="load-error" role="alert">
-        <span>{{ 'crm.list.loadError' | translate }}</span>
+        <span>{{ 'common.list.loadError' | translate }}</span>
         <button type="button" class="retry" (click)="retry()">
           {{ 'common.retry' | translate }}
         </button>
@@ -66,9 +66,9 @@
                   <th scope="col">{{ 'crm.travelers.fields.lastName' | translate }}</th>
                   <th scope="col">{{ 'crm.travelers.fields.firstName' | translate }}</th>
                   <th scope="col">{{ 'crm.travelers.fields.nationality' | translate }}</th>
-                  <th scope="col">{{ 'crm.fields.phone' | translate }}</th>
+                  <th scope="col">{{ 'common.fields.phone' | translate }}</th>
                   @if (canWrite()) {
-                    <th scope="col">{{ 'crm.list.actions' | translate }}</th>
+                    <th scope="col">{{ 'common.list.actions' | translate }}</th>
                   }
                 </tr>
               </thead>
@@ -95,7 +95,7 @@
                           [disabled]="busy()"
                           (click)="unlink(t)"
                         >
-                          {{ 'crm.actions.unlink' | translate }}
+                          {{ 'common.actions.unlink' | translate }}
                         </button>
                       </td>
                     }

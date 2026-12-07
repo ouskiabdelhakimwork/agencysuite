@@ -4,7 +4,10 @@ import { TestBed } from '@angular/core/testing';
 import { AppConfigError, AppConfigService, CONFIG_URL } from './app-config';
 
 const VALID = {
-  oidc: { issuer: 'https://auth.example.test/realms/agencysuite', clientId: 'agencysuite-frontend' },
+  oidc: {
+    issuer: 'https://auth.example.test/realms/agencysuite',
+    clientId: 'agencysuite-frontend',
+  },
 };
 
 describe('AppConfigService', () => {

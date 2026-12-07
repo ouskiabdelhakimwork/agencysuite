@@ -525,7 +525,7 @@ describe('CustomerDetail', () => {
       await createDuplicate();
 
       const dialog = el.querySelector('app-duplicate-dialog [role="dialog"]')!;
-      expect(text('.title', dialog)).toBe(fr.crm.duplicate.title);
+      expect(text('.title', dialog)).toBe(fr.common.duplicate.title);
       const candidates = Array.from(dialog.querySelectorAll('.candidate'));
       expect(candidates.map((c) => text('.candidate-name', c))).toEqual([
         'Atlas Événements',
@@ -959,7 +959,7 @@ describe('CustomerDetail', () => {
         .expectOne((r) => r.url === '/api/v1/requests')
         .flush({}, { status: 500, statusText: 'Server Error' });
       await settle();
-      expect(text('.customer-requests .load-error span')).toBe(fr.crm.list.loadError);
+      expect(text('.customer-requests .load-error span')).toBe(fr.common.list.loadError);
 
       click('.customer-requests .retry');
       http.expectOne((r) => r.url === '/api/v1/requests').flush(requestsPage([requestItem(R1)]));

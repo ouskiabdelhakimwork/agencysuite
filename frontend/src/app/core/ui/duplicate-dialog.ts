@@ -6,7 +6,9 @@ import { DuplicateCandidate, isDuplicateCriterion } from '../api/crm';
 /** Cles des criteres communs, sans doublon ; un critere inconnu a un libelle neutre. */
 export function criterionKeys(candidate: DuplicateCandidate): string[] {
   const keys = candidate.criteria.map((c) =>
-    isDuplicateCriterion(c) ? `crm.duplicate.criterion.${c}` : 'crm.duplicate.criterion.unknown',
+    isDuplicateCriterion(c)
+      ? `common.duplicate.criterion.${c}`
+      : 'common.duplicate.criterion.unknown',
   );
   return [...new Set(keys)];
 }
@@ -29,20 +31,20 @@ export function criterionKeys(candidate: DuplicateCandidate): string[] {
       aria-labelledby="duplicate-title"
       (keydown.escape)="cancelled.emit()"
     >
-      <h2 id="duplicate-title" class="title">{{ 'crm.duplicate.title' | translate }}</h2>
-      <p class="message">{{ 'crm.duplicate.message' | translate }}</p>
+      <h2 id="duplicate-title" class="title">{{ 'common.duplicate.title' | translate }}</h2>
+      <p class="message">{{ 'common.duplicate.message' | translate }}</p>
       <ul class="candidates">
         @for (c of candidates(); track c.id) {
           <li class="candidate">
             <bdi class="candidate-name">{{ c.name }}</bdi>
             <span class="criteria"
-              >{{ 'crm.duplicate.criteria' | translate }}
+              >{{ 'common.duplicate.criteria' | translate }}
               @for (key of keys(c); track key; let last = $last) {
                 <span class="criterion">{{ key | translate }}</span>{{ last ? '' : ', ' }}
               }
             </span>
             <a class="open" [routerLink]="[basePath(), c.id]" target="_blank" rel="noopener">{{
-              'crm.duplicate.open' | translate
+              'common.duplicate.open' | translate
             }}</a>
           </li>
         }
@@ -57,7 +59,7 @@ export function criterionKeys(candidate: DuplicateCandidate): string[] {
           [disabled]="busy()"
           (click)="confirmed.emit()"
         >
-          {{ 'crm.duplicate.confirm' | translate }}
+          {{ 'common.duplicate.confirm' | translate }}
         </button>
       </div>
     </div>

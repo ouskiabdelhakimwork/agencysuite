@@ -47,7 +47,7 @@
           @if (canWrite() && !editing() && !p.archived) {
             <div class="actions">
               <button type="button" class="archive" [disabled]="busy()" (click)="askArchive()">
-                {{ 'crm.actions.archive' | translate }}
+                {{ 'common.actions.archive' | translate }}
               </button>
             </div>
           }
@@ -58,7 +58,7 @@
             <span>{{ 'suppliers.product.archivedBanner' | translate }}</span>
             @if (canWrite()) {
               <button type="button" class="restore" [disabled]="busy()" (click)="restore()">
-                {{ 'crm.actions.restore' | translate }}
+                {{ 'common.actions.restore' | translate }}
               </button>
             }
           </div>
@@ -122,7 +122,7 @@
               </dd>
             </div>
             <div>
-              <dt>{{ 'crm.fields.updatedAt' | translate }}</dt>
+              <dt>{{ 'common.fields.updatedAt' | translate }}</dt>
               <dd>
                 <bdi>{{ p.updatedAt | date: dateFormat : undefined : lang() }}</bdi>
               </dd>
@@ -131,7 +131,7 @@
           @if (canWrite()) {
             <div class="buttons">
               <button type="button" class="primary edit" (click)="startEdit()">
-                {{ 'crm.actions.edit' | translate }}
+                {{ 'common.actions.edit' | translate }}
               </button>
             </div>
           }
@@ -152,7 +152,7 @@
   <app-confirm-dialog
     titleKey="suppliers.product.confirmArchive.title"
     messageKey="suppliers.product.confirmArchive.message"
-    confirmKey="crm.actions.archive"
+    confirmKey="common.actions.archive"
     [subject]="title()?.value ?? null"
     (confirmed)="archive()"
     (cancelled)="cancelArchive()"

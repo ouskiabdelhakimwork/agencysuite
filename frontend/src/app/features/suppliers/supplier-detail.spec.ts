@@ -346,7 +346,7 @@ describe('SupplierDetail', () => {
       expectPut(S1).flush(problem('stale-version', 'x'), CONFLICT);
       await settle();
 
-      expect(text('.supplier-form .form-error')).toContain(fr.crm.stale.message);
+      expect(text('.supplier-form .form-error')).toContain(fr.common.stale.message);
       expect(inputValue('input[name="city"]')).toBe('Essaouira');
       click('.supplier-form button.reload');
       await settle();

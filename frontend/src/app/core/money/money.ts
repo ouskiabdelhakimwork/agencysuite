@@ -149,3 +149,15 @@ export function amountValidator(currency: () => string): ValidatorFn {
 
 /** Erreur de formulaire d'un montant decimal dans une devise sans decimales. */
 export const AMOUNT_NO_DECIMALS = 'amountNoDecimals';
+
+/**
+ * Cle de traduction du message de chaque erreur de montant, a donner a `FieldError.errorKeys` :
+ * messages communs a tous les ecrans (`common.form.amount*`), `{ max }` en parametre des decimales.
+ */
+export const AMOUNT_ERROR_KEYS = {
+  amountMalformed: 'common.form.amountMalformed',
+  amountTooLarge: 'common.form.amountTooLarge',
+  amountDecimals: 'common.form.amountDecimals',
+  amountNotPositive: 'common.form.amountNotPositive',
+  amountNoDecimals: 'common.form.amountNoDecimals',
+} as const;

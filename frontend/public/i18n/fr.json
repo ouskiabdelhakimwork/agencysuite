@@ -123,7 +123,12 @@
       "maxLength": "{{max}} caractères au plus.",
       "email": "Adresse e-mail invalide.",
       "invalid": "Valeur invalide.",
-      "phone": "Numéro de téléphone invalide : 10 chiffres pour un numéro marocain, ou format international (+…)."
+      "phone": "Numéro de téléphone invalide : 10 chiffres pour un numéro marocain, ou format international (+…).",
+      "amountMalformed": "Montant invalide : chiffres uniquement, avec un point ou une virgule.",
+      "amountTooLarge": "Montant trop grand : 15 chiffres au plus avant la virgule.",
+      "amountDecimals": "{{max}} décimales au plus pour cette devise.",
+      "amountNoDecimals": "Cette devise n'a pas de décimales.",
+      "amountNotPositive": "Le montant doit être supérieur à zéro."
     },
     "validation": {
       "REQUIRED": "Champ obligatoire.",
@@ -145,7 +150,58 @@
       "next": "Suivant",
       "page": "Page",
       "total": "Résultats :"
-    }
+    },
+    "actions": {
+      "edit": "Modifier",
+      "save": "Enregistrer",
+      "archive": "Archiver",
+      "restore": "Restaurer",
+      "delete": "Supprimer",
+      "link": "Rattacher",
+      "unlink": "Détacher"
+    },
+    "fields": {
+      "email": "E-mail",
+      "phone": "Téléphone",
+      "notes": "Notes",
+      "createdAt": "Créé le",
+      "updatedAt": "Modifié le"
+    },
+    "list": {
+      "active": "Actifs",
+      "archived": "Archivés",
+      "actions": "Actions",
+      "empty": "Aucun résultat.",
+      "loadError": "Impossible de charger la liste.",
+      "sort": {
+        "label": "Trier par",
+        "name": "Nom",
+        "newest": "Derniers créés",
+        "updated": "Derniers modifiés"
+      }
+    },
+    "stale": {
+      "message": "La fiche a été modifiée par quelqu'un d'autre.",
+      "reload": "Recharger"
+    },
+    "duplicate": {
+      "title": "Doublon probable",
+      "message": "Des fiches existantes ressemblent à celle que vous enregistrez. Vérifiez-les avant de continuer.",
+      "criteria": "En commun :",
+      "open": "Ouvrir cette fiche",
+      "confirm": "Enregistrer quand même",
+      "criterion": {
+        "EMAIL": "E-mail",
+        "PHONE": "Téléphone",
+        "ICE": "ICE",
+        "NAME_AND_BIRTH_DATE": "Nom et date de naissance",
+        "unknown": "Autre critère"
+      }
+    },
+    "owner": {
+      "unknown": "Utilisateur inconnu"
+    },
+    "unknownValue": "Inconnu"
   },
   "admin": {
     "users": {
@@ -278,37 +334,7 @@
     }
   },
   "crm": {
-    "unknownValue": "Inconnu",
     "hidden": "Masqué",
-    "actions": {
-      "edit": "Modifier",
-      "save": "Enregistrer",
-      "archive": "Archiver",
-      "restore": "Restaurer",
-      "delete": "Supprimer",
-      "link": "Rattacher",
-      "unlink": "Détacher"
-    },
-    "fields": {
-      "email": "E-mail",
-      "phone": "Téléphone",
-      "notes": "Notes",
-      "createdAt": "Créé le",
-      "updatedAt": "Modifié le"
-    },
-    "list": {
-      "active": "Actifs",
-      "archived": "Archivés",
-      "actions": "Actions",
-      "empty": "Aucun résultat.",
-      "loadError": "Impossible de charger la liste.",
-      "sort": {
-        "label": "Trier par",
-        "name": "Nom",
-        "newest": "Derniers créés",
-        "updated": "Derniers modifiés"
-      }
-    },
     "customerType": {
       "INDIVIDUAL": "Particulier",
       "COMPANY": "Entreprise"
@@ -328,27 +354,6 @@
       "FEMALE": "Femme",
       "MALE": "Homme",
       "UNSPECIFIED": "Non précisé"
-    },
-    "owner": {
-      "unknown": "Utilisateur inconnu"
-    },
-    "stale": {
-      "message": "La fiche a été modifiée par quelqu'un d'autre.",
-      "reload": "Recharger"
-    },
-    "duplicate": {
-      "title": "Doublon probable",
-      "message": "Des fiches existantes ressemblent à celle que vous enregistrez. Vérifiez-les avant de continuer.",
-      "criteria": "En commun :",
-      "open": "Ouvrir cette fiche",
-      "confirm": "Enregistrer quand même",
-      "criterion": {
-        "EMAIL": "E-mail",
-        "PHONE": "Téléphone",
-        "ICE": "ICE",
-        "NAME_AND_BIRTH_DATE": "Nom et date de naissance",
-        "unknown": "Autre critère"
-      }
     },
     "customers": {
       "list": {
@@ -597,12 +602,7 @@
         "stale": "La demande a été modifiée entre-temps par quelqu'un d'autre.",
         "returnBeforeDeparture": "La date de retour doit être égale ou postérieure à la date de départ.",
         "noPerson": "Au moins une personne : adulte ou enfant.",
-        "people": "Nombre entier de 0 à 999.",
-        "amountMalformed": "Montant invalide : chiffres uniquement, avec un point ou une virgule.",
-        "amountTooLarge": "Montant trop grand : 15 chiffres au plus avant la virgule.",
-        "amountDecimals": "{{max}} décimales au plus pour cette devise.",
-        "amountNoDecimals": "Cette devise n'a pas de décimales.",
-        "amountNotPositive": "Le montant doit être supérieur à zéro."
+        "people": "Nombre entier de 0 à 999."
       }
     }
   },
@@ -739,12 +739,7 @@
         "currency": "Devise"
       },
       "errors": {
-        "periodOrder": "La date de fin doit être égale ou postérieure à la date de début.",
-        "amountMalformed": "Montant invalide : chiffres uniquement, avec un point ou une virgule.",
-        "amountTooLarge": "Montant trop grand : 15 chiffres au plus avant la virgule.",
-        "amountDecimals": "{{max}} décimales au plus pour cette devise.",
-        "amountNoDecimals": "Cette devise n'a pas de décimales.",
-        "amountNotPositive": "Le montant doit être supérieur à zéro."
+        "periodOrder": "La date de fin doit être égale ou postérieure à la date de début."
       },
       "amountReason": {
         "UNKNOWN_CURRENCY": "Devise inconnue.",

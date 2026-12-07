@@ -571,12 +571,10 @@ describe('RequestDetail', () => {
       );
       type('input[name="budgetAmount"]', '12a');
       await settle();
-      expect(fieldError('input[name="budgetAmount"]')).toBe(fr.crm.requests.errors.amountMalformed);
+      expect(fieldError('input[name="budgetAmount"]')).toBe(fr.common.form.amountMalformed);
       type('input[name="budgetAmount"]', '0');
       await settle();
-      expect(fieldError('input[name="budgetAmount"]')).toBe(
-        fr.crm.requests.errors.amountNotPositive,
-      );
+      expect(fieldError('input[name="budgetAmount"]')).toBe(fr.common.form.amountNotPositive);
       type('input[name="budgetAmount"]', '');
       await settle();
       expect(fieldError('input[name="budgetAmount"]')).toBeUndefined();

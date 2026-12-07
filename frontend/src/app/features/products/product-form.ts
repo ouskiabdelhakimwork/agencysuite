@@ -65,7 +65,7 @@ export class ProductForm {
   readonly busy = input(false);
   /** Erreur du dernier appel du parent (null : aucune). */
   readonly error = input<unknown>(null);
-  readonly submitKey = input('crm.actions.save');
+  readonly submitKey = input('common.actions.save');
   readonly submitted = output<ProductFields>();
   readonly cancelled = output<void>();
   /** « Recharger » apres un conflit de version. */

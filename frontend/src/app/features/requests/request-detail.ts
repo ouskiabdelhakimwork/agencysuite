@@ -34,6 +34,7 @@ import { DEFAULT_CURRENCY, currencyOptionsWith } from '../../core/i18n/currencie
 import { LanguageService } from '../../core/i18n/language.service';
 import { DATE_TIME_FORMAT } from '../../core/i18n/locale-data';
 import {
+  AMOUNT_ERROR_KEYS,
   AMOUNT_ERRORS,
   AMOUNT_NO_DECIMALS,
   Money,
@@ -81,13 +82,6 @@ const DATE_ERRORS = { returnBeforeDeparture: 'crm.requests.errors.returnBeforeDe
 const PEOPLE_ERRORS = {
   noPerson: 'crm.requests.errors.noPerson',
   people: 'crm.requests.errors.people',
-} as const;
-const BUDGET_ERRORS = {
-  amountMalformed: 'crm.requests.errors.amountMalformed',
-  amountTooLarge: 'crm.requests.errors.amountTooLarge',
-  amountDecimals: 'crm.requests.errors.amountDecimals',
-  amountNotPositive: 'crm.requests.errors.amountNotPositive',
-  amountNoDecimals: 'crm.requests.errors.amountNoDecimals',
 } as const;
 
 /** Nombre entier de 0 a 999 (@Min(0) @Max(999)) ; vide : Validators.required. */
@@ -157,7 +151,7 @@ export class RequestDetail {
   protected readonly dateFormat = DATE_TIME_FORMAT;
   protected readonly dateErrors = DATE_ERRORS;
   protected readonly peopleErrors = PEOPLE_ERRORS;
-  protected readonly budgetErrors = BUDGET_ERRORS;
+  protected readonly budgetErrors = AMOUNT_ERROR_KEYS;
   protected readonly statusKey = statusKey;
   protected readonly channelKey = channelKey;
   protected readonly lostReasonKey = lostReasonKey;

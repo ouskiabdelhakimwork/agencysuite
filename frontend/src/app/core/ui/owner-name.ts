@@ -14,7 +14,7 @@ import { TeamDirectory } from '../team/team-directory.service';
     @if (name(); as n) {
       <bdi class="owner-name">{{ n }}</bdi>
     } @else if (unknown()) {
-      <span class="owner-unknown">{{ 'crm.owner.unknown' | translate }}</span>
+      <span class="owner-unknown">{{ 'common.owner.unknown' | translate }}</span>
     } @else {
       <span class="owner-none">—</span>
     }

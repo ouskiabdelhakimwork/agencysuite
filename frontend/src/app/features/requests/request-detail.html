@@ -84,7 +84,7 @@
                 [disabled]="busy()"
                 (click)="reloadAfterConflict()"
               >
-                {{ 'crm.stale.reload' | translate }}
+                {{ 'common.stale.reload' | translate }}
               </button>
             }
           </p>
@@ -165,13 +165,13 @@
               </dd>
             </div>
             <div>
-              <dt>{{ 'crm.fields.createdAt' | translate }}</dt>
+              <dt>{{ 'common.fields.createdAt' | translate }}</dt>
               <dd>
                 <bdi>{{ r.createdAt | date: dateFormat : undefined : lang() }}</bdi>
               </dd>
             </div>
             <div>
-              <dt>{{ 'crm.fields.updatedAt' | translate }}</dt>
+              <dt>{{ 'common.fields.updatedAt' | translate }}</dt>
               <dd>
                 <bdi>{{ r.updatedAt | date: dateFormat : undefined : lang() }}</bdi>
               </dd>
@@ -186,7 +186,7 @@
           @if (canWrite()) {
             <div class="buttons">
               <button type="button" class="primary edit" (click)="startEdit()">
-                {{ 'crm.actions.edit' | translate }}
+                {{ 'common.actions.edit' | translate }}
               </button>
             </div>
           }
@@ -236,7 +236,9 @@
             <option [value]="m.id">{{ m.fullName || '—' }}</option>
           }
           @if (unknownOwner()) {
-            <option [value]="formValue().ownerUserId">{{ 'crm.owner.unknown' | translate }}</option>
+            <option [value]="formValue().ownerUserId">
+              {{ 'common.owner.unknown' | translate }}
+            </option>
           }
         </select>
         <app-field-error [control]="form.controls.ownerUserId" />
@@ -320,7 +322,7 @@
         <ng-container *ngTemplateOutlet="message; context: { $implicit: e }" />
         @if (e.stale) {
           <button type="button" class="reload" [disabled]="busy()" (click)="reloadAfterConflict()">
-            {{ 'crm.stale.reload' | translate }}
+            {{ 'common.stale.reload' | translate }}
           </button>
         }
       </p>
@@ -331,7 +333,7 @@
         {{ 'common.cancel' | translate }}
       </button>
       <button type="submit" class="primary save" [disabled]="busy()">
-        {{ (creating() ? 'crm.requests.detail.create' : 'crm.actions.save') | translate }}
+        {{ (creating() ? 'crm.requests.detail.create' : 'common.actions.save') | translate }}
       </button>
     </div>
   </form>

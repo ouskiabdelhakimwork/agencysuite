@@ -33,12 +33,12 @@
           <app-field-error [control]="form.controls.jobTitle" />
         </label>
         <label class="field">
-          <span>{{ 'crm.fields.email' | translate }}</span>
+          <span>{{ 'common.fields.email' | translate }}</span>
           <input type="email" formControlName="email" name="email" dir="ltr" autocomplete="off" />
           <app-field-error [control]="form.controls.email" />
         </label>
         <label class="field">
-          <span>{{ 'crm.fields.phone' | translate }}</span>
+          <span>{{ 'common.fields.phone' | translate }}</span>
           <input type="tel" formControlName="phone" name="phone" dir="ltr" autocomplete="off" />
           <app-field-error [control]="form.controls.phone" />
         </label>
@@ -62,7 +62,7 @@
               [disabled]="busy()"
               (click)="reloadAfterConflict()"
             >
-              {{ 'crm.stale.reload' | translate }}
+              {{ 'common.stale.reload' | translate }}
             </button>
           }
         </p>
@@ -73,7 +73,7 @@
           {{ 'common.cancel' | translate }}
         </button>
         <button type="submit" class="primary save-contact" [disabled]="busy()">
-          {{ 'crm.actions.save' | translate }}
+          {{ 'common.actions.save' | translate }}
         </button>
       </div>
     </form>
@@ -88,10 +88,10 @@
           <tr>
             <th scope="col">{{ 'crm.customers.contacts.fields.fullName' | translate }}</th>
             <th scope="col">{{ 'crm.customers.contacts.fields.jobTitle' | translate }}</th>
-            <th scope="col">{{ 'crm.fields.email' | translate }}</th>
-            <th scope="col">{{ 'crm.fields.phone' | translate }}</th>
+            <th scope="col">{{ 'common.fields.email' | translate }}</th>
+            <th scope="col">{{ 'common.fields.phone' | translate }}</th>
             @if (canWrite()) {
-              <th scope="col">{{ 'crm.list.actions' | translate }}</th>
+              <th scope="col">{{ 'common.list.actions' | translate }}</th>
             }
           </tr>
         </thead>
@@ -124,7 +124,7 @@
                       [disabled]="busy()"
                       (click)="openEdit(contact)"
                     >
-                      {{ 'crm.actions.edit' | translate }}
+                      {{ 'common.actions.edit' | translate }}
                     </button>
                     <button
                       type="button"
@@ -132,7 +132,7 @@
                       [disabled]="busy()"
                       (click)="askDelete(contact)"
                     >
-                      {{ 'crm.actions.delete' | translate }}
+                      {{ 'common.actions.delete' | translate }}
                     </button>
                   </div>
                 </td>
@@ -149,7 +149,7 @@
   <app-confirm-dialog
     titleKey="crm.customers.contacts.confirmDelete.title"
     messageKey="crm.customers.contacts.confirmDelete.message"
-    confirmKey="crm.actions.delete"
+    confirmKey="common.actions.delete"
     [subject]="contact.fullName"
     (confirmed)="confirmDelete()"
     (cancelled)="cancelDelete()"

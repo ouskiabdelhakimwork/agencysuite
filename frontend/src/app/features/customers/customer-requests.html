@@ -10,7 +10,7 @@
   @switch (state()) {
     @case ('error') {
       <div class="load-error" role="alert">
-        <span>{{ 'crm.list.loadError' | translate }}</span>
+        <span>{{ 'common.list.loadError' | translate }}</span>
         <button type="button" class="retry" (click)="retry()">
           {{ 'common.retry' | translate }}
         </button>
@@ -28,7 +28,7 @@
                   <th scope="col">{{ 'crm.requests.fields.status' | translate }}</th>
                   <th scope="col">{{ 'crm.requests.fields.destination' | translate }}</th>
                   <th scope="col">{{ 'crm.requests.fields.dates' | translate }}</th>
-                  <th scope="col">{{ 'crm.fields.createdAt' | translate }}</th>
+                  <th scope="col">{{ 'common.fields.createdAt' | translate }}</th>
                 </tr>
               </thead>
               <tbody>

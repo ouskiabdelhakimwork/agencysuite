@@ -123,7 +123,12 @@
       "maxLength": "{{max}} characters at most.",
       "email": "Invalid email address.",
       "invalid": "Invalid value.",
-      "phone": "Invalid phone number: 10 digits for a Moroccan number, or international format (+…)."
+      "phone": "Invalid phone number: 10 digits for a Moroccan number, or international format (+…).",
+      "amountMalformed": "Invalid amount: digits only, with a point or a comma.",
+      "amountTooLarge": "Amount too large: at most 15 digits before the decimal point.",
+      "amountDecimals": "At most {{max}} decimal places for this currency.",
+      "amountNoDecimals": "This currency has no decimal places.",
+      "amountNotPositive": "The amount must be greater than zero."
     },
     "validation": {
       "REQUIRED": "Required field.",
@@ -145,7 +150,58 @@
       "next": "Next",
       "page": "Page",
       "total": "Results:"
-    }
+    },
+    "actions": {
+      "edit": "Edit",
+      "save": "Save",
+      "archive": "Archive",
+      "restore": "Restore",
+      "delete": "Delete",
+      "link": "Link",
+      "unlink": "Unlink"
+    },
+    "fields": {
+      "email": "Email",
+      "phone": "Phone",
+      "notes": "Notes",
+      "createdAt": "Created on",
+      "updatedAt": "Updated on"
+    },
+    "list": {
+      "active": "Active",
+      "archived": "Archived",
+      "actions": "Actions",
+      "empty": "No results.",
+      "loadError": "Unable to load the list.",
+      "sort": {
+        "label": "Sort by",
+        "name": "Name",
+        "newest": "Newest first",
+        "updated": "Recently updated"
+      }
+    },
+    "stale": {
+      "message": "This record was changed by someone else.",
+      "reload": "Reload"
+    },
+    "duplicate": {
+      "title": "Possible duplicate",
+      "message": "Existing records look like the one you are saving. Check them before continuing.",
+      "criteria": "In common:",
+      "open": "Open this record",
+      "confirm": "Save anyway",
+      "criterion": {
+        "EMAIL": "Email",
+        "PHONE": "Phone",
+        "ICE": "ICE",
+        "NAME_AND_BIRTH_DATE": "Name and date of birth",
+        "unknown": "Other criterion"
+      }
+    },
+    "owner": {
+      "unknown": "Unknown user"
+    },
+    "unknownValue": "Unknown"
   },
   "admin": {
     "users": {
@@ -278,37 +334,7 @@
     }
   },
   "crm": {
-    "unknownValue": "Unknown",
     "hidden": "Hidden",
-    "actions": {
-      "edit": "Edit",
-      "save": "Save",
-      "archive": "Archive",
-      "restore": "Restore",
-      "delete": "Delete",
-      "link": "Link",
-      "unlink": "Unlink"
-    },
-    "fields": {
-      "email": "Email",
-      "phone": "Phone",
-      "notes": "Notes",
-      "createdAt": "Created on",
-      "updatedAt": "Updated on"
-    },
-    "list": {
-      "active": "Active",
-      "archived": "Archived",
-      "actions": "Actions",
-      "empty": "No results.",
-      "loadError": "Unable to load the list.",
-      "sort": {
-        "label": "Sort by",
-        "name": "Name",
-        "newest": "Newest first",
-        "updated": "Recently updated"
-      }
-    },
     "customerType": {
       "INDIVIDUAL": "Individual",
       "COMPANY": "Company"
@@ -328,27 +354,6 @@
       "FEMALE": "Female",
       "MALE": "Male",
       "UNSPECIFIED": "Not specified"
-    },
-    "owner": {
-      "unknown": "Unknown user"
-    },
-    "stale": {
-      "message": "This record was changed by someone else.",
-      "reload": "Reload"
-    },
-    "duplicate": {
-      "title": "Possible duplicate",
-      "message": "Existing records look like the one you are saving. Check them before continuing.",
-      "criteria": "In common:",
-      "open": "Open this record",
-      "confirm": "Save anyway",
-      "criterion": {
-        "EMAIL": "Email",
-        "PHONE": "Phone",
-        "ICE": "ICE",
-        "NAME_AND_BIRTH_DATE": "Name and date of birth",
-        "unknown": "Other criterion"
-      }
     },
     "customers": {
       "list": {
@@ -597,12 +602,7 @@
         "stale": "Someone else changed this request in the meantime.",
         "returnBeforeDeparture": "The return date must be on or after the departure date.",
         "noPerson": "At least one person: adult or child.",
-        "people": "Whole number from 0 to 999.",
-        "amountMalformed": "Invalid amount: digits only, with a point or a comma.",
-        "amountTooLarge": "Amount too large: at most 15 digits before the decimal point.",
-        "amountDecimals": "At most {{max}} decimal places for this currency.",
-        "amountNoDecimals": "This currency has no decimal places.",
-        "amountNotPositive": "The amount must be greater than zero."
+        "people": "Whole number from 0 to 999."
       }
     }
   },
@@ -739,12 +739,7 @@
         "currency": "Currency"
       },
       "errors": {
-        "periodOrder": "The end date must be on or after the start date.",
-        "amountMalformed": "Invalid amount: digits only, with a point or a comma.",
-        "amountTooLarge": "Amount too large: at most 15 digits before the decimal point.",
-        "amountDecimals": "At most {{max}} decimal places for this currency.",
-        "amountNoDecimals": "This currency has no decimal places.",
-        "amountNotPositive": "The amount must be greater than zero."
+        "periodOrder": "The end date must be on or after the start date."
       },
       "amountReason": {
         "UNKNOWN_CURRENCY": "Unknown currency.",

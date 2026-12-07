@@ -252,7 +252,7 @@ describe('TravelerDetail', () => {
     it('labels an unknown gender neutrally', async () => {
       await render(`/travelers/${T1}`, { traveler: { ...TRAVELER, gender: 'OTHER' } });
 
-      expect(text('.value-gender')).toBe(fr.crm.unknownValue);
+      expect(text('.value-gender')).toBe(fr.common.unknownValue);
     });
 
     it('shows a translated message for an unknown traveler', async () => {
@@ -396,7 +396,7 @@ describe('TravelerDetail', () => {
       expectPut().flush(problem('stale-version', 'x'), CONFLICT);
       await settle();
 
-      expect(text('.traveler-form .form-error')).toContain(fr.crm.stale.message);
+      expect(text('.traveler-form .form-error')).toContain(fr.common.stale.message);
       expect(field('input[name="phone"]').value).toBe('+212600000099');
       click('.traveler-form button.reload');
       await settle();

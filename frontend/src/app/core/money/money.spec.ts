@@ -1,5 +1,16 @@
 import { FormControl } from '@angular/forms';
-import { amountValidator, currencyDigits, formatMoney, parseAmount } from './money';
+import ar from '../../../../public/i18n/ar.json';
+import en from '../../../../public/i18n/en.json';
+import fr from '../../../../public/i18n/fr.json';
+import {
+  AMOUNT_ERROR_KEYS,
+  AMOUNT_ERRORS,
+  AMOUNT_NO_DECIMALS,
+  amountValidator,
+  currencyDigits,
+  formatMoney,
+  parseAmount,
+} from './money';
 
 /** Format natif de reference, pour des valeurs representables exactement en `number`. */
 function native(lang: string, currency: string, value: number): string {
@@ -152,5 +163,23 @@ describe('money', () => {
       control.setValue('1250.5');
       expect(control.errors).toEqual({ amountNoDecimals: { max: 0 } });
     });
+  });
+
+  describe('AMOUNT_ERROR_KEYS', () => {
+    it('has a message for every error the validator can raise', () => {
+      const names = [...Object.values(AMOUNT_ERRORS), AMOUNT_NO_DECIMALS].sort();
+      expect(Object.keys(AMOUNT_ERROR_KEYS).sort()).toEqual(names);
+    });
+
+    it.each(Object.entries({ fr, ar, en }))(
+      '%s translates each amount error under common.form',
+      (_lang, file) => {
+        const messages = file.common.form as Record<string, unknown>;
+        for (const [name, key] of Object.entries(AMOUNT_ERROR_KEYS)) {
+          expect(key).toBe(`common.form.${name}`);
+          expect(typeof messages[name], key).toBe('string');
+        }
+      },
+    );
   });
 });

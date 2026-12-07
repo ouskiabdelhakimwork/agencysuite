@@ -26,7 +26,7 @@ export const GENERIC_ERROR: CrmMessage = { key: 'common.genericError' };
 /** Erreur d'un appel : conflit de version, `detail` d'un probleme du backend, ou message generique. */
 export function crmError(error: unknown): CrmMessage {
   if (problemCode(error) === STALE_VERSION) {
-    return { key: 'crm.stale.message', stale: true };
+    return { key: 'common.stale.message', stale: true };
   }
   const detail = problemDetail(error);
   return detail ? { detail } : GENERIC_ERROR;
@@ -73,14 +73,14 @@ export function enumKey(
   values: readonly string[],
   value: string | null | undefined,
 ): string {
-  return value && values.includes(value) ? `${prefix}.${value}` : 'crm.unknownValue';
+  return value && values.includes(value) ? `${prefix}.${value}` : 'common.unknownValue';
 }
 
 /** Libelles des tris proposes. */
 export const SORT_KEYS: Readonly<Record<CrmSort, string>> = {
-  name: 'crm.list.sort.name',
-  '-createdAt': 'crm.list.sort.newest',
-  '-updatedAt': 'crm.list.sort.updated',
+  name: 'common.list.sort.name',
+  '-createdAt': 'common.list.sort.newest',
+  '-updatedAt': 'common.list.sort.updated',
 };
 
 /** Valeur d'une liste deroulante ou d'un champ. */

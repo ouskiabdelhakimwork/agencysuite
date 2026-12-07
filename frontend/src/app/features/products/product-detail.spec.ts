@@ -395,7 +395,7 @@ describe('ProductDetail', () => {
         .flush(problem('stale-version', 'x'), CONFLICT);
       await settle();
 
-      expect(text('.product-form .form-error')).toContain(fr.crm.stale.message);
+      expect(text('.product-form .form-error')).toContain(fr.common.stale.message);
       expect(inputValue('.product-form input[name="name-en"]')).toBe('Double room');
       click('.product-form button.reload');
       await settle();
@@ -492,7 +492,7 @@ describe('ProductDetail', () => {
         fr.suppliers.rateBasis.SINGLE,
         fr.suppliers.rateBasis.DOUBLE,
         fr.suppliers.rateBasis.PER_PERSON,
-        fr.crm.unknownValue,
+        fr.common.unknownValue,
       ]);
       const double = Array.from(groups[1].querySelectorAll('tr[data-id]'));
       expect(double.map((r) => r.getAttribute('data-id'))).toEqual([R2, R1]);
@@ -617,12 +617,12 @@ describe('ProductDetail', () => {
 
       choose('.rate-form select[name="currency"]', 'JPY');
       await settle();
-      expect(error()).toBe(fr.suppliers.rates.errors.amountNoDecimals);
+      expect(error()).toBe(fr.common.form.amountNoDecimals);
 
       await fillRate({ amount: '0' });
-      expect(error()).toBe(fr.suppliers.rates.errors.amountNotPositive);
+      expect(error()).toBe(fr.common.form.amountNotPositive);
       await fillRate({ amount: '12a' });
-      expect(error()).toBe(fr.suppliers.rates.errors.amountMalformed);
+      expect(error()).toBe(fr.common.form.amountMalformed);
     });
 
     it('refuses an end date before the start date', async () => {

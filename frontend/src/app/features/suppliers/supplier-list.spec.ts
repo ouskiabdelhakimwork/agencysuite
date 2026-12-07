@@ -170,7 +170,7 @@ describe('SupplierList', () => {
   it('labels an unknown supplier type neutrally, never with the raw code', async () => {
     await render('/suppliers', { result: page([{ ...ITEMS[0], type: 'SPA' }]) });
 
-    expect(cell(rows()[0], 'type')).toBe(fr.crm.unknownValue);
+    expect(cell(rows()[0], 'type')).toBe(fr.common.unknownValue);
     expect(el.textContent).not.toContain('SPA');
   });
 
@@ -253,7 +253,7 @@ describe('SupplierList', () => {
     expect(url()).toBe('/suppliers?q=at&type=RIAD&city=Marrakech&archived=true');
     req.flush(page([]));
     await settle();
-    expect(el.querySelector('.empty')?.textContent?.trim()).toBe(fr.crm.list.empty);
+    expect(el.querySelector('.empty')?.textContent?.trim()).toBe(fr.common.list.empty);
 
     // Ville videe : plus de filtre.
     type('filter-city', '');
@@ -330,7 +330,9 @@ describe('SupplierList', () => {
     listRequest().flush({ detail: 'SQL' }, { status: 500, statusText: 'x' });
     await settle();
 
-    expect(el.querySelector('.load-error span')?.textContent?.trim()).toBe(fr.crm.list.loadError);
+    expect(el.querySelector('.load-error span')?.textContent?.trim()).toBe(
+      fr.common.list.loadError,
+    );
     expect(el.textContent).not.toContain('SQL');
     el.querySelector<HTMLButtonElement>('.load-error button.retry')!.click();
     await settle();

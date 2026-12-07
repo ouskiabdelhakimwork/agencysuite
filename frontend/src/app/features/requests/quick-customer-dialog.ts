@@ -60,12 +60,12 @@ const CUSTOMER_LIMITS = { name: 200, phone: 30, email: 254 } as const;
         <app-field-error [control]="form.controls.name" />
       </label>
       <label class="field">
-        <span>{{ 'crm.fields.phone' | translate }}</span>
+        <span>{{ 'common.fields.phone' | translate }}</span>
         <input type="tel" formControlName="phone" name="phone" dir="ltr" autocomplete="off" />
         <app-field-error [control]="form.controls.phone" />
       </label>
       <label class="field">
-        <span>{{ 'crm.fields.email' | translate }}</span>
+        <span>{{ 'common.fields.email' | translate }}</span>
         <input type="email" formControlName="email" name="email" dir="ltr" autocomplete="off" />
         <app-field-error [control]="form.controls.email" />
       </label>

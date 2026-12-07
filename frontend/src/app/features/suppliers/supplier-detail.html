@@ -40,7 +40,7 @@
           @if (canWrite() && !editing() && !s.archived) {
             <div class="actions">
               <button type="button" class="archive" [disabled]="busy()" (click)="askArchive()">
-                {{ 'crm.actions.archive' | translate }}
+                {{ 'common.actions.archive' | translate }}
               </button>
             </div>
           }
@@ -51,7 +51,7 @@
             <span>{{ 'suppliers.detail.archivedBanner' | translate }}</span>
             @if (canWrite()) {
               <button type="button" class="restore" [disabled]="busy()" (click)="restore()">
-                {{ 'crm.actions.restore' | translate }}
+                {{ 'common.actions.restore' | translate }}
               </button>
             }
           </div>
@@ -111,13 +111,13 @@
                   </dd>
                 </div>
                 <div>
-                  <dt>{{ 'crm.fields.email' | translate }}</dt>
+                  <dt>{{ 'common.fields.email' | translate }}</dt>
                   <dd class="value-email">
                     <bdi dir="ltr">{{ s.email || '—' }}</bdi>
                   </dd>
                 </div>
                 <div>
-                  <dt>{{ 'crm.fields.phone' | translate }}</dt>
+                  <dt>{{ 'common.fields.phone' | translate }}</dt>
                   <dd class="value-phone">
                     <bdi dir="ltr">{{ s.phone || '—' }}</bdi>
                   </dd>
@@ -145,13 +145,13 @@
                   </dd>
                 </div>
                 <div>
-                  <dt>{{ 'crm.fields.createdAt' | translate }}</dt>
+                  <dt>{{ 'common.fields.createdAt' | translate }}</dt>
                   <dd>
                     <bdi>{{ s.createdAt | date: dateFormat : undefined : lang() }}</bdi>
                   </dd>
                 </div>
                 <div>
-                  <dt>{{ 'crm.fields.updatedAt' | translate }}</dt>
+                  <dt>{{ 'common.fields.updatedAt' | translate }}</dt>
                   <dd>
                     <bdi>{{ s.updatedAt | date: dateFormat : undefined : lang() }}</bdi>
                   </dd>
@@ -163,7 +163,7 @@
                   </dd>
                 </div>
                 <div class="wide">
-                  <dt>{{ 'crm.fields.notes' | translate }}</dt>
+                  <dt>{{ 'common.fields.notes' | translate }}</dt>
                   <dd class="value-notes">
                     <bdi>{{ s.notes || '—' }}</bdi>
                   </dd>
@@ -172,7 +172,7 @@
               @if (canWrite()) {
                 <div class="buttons">
                   <button type="button" class="primary edit" (click)="startEdit()">
-                    {{ 'crm.actions.edit' | translate }}
+                    {{ 'common.actions.edit' | translate }}
                   </button>
                 </div>
               }
@@ -222,12 +222,12 @@
         <app-field-error [control]="form.controls.contactName" />
       </label>
       <label class="field">
-        <span>{{ 'crm.fields.email' | translate }}</span>
+        <span>{{ 'common.fields.email' | translate }}</span>
         <input type="email" formControlName="email" name="email" dir="ltr" autocomplete="off" />
         <app-field-error [control]="form.controls.email" />
       </label>
       <label class="field">
-        <span>{{ 'crm.fields.phone' | translate }}</span>
+        <span>{{ 'common.fields.phone' | translate }}</span>
         <input type="tel" formControlName="phone" name="phone" dir="ltr" autocomplete="off" />
         <app-field-error [control]="form.controls.phone" />
       </label>
@@ -271,7 +271,7 @@
         <app-field-error [control]="form.controls.paymentTerms" />
       </label>
       <label class="field wide">
-        <span>{{ 'crm.fields.notes' | translate }}</span>
+        <span>{{ 'common.fields.notes' | translate }}</span>
         <textarea formControlName="notes" name="notes" rows="3"></textarea>
         <app-field-error [control]="form.controls.notes" />
       </label>
@@ -282,7 +282,7 @@
         <ng-container *ngTemplateOutlet="message; context: { $implicit: e }" />
         @if (e.stale) {
           <button type="button" class="reload" [disabled]="busy()" (click)="reloadAfterConflict()">
-            {{ 'crm.stale.reload' | translate }}
+            {{ 'common.stale.reload' | translate }}
           </button>
         }
       </p>
@@ -293,7 +293,7 @@
         {{ 'common.cancel' | translate }}
       </button>
       <button type="submit" class="primary save" [disabled]="busy()">
-        {{ (creating() ? 'suppliers.detail.create' : 'crm.actions.save') | translate }}
+        {{ (creating() ? 'suppliers.detail.create' : 'common.actions.save') | translate }}
       </button>
     </div>
   </form>
@@ -313,7 +313,7 @@
   <app-confirm-dialog
     titleKey="suppliers.detail.confirmArchive.title"
     messageKey="suppliers.detail.confirmArchive.message"
-    confirmKey="crm.actions.archive"
+    confirmKey="common.actions.archive"
     [subject]="supplier()?.name ?? null"
     (confirmed)="archive()"
     (cancelled)="cancelArchive()"

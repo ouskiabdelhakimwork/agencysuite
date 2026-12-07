@@ -15,7 +15,7 @@
       }
     </fieldset>
     <label class="field">
-      <span>{{ 'crm.list.sort.label' | translate }}</span>
+      <span>{{ 'common.list.sort.label' | translate }}</span>
       <select class="sort" (change)="setSort(fieldValue($event))">
         @for (s of sorts; track s) {
           <option [value]="s" [selected]="state().sort === s">{{ sortKeys[s] | translate }}</option>
@@ -30,7 +30,7 @@
   @switch (loadState()) {
     @case ('error') {
       <div class="load-error" role="alert">
-        <span>{{ 'crm.list.loadError' | translate }}</span>
+        <span>{{ 'common.list.loadError' | translate }}</span>
         <button type="button" class="retry" (click)="retry()">
           {{ 'common.retry' | translate }}
         </button>
@@ -39,7 +39,7 @@
     @case ('ready') {
       @if (result(); as r) {
         @if (r.items.length === 0) {
-          <p class="empty">{{ 'crm.list.empty' | translate }}</p>
+          <p class="empty">{{ 'common.list.empty' | translate }}</p>
         } @else {
           <div class="table-wrapper">
             <table class="requests">
@@ -52,7 +52,7 @@
                   <th scope="col">{{ 'crm.requests.fields.status' | translate }}</th>
                   <th scope="col">{{ 'crm.requests.fields.owner' | translate }}</th>
                   <th scope="col">{{ 'crm.requests.fields.channel' | translate }}</th>
-                  <th scope="col">{{ 'crm.fields.createdAt' | translate }}</th>
+                  <th scope="col">{{ 'common.fields.createdAt' | translate }}</th>
                 </tr>
               </thead>
               <tbody>

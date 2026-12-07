@@ -176,7 +176,7 @@ describe('CustomerList', () => {
   it('labels an unknown customer type neutrally, never with the raw code', async () => {
     await render('/customers', { result: page([{ ...ITEMS[0], type: 'PARTNER' }]) });
 
-    expect(cell(rows()[0], 'type')).toBe(fr.crm.unknownValue);
+    expect(cell(rows()[0], 'type')).toBe(fr.common.unknownValue);
     expect(el.textContent).not.toContain('PARTNER');
   });
 
@@ -271,7 +271,7 @@ describe('CustomerList', () => {
     expect(url()).toBe(`/customers?q=at&type=COMPANY&ownerUserId=${SALES_ID}&archived=true`);
     req.flush(page([]));
     await settle();
-    expect(el.querySelector('.empty')?.textContent?.trim()).toBe(fr.crm.list.empty);
+    expect(el.querySelector('.empty')?.textContent?.trim()).toBe(fr.common.list.empty);
   });
 
   it('sorts by the newest or recently updated customers', async () => {
@@ -344,7 +344,9 @@ describe('CustomerList', () => {
     listRequest().flush({ detail: 'SQL' }, { status: 500, statusText: 'x' });
     await settle();
 
-    expect(el.querySelector('.load-error span')?.textContent?.trim()).toBe(fr.crm.list.loadError);
+    expect(el.querySelector('.load-error span')?.textContent?.trim()).toBe(
+      fr.common.list.loadError,
+    );
     expect(el.textContent).not.toContain('SQL');
     el.querySelector<HTMLButtonElement>('.load-error button.retry')!.click();
     await settle();

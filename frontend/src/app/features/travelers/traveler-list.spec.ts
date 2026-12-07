@@ -171,7 +171,7 @@ describe('TravelerList', () => {
     expect(url()).toBe('/travelers?q=benn&archived=true');
     second.flush(page([]));
     await settle();
-    expect(el.querySelector('.empty')?.textContent?.trim()).toBe(fr.crm.list.empty);
+    expect(el.querySelector('.empty')?.textContent?.trim()).toBe(fr.common.list.empty);
   });
 
   it('reads the state from the URL and sorts', async () => {

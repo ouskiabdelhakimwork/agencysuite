@@ -219,7 +219,7 @@ describe('RequestList', () => {
     expect(statusBox('NEW').checked).toBe(true);
     expect(statusBox('LOST').checked).toBe(true);
     expect(statusBox('WON').checked).toBe(false);
-    expect(el.querySelector('.empty')?.textContent?.trim()).toBe(fr.crm.list.empty);
+    expect(el.querySelector('.empty')?.textContent?.trim()).toBe(fr.common.list.empty);
 
     statusBox('NEW').click();
     await settle();
@@ -282,7 +282,9 @@ describe('RequestList', () => {
     listRequest().flush({}, { status: 500, statusText: 'Server Error' });
     await settle();
 
-    expect(el.querySelector('.load-error span')?.textContent?.trim()).toBe(fr.crm.list.loadError);
+    expect(el.querySelector('.load-error span')?.textContent?.trim()).toBe(
+      fr.common.list.loadError,
+    );
     el.querySelector<HTMLButtonElement>('.load-error .retry')!.click();
     await settle();
     const retried = listRequest();

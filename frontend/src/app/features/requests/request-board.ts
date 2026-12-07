@@ -211,7 +211,7 @@ export class RequestBoard {
       return { initials: initials(label.name), name: label.name };
     }
     if (label.kind === 'unknown') {
-      return { initials: '?', name: this.translate.instant('crm.owner.unknown') };
+      return { initials: '?', name: this.translate.instant('common.owner.unknown') };
     }
     return null;
   }

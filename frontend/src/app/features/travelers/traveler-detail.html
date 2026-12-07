@@ -49,7 +49,7 @@
           @if (canWrite() && !editing() && !t.archived) {
             <div class="actions">
               <button type="button" class="archive" [disabled]="busy()" (click)="askArchive()">
-                {{ 'crm.actions.archive' | translate }}
+                {{ 'common.actions.archive' | translate }}
               </button>
             </div>
           }
@@ -60,7 +60,7 @@
             <span>{{ 'crm.travelers.detail.archivedBanner' | translate }}</span>
             @if (canWrite()) {
               <button type="button" class="restore" [disabled]="busy()" (click)="restore()">
-                {{ 'crm.actions.restore' | translate }}
+                {{ 'common.actions.restore' | translate }}
               </button>
             }
           </div>
@@ -137,13 +137,13 @@
               <dd class="value-nationality">{{ countryLabel(t.nationality) || '—' }}</dd>
             </div>
             <div>
-              <dt>{{ 'crm.fields.email' | translate }}</dt>
+              <dt>{{ 'common.fields.email' | translate }}</dt>
               <dd class="value-email">
                 <bdi dir="ltr">{{ t.email || '—' }}</bdi>
               </dd>
             </div>
             <div>
-              <dt>{{ 'crm.fields.phone' | translate }}</dt>
+              <dt>{{ 'common.fields.phone' | translate }}</dt>
               <dd class="value-phone">
                 <bdi dir="ltr">{{ t.phone || '—' }}</bdi>
               </dd>
@@ -167,19 +167,19 @@
               </dd>
             </div>
             <div>
-              <dt>{{ 'crm.fields.createdAt' | translate }}</dt>
+              <dt>{{ 'common.fields.createdAt' | translate }}</dt>
               <dd>
                 <bdi>{{ t.createdAt | date: dateFormat : undefined : lang() }}</bdi>
               </dd>
             </div>
             <div>
-              <dt>{{ 'crm.fields.updatedAt' | translate }}</dt>
+              <dt>{{ 'common.fields.updatedAt' | translate }}</dt>
               <dd>
                 <bdi>{{ t.updatedAt | date: dateFormat : undefined : lang() }}</bdi>
               </dd>
             </div>
             <div class="wide">
-              <dt>{{ 'crm.fields.notes' | translate }}</dt>
+              <dt>{{ 'common.fields.notes' | translate }}</dt>
               <dd>
                 <bdi>{{ t.notes || '—' }}</bdi>
               </dd>
@@ -188,7 +188,7 @@
           @if (canWrite()) {
             <div class="buttons">
               <button type="button" class="primary edit" (click)="startEdit()">
-                {{ 'crm.actions.edit' | translate }}
+                {{ 'common.actions.edit' | translate }}
               </button>
             </div>
           }
@@ -305,12 +305,12 @@
         <app-field-error [control]="form.controls.nationality" />
       </label>
       <label class="field">
-        <span>{{ 'crm.fields.email' | translate }}</span>
+        <span>{{ 'common.fields.email' | translate }}</span>
         <input type="email" formControlName="email" name="email" dir="ltr" autocomplete="off" />
         <app-field-error [control]="form.controls.email" />
       </label>
       <label class="field">
-        <span>{{ 'crm.fields.phone' | translate }}</span>
+        <span>{{ 'common.fields.phone' | translate }}</span>
         <input type="tel" formControlName="phone" name="phone" dir="ltr" autocomplete="off" />
         <app-field-error [control]="form.controls.phone" />
       </label>
@@ -335,7 +335,7 @@
         <app-field-error [control]="form.controls.emergencyContactPhone" />
       </label>
       <label class="field wide">
-        <span>{{ 'crm.fields.notes' | translate }}</span>
+        <span>{{ 'common.fields.notes' | translate }}</span>
         <textarea formControlName="notes" name="notes" rows="3"></textarea>
         <app-field-error [control]="form.controls.notes" />
       </label>
@@ -350,7 +350,7 @@
         }
         @if (e.stale) {
           <button type="button" class="reload" [disabled]="busy()" (click)="reloadAfterConflict()">
-            {{ 'crm.stale.reload' | translate }}
+            {{ 'common.stale.reload' | translate }}
           </button>
         }
       </p>
@@ -361,7 +361,7 @@
         {{ 'common.cancel' | translate }}
       </button>
       <button type="submit" class="primary save" [disabled]="busy()">
-        {{ (creating() ? 'crm.travelers.detail.create' : 'crm.actions.save') | translate }}
+        {{ (creating() ? 'crm.travelers.detail.create' : 'common.actions.save') | translate }}
       </button>
     </div>
   </form>
@@ -381,7 +381,7 @@
   <app-confirm-dialog
     titleKey="crm.travelers.detail.confirmArchive.title"
     messageKey="crm.travelers.detail.confirmArchive.message"
-    confirmKey="crm.actions.archive"
+    confirmKey="common.actions.archive"
     [subject]="traveler() ? traveler()!.lastName + ' ' + traveler()!.firstName : null"
     (confirmed)="archive()"
     (cancelled)="cancelArchive()"

@@ -24,6 +24,7 @@ import {
 import { currencyOptionsWith } from '../../core/i18n/currencies';
 import { LanguageService } from '../../core/i18n/language.service';
 import {
+  AMOUNT_ERROR_KEYS,
   Money,
   amountValidator,
   currencyDigits,
@@ -112,13 +113,6 @@ function periodOrdered(control: AbstractControl): ValidationErrors | null {
   return from && to && to < from ? { periodOrder: true } : null;
 }
 
-const AMOUNT_ERRORS = {
-  amountMalformed: 'suppliers.rates.errors.amountMalformed',
-  amountTooLarge: 'suppliers.rates.errors.amountTooLarge',
-  amountDecimals: 'suppliers.rates.errors.amountDecimals',
-  amountNotPositive: 'suppliers.rates.errors.amountNotPositive',
-  amountNoDecimals: 'suppliers.rates.errors.amountNoDecimals',
-} as const;
 const PERIOD_ERRORS = { periodOrder: 'suppliers.rates.errors.periodOrder' } as const;
 
 /** Chemins du corps (CreateRateRequest) -> controles du formulaire. */
@@ -160,7 +154,7 @@ export class ProductRates {
   protected readonly basisKey = rateBasisKey;
   protected readonly fieldValue = fieldValue;
   protected readonly periodFormat = PERIOD_FORMAT;
-  protected readonly amountErrors = AMOUNT_ERRORS;
+  protected readonly amountErrors = AMOUNT_ERROR_KEYS;
   protected readonly periodErrors = PERIOD_ERRORS;
   protected readonly lang = computed(() => this.language.current().code);
   protected readonly canEdit = computed(() => this.canWrite() && !this.productArchived());

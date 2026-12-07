@@ -20,7 +20,10 @@ const PROFILE = {
 
 /** Contenu de config.json (emetteur distinct de la valeur locale : il vient bien du fichier). */
 const CONFIG: AppConfig = {
-  oidc: { issuer: 'https://auth.example.test/realms/agencysuite', clientId: 'agencysuite-frontend' },
+  oidc: {
+    issuer: 'https://auth.example.test/realms/agencysuite',
+    clientId: 'agencysuite-frontend',
+  },
 };
 
 /** Lecture de config.json simulee (le service reel est teste dans app-config.spec.ts). */
@@ -220,7 +223,10 @@ describe('AuthService', () => {
   it('retry() reads the configuration again and uses the corrected file', async () => {
     config.load.mockRejectedValue(new AppConfigError('oidc.issuer'));
     const corrected: AppConfig = {
-      oidc: { issuer: 'https://auth2.example.test/realms/agencysuite', clientId: 'agencysuite-frontend' },
+      oidc: {
+        issuer: 'https://auth2.example.test/realms/agencysuite',
+        clientId: 'agencysuite-frontend',
+      },
     };
     config.reload.mockResolvedValue(corrected);
     const auth = TestBed.inject(AuthService);

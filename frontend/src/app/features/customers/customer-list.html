@@ -19,7 +19,7 @@
       [attr.aria-selected]="!params().archived"
       (click)="setArchived(false)"
     >
-      {{ 'crm.list.active' | translate }}
+      {{ 'common.list.active' | translate }}
     </button>
     <button
       type="button"
@@ -28,7 +28,7 @@
       [attr.aria-selected]="params().archived"
       (click)="setArchived(true)"
     >
-      {{ 'crm.list.archived' | translate }}
+      {{ 'common.list.archived' | translate }}
     </button>
   </div>
 
@@ -63,13 +63,13 @@
         }
         @if (unknownOwner()) {
           <option [value]="params().ownerUserId" selected>
-            {{ 'crm.owner.unknown' | translate }}
+            {{ 'common.owner.unknown' | translate }}
           </option>
         }
       </select>
     </label>
     <label class="field">
-      <span>{{ 'crm.list.sort.label' | translate }}</span>
+      <span>{{ 'common.list.sort.label' | translate }}</span>
       <select class="sort" (change)="setSort(fieldValue($event))">
         @for (s of sorts; track s) {
           <option [value]="s" [selected]="params().sort === s">
@@ -83,7 +83,7 @@
   @switch (state()) {
     @case ('error') {
       <div class="load-error" role="alert">
-        <span>{{ 'crm.list.loadError' | translate }}</span>
+        <span>{{ 'common.list.loadError' | translate }}</span>
         <button type="button" class="retry" (click)="retry()">
           {{ 'common.retry' | translate }}
         </button>
@@ -92,7 +92,7 @@
     @case ('ready') {
       @if (result(); as r) {
         @if (r.items.length === 0) {
-          <p class="empty">{{ 'crm.list.empty' | translate }}</p>
+          <p class="empty">{{ 'common.list.empty' | translate }}</p>
         } @else {
           <div class="table-wrapper">
             <table class="customers">
@@ -101,8 +101,8 @@
                   <th scope="col">{{ 'crm.customers.fields.name' | translate }}</th>
                   <th scope="col">{{ 'crm.customers.fields.type' | translate }}</th>
                   <th scope="col">{{ 'crm.customers.fields.city' | translate }}</th>
-                  <th scope="col">{{ 'crm.fields.phone' | translate }}</th>
-                  <th scope="col">{{ 'crm.fields.email' | translate }}</th>
+                  <th scope="col">{{ 'common.fields.phone' | translate }}</th>
+                  <th scope="col">{{ 'common.fields.email' | translate }}</th>
                   <th scope="col">{{ 'crm.customers.fields.owner' | translate }}</th>
                 </tr>
               </thead>

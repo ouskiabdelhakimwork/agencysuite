@@ -19,7 +19,7 @@
       <app-search-box labelKey="crm.travelers.customers.search" (search)="search($event)" />
       @if (candidates(); as found) {
         @if (found.length === 0) {
-          <p class="empty">{{ 'crm.list.empty' | translate }}</p>
+          <p class="empty">{{ 'common.list.empty' | translate }}</p>
         } @else {
           <ul class="results">
             @for (c of found; track c.id) {
@@ -29,7 +29,7 @@
                 >
                 <span class="badge">{{ typeKey(c.type) | translate }}</span>
                 <button type="button" class="link" [disabled]="busy()" (click)="link(c)">
-                  {{ 'crm.actions.link' | translate }}
+                  {{ 'common.actions.link' | translate }}
                 </button>
               </li>
             }
@@ -63,7 +63,7 @@
           <span class="badge">{{ typeKey(c.type) | translate }}</span>
           @if (canWrite()) {
             <button type="button" class="unlink" [disabled]="busy()" (click)="unlink(c)">
-              {{ 'crm.actions.unlink' | translate }}
+              {{ 'common.actions.unlink' | translate }}
             </button>
           }
         </li>

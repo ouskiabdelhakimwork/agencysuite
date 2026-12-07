@@ -84,7 +84,7 @@
               [disabled]="busy()"
               (click)="reloadAfterConflict()"
             >
-              {{ 'crm.stale.reload' | translate }}
+              {{ 'common.stale.reload' | translate }}
             </button>
           }
         </p>
@@ -95,7 +95,7 @@
           {{ 'common.cancel' | translate }}
         </button>
         <button type="submit" class="primary save-rate" [disabled]="busy()">
-          {{ 'crm.actions.save' | translate }}
+          {{ 'common.actions.save' | translate }}
         </button>
       </div>
     </form>
@@ -109,7 +109,7 @@
       [attr.aria-selected]="tab() === 'active'"
       (click)="selectTab('active')"
     >
-      {{ 'crm.list.active' | translate }}
+      {{ 'common.list.active' | translate }}
     </button>
     <button
       type="button"
@@ -118,7 +118,7 @@
       [attr.aria-selected]="tab() === 'archived'"
       (click)="selectTab('archived')"
     >
-      {{ 'crm.list.archived' | translate }}
+      {{ 'common.list.archived' | translate }}
     </button>
   </div>
 
@@ -138,7 +138,7 @@
   @switch (state()) {
     @case ('error') {
       <div class="load-error" role="alert">
-        <span>{{ 'crm.list.loadError' | translate }}</span>
+        <span>{{ 'common.list.loadError' | translate }}</span>
         <button type="button" class="retry" (click)="retry()">
           {{ 'common.retry' | translate }}
         </button>
@@ -156,7 +156,7 @@
                 <th scope="col">{{ 'suppliers.rates.fields.label' | translate }}</th>
                 <th scope="col" class="num">{{ 'suppliers.rates.fields.amount' | translate }}</th>
                 @if (canWrite()) {
-                  <th scope="col">{{ 'crm.list.actions' | translate }}</th>
+                  <th scope="col">{{ 'common.list.actions' | translate }}</th>
                 }
               </tr>
             </thead>
@@ -191,7 +191,7 @@
                               [disabled]="busy()"
                               (click)="restore(r)"
                             >
-                              {{ 'crm.actions.restore' | translate }}
+                              {{ 'common.actions.restore' | translate }}
                             </button>
                           } @else {
                             @if (canEdit()) {
@@ -201,7 +201,7 @@
                                 [disabled]="busy()"
                                 (click)="openEdit(r)"
                               >
-                                {{ 'crm.actions.edit' | translate }}
+                                {{ 'common.actions.edit' | translate }}
                               </button>
                             }
                             <button
@@ -210,7 +210,7 @@
                               [disabled]="busy()"
                               (click)="askArchive(r)"
                             >
-                              {{ 'crm.actions.archive' | translate }}
+                              {{ 'common.actions.archive' | translate }}
                             </button>
                           }
                         </div>
@@ -231,7 +231,7 @@
   <app-confirm-dialog
     titleKey="suppliers.rates.confirmArchive.title"
     messageKey="suppliers.rates.confirmArchive.message"
-    confirmKey="crm.actions.archive"
+    confirmKey="common.actions.archive"
     [subject]="archiveSubject(rate)"
     (confirmed)="confirmArchive()"
     (cancelled)="cancelArchive()"

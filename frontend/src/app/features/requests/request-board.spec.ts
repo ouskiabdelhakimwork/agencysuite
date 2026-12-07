@@ -352,7 +352,7 @@ describe('RequestBoard', () => {
     it('shows an error in a column and reloads it on "Retry"', async () => {
       await render({ failing: 'WON' });
 
-      expect(text('.column[data-status="WON"] .column-error span')).toBe(fr.crm.list.loadError);
+      expect(text('.column[data-status="WON"] .column-error span')).toBe(fr.common.list.loadError);
       expect(text('.column[data-status="NEW"] .column-empty')).toBe('Aucune demande.');
       column('WON').querySelector<HTMLButtonElement>('.retry')!.click();
       http

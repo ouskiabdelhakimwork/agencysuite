@@ -51,7 +51,7 @@ export const CUSTOMER_SEARCH_SIZE = 10;
       </div>
       @if (results(); as found) {
         @if (found.length === 0) {
-          <p class="empty">{{ 'crm.list.empty' | translate }}</p>
+          <p class="empty">{{ 'common.list.empty' | translate }}</p>
         } @else {
           <ul class="results">
             @for (c of found; track c.id) {
