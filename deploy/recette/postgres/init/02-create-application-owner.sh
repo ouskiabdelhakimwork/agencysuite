@@ -3,7 +3,8 @@
 #
 # Le super-utilisateur du conteneur (POSTGRES_USER) ne sert qu'a l'initialisation : le backend se
 # connecte avec ce compte-ci, qui est proprietaire de la base "agencysuite" mais :
-#   - NOSUPERUSER : pas de lecture des autres bases, pas de COPY ... PROGRAM, pas de CREATE EXTENSION ;
+#   - NOSUPERUSER : pas de lecture des autres bases, pas de COPY ... PROGRAM, pas de CREATE EXTENSION
+#                   sauf les extensions "de confiance" de PostgreSQL (btree_gist, migration V11) ;
 #   - CREATEROLE  : exige par la migration V3, qui cree le role applicatif agencysuite_app (NOLOGIN,
 #                   NOBYPASSRLS) puis fait "GRANT agencysuite_app TO CURRENT_USER" pour que le backend
 #                   puisse faire SET ROLE a chaque connexion (Row Level Security) ;

@@ -21,7 +21,8 @@ import ma.agencysuite.shared.persistence.AuthoredAgencyEntity;
  * <p>Regles portees par l'entite : periode {@code validTo >= validFrom} (aussi verifie en base) ;
  * montant strictement positif ; une periode passee est acceptee (saisie d'historique). Le
  * non-chevauchement avec les autres tarifs de la meme prestation et de la meme base est une regle
- * du cas d'usage (sous verrou de la prestation). Pas de suppression : archivage et restauration.
+ * du cas d'usage (sous verrou de la prestation), doublee en base par la contrainte d'exclusion
+ * {@code ex_rate_no_overlap} (migration V11). Pas de suppression : archivage et restauration.
  */
 @Entity
 @Table(name = "rate")

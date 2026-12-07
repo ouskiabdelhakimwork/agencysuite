@@ -16,9 +16,14 @@ import ma.agencysuite.supplier.domain.Supplier;
 import ma.agencysuite.supplier.infrastructure.ProductRepository;
 import ma.agencysuite.supplier.infrastructure.RateRepository;
 import ma.agencysuite.supplier.infrastructure.RateSpecifications;
+import ma.agencysuite.supplier.infrastructure.SupplierConstraints;
 import ma.agencysuite.supplier.infrastructure.SupplierRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Tarifs d'achat des prestations : liste, creation, modification, archivage et restauration.
@@ -27,8 +32,9 @@ import org.springframework.transaction.annotation.Transactional;
  * jamais de jour commun (dates incluses). Le controle est fait dans l'application, apres avoir pose
  * un verrou pessimiste ({@code SELECT ... FOR UPDATE}) sur la ligne de la prestation : deux
  * ecritures simultanees de tarifs d'une meme prestation sont serialisees, la seconde voit le tarif
- * valide par la premiere. Pas de contrainte d'exclusion en base (btree_gist non confirme,
- * TODO(etape-12) dans V9).
+ * valide par la premiere. Seconde barriere en base (migration V11) : la contrainte d'exclusion
+ * {@code ex_rate_no_overlap} refuse toute ecriture qui aurait echappe au verrou ; sa violation donne
+ * la meme reponse que le controle applicatif (409 rate-overlap), jamais une erreur 500.
  *
  * <p>Devise : celle envoyee, sinon celle du fournisseur a la creation (et celle du tarif a la
  * modification). Montant exact, strictement positif, jamais arrondi. Pas d'audit des tarifs a ce lot.
@@ -48,11 +54,17 @@ public class RateBook {
     private final ProductRepository products;
     private final SupplierRepository suppliers;
     private final RateRepository rates;
+    /** Lecture dans une nouvelle transaction : apres une erreur de la base, la transaction en cours est abandonnee. */
+    private final TransactionTemplate conflictLookup;
 
-    RateBook(ProductRepository products, SupplierRepository suppliers, RateRepository rates) {
+    RateBook(ProductRepository products, SupplierRepository suppliers, RateRepository rates,
+            PlatformTransactionManager transactionManager) {
         this.products = products;
         this.suppliers = suppliers;
         this.rates = rates;
+        this.conflictLookup = new TransactionTemplate(transactionManager);
+        this.conflictLookup.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        this.conflictLookup.setReadOnly(true);
     }
 
     /**
@@ -78,7 +90,9 @@ public class RateBook {
         Supplier supplier = suppliers.findById(product.getSupplierId()).orElseThrow();
         RateData data = toData(input, supplier.getDefaultCurrency());
         rejectOverlap(product.getId(), data.basis(), data.validFrom(), data.validTo(), NO_RATE);
-        return rates.saveAndFlush(Rate.create(product.getId(), data));
+        Rate rate = Rate.create(product.getId(), data);
+        flushChecked(rate, () -> rates.saveAndFlush(rate));
+        return rate;
     }
 
     /**
@@ -99,7 +113,7 @@ public class RateBook {
             rejectOverlap(product.getId(), data.basis(), data.validFrom(), data.validTo(), rate.getId());
         }
         rate.update(data);
-        rates.flush();
+        flushChecked(rate, rates::flush);
         return rate;
     }
 
@@ -121,7 +135,7 @@ public class RateBook {
         if (rate.isArchived()) {
             rejectOverlap(product.getId(), rate.getBasis(), rate.getValidFrom(), rate.getValidTo(), rate.getId());
             rate.restore();
-            rates.flush();
+            flushChecked(rate, rates::flush);
         }
         return rate;
     }
@@ -135,6 +149,31 @@ public class RateBook {
         List<Rate> overlapping = rates.findOverlapping(productId, basis, from, to, self);
         if (!overlapping.isEmpty()) {
             Rate conflict = overlapping.getFirst();
+            throw new RateOverlapException(conflict.getId(), conflict.getValidFrom(), conflict.getValidTo());
+        }
+    }
+
+    /**
+     * Ecrit les changements du tarif. Si la contrainte d'exclusion de la base ({@code ex_rate_no_overlap},
+     * V11) les refuse, une ecriture a echappe au verrou de la prestation : meme reponse que le controle
+     * applicatif, avec le tarif en conflit (lu apres coup, dans une nouvelle transaction). Toute autre
+     * violation de contrainte reste une erreur imprevue.
+     */
+    private void flushChecked(Rate rate, Runnable flush) {
+        try {
+            flush.run();
+        } catch (DataIntegrityViolationException e) {
+            if (!SupplierConstraints.isRateOverlap(e)) {
+                throw e;
+            }
+            // Le tarif en conflit etait valide quand la base a refuse l'ecriture ; s'il a disparu depuis
+            // (archive entre-temps), cas pratiquement impossible, l'erreur d'origine est conservee.
+            Rate conflict = conflictLookup.execute(status -> rates.findOverlapping(rate.getProductId(),
+                    rate.getBasis(), rate.getValidFrom(), rate.getValidTo(), rate.getId()).stream().findFirst()
+                    .orElse(null));
+            if (conflict == null) {
+                throw e;
+            }
             throw new RateOverlapException(conflict.getId(), conflict.getValidFrom(), conflict.getValidTo());
         }
     }
