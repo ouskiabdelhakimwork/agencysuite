@@ -1,0 +1,77 @@
+// Base : mise en page de référence, typographie, focus. Propriétés CSS logiques uniquement
+// (margin-inline-start, padding-block, inset-inline-end...) : l'interface se retourne d'elle-même
+// en arabe. Aucune couleur en dur : tout vient des jetons (_tokens.scss).
+//
+// Les éléments nus sont stylés avec :where() (spécificité nulle) : une règle de composant, même
+// simple, l'emporte toujours sans avoir à la renforcer.
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--font-text);
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--surface-page);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+// L'arabe gagne en lisibilité avec un interligne un peu plus grand.
+html[lang='ar'] {
+  line-height: 1.7;
+}
+
+body {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+:where(h1, h2, h3, h4) {
+  margin-block: 0;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+:where(h1) {
+  font-size: 1.75rem;
+}
+
+:where(h2) {
+  font-size: 1.125rem;
+}
+
+:where(h3) {
+  font-size: 1rem;
+}
+
+:where(a) {
+  color: var(--text);
+  text-underline-offset: 0.2em;
+}
+
+:where(a:hover) {
+  text-decoration-thickness: 2px;
+}
+
+// Focus visible partout : anneau net sur fond clair ; le menu foncé le redéfinit (--focus-ring-on-dark).
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+// Pas d'animation pour qui l'a demandé (le spinner reste un anneau fixe, porteur de role="status").
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

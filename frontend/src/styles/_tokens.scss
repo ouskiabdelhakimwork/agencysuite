@@ -1,0 +1,97 @@
+// Jetons de design (habillage de l'interface, plan « Habillage de l'interface », section 3).
+//
+// Règle : ce fichier est le SEUL endroit où une couleur est écrite en valeur (hexadécimal, rgb()).
+// Partout ailleurs, y compris les styles de composants, on écrit var(--jeton). Le test
+// core/design/design-tokens.spec.ts le vérifie, ainsi que le contraste AA (4,5:1) de chaque paire
+// texte / fond utilisée.
+//
+// Personnalisation par agence (US-108) : seules --brand-primary et --brand-secondary, avec ce qui
+// en dérive (--nav-active-bg, --accent-soft, --brand-primary-strong), sont remplaçables. Les
+// couleurs de sens (success, danger, warning, info, violet) restent fixes (ADR-44).
+//
+// Valeurs relevées sur la maquette (docs/maquettes/), corrigées seulement quand le contraste AA
+// n'est pas atteint (teinte et saturation conservées, seule la luminosité change) :
+//   --brand-primary-strong  #ed1c24 -> #eb131b  (texte blanc : 4,38 -> 4,52)
+//   --text-muted            #7c82b8 -> #636aaa  (sur blanc 3,66 -> 5,03 ; sur la page 3,42 -> 4,70)
+//   --nav-section           #535788 -> #7b7fae  (sur le menu 2,54 -> 4,51)
+//   --success               #13804a -> #137e49  (sur sa pastille pâle 4,43 -> 4,54 ; absent du plan)
+
+:root {
+  // --- Marque ------------------------------------------------------------------------------
+  // Accent sans texte dessus : puce active du menu, barres, logo. Jamais en fond d'un texte.
+  --brand-primary: #ed1c24;
+  // Fond des boutons principaux (texte blanc).
+  --brand-primary-strong: #eb131b;
+  // Menu latéral, en-tête mobile.
+  --brand-secondary: #14163f;
+  // Élément actif du menu.
+  --nav-active-bg: #3b1739;
+  // Avatar, barres.
+  --accent-soft: #2e3374;
+
+  // --- Menu latéral --------------------------------------------------------------------------
+  --nav-text: #aeb3d8;
+  --nav-section: #7b7fae;
+
+  // --- Surfaces, bordures, texte -------------------------------------------------------------
+  --surface-page: #f6f7fb;
+  --surface-card: #ffffff;
+  --surface-subtle: #f1f2f7;
+  --border: #e2e5ee;
+  // Bordure des champs et des boutons secondaires. La maquette a #cbd0dd (1,5:1 sur blanc) ; WCAG
+  // 1.4.11 demande 3:1 pour identifier un composant : #868baa, 3,34:1 sur carte, 3,12:1 sur la page.
+  --border-strong: #868baa;
+  --divider: #eef0f5;
+  --text: #14163f;
+  --text-muted: #636aaa;
+  // Texte posé sur un fond de couleur (boutons, avatar, élément actif du menu).
+  --on-color: #ffffff;
+
+  // --- Couleurs de sens (fixes) --------------------------------------------------------------
+  --success: #137e49;
+  --success-bg: #e3f6ec;
+  --danger: #c4141b;
+  --danger-bg: #fde8e9;
+  --warning: #9a6400;
+  --warning-bg: #fff4db;
+  --neutral-bg: #eceef8;
+  --neutral-text: #4a4f78;
+  // Statuts de demande « Nouvelle » et « Devis envoyé » (pas de teinte équivalente dans les quatre
+  // variantes de la maquette).
+  --info: #1d4ed8;
+  --info-bg: #e8efff;
+  --violet: #7c1d6f;
+  --violet-bg: #f2e8f1;
+
+  // --- Focus, ombres, voile ------------------------------------------------------------------
+  --focus-ring: var(--brand-secondary);
+  --focus-ring-on-dark: var(--on-color);
+  --shadow-card: 0 1px 2px rgb(20 22 63 / 6%);
+  --shadow-popover: 0 0.5rem 1.5rem rgb(20 22 63 / 16%);
+  --backdrop: rgb(20 22 63 / 45%);
+
+  // --- Formes et gabarits --------------------------------------------------------------------
+  --radius-card: 0.75rem;
+  --radius-control: 0.5rem;
+  --radius-pill: 999px;
+  --control-height: 2.5rem;
+  --header-height: 4rem;
+  --nav-width: 16.25rem;
+
+  // --- Polices (hébergées : voir styles/fonts/README.md) -------------------------------------
+  --font-heading: 'DM Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-text: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  // Petites capitales espacées des titres de section et en-têtes de tableau. Inadaptées à
+  // l'arabe (écriture liée, sans capitales) : neutralisées ci-dessous.
+  --caps-transform: uppercase;
+  --caps-spacing: 0.08em;
+}
+
+html[lang='ar'] {
+  // Noto Sans Arabic pour l'arabe ; Inter prend le relais pour les caractères latins et les chiffres
+  // (chiffres latins, ADR-15), absents du sous-ensemble arabe.
+  --font-heading: 'Noto Sans Arabic', 'DM Sans', 'Inter', system-ui, 'Segoe UI', Tahoma, sans-serif;
+  --font-text: 'Noto Sans Arabic', 'Inter', system-ui, 'Segoe UI', Tahoma, sans-serif;
+  --caps-transform: none;
+  --caps-spacing: 0;
+}
