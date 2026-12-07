@@ -37,6 +37,8 @@ export interface SupplierRef {
   readonly id: string;
   readonly name: string;
   readonly archived: boolean;
+  /** Devise proposee pour un nouveau tarif de ses prestations (code ISO 4217). */
+  readonly defaultCurrency: string;
 }
 
 export interface ProductItem {

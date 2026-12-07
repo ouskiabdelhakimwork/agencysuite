@@ -57,11 +57,14 @@ final class SupplierResponses {
         }
     }
 
-    /** Fournisseur d'une prestation, en abrege. */
-    record SupplierRef(UUID id, String name, boolean archived) {
+    /**
+     * Fournisseur d'une prestation, en abrege ; {@code defaultCurrency} : devise proposee pour un
+     * nouveau tarif (evite un appel a la fiche du fournisseur).
+     */
+    record SupplierRef(UUID id, String name, boolean archived, String defaultCurrency) {
 
         static SupplierRef from(Supplier s) {
-            return new SupplierRef(s.getId(), s.getName(), s.isArchived());
+            return new SupplierRef(s.getId(), s.getName(), s.isArchived(), s.getDefaultCurrency());
         }
     }
 

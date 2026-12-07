@@ -6,7 +6,6 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { Observable, firstValueFrom, map } from 'rxjs';
 import { isUuid } from '../../core/api/crm';
 import { ProductFields, ProductResponse, ProductsApi } from '../../core/api/products-api';
-import { SuppliersApi } from '../../core/api/suppliers-api';
 import { CurrentUserService } from '../../core/auth/current-user.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import {
@@ -28,8 +27,8 @@ type DetailState = 'loading' | 'ready' | 'not-found' | 'error';
 /**
  * Fiche prestation (`/products/:id`) : titre dans la langue de l'interface avec repli, type, lien
  * vers le fournisseur ; nom et description en FR / AR / EN ; archivage avec confirmation ;
- * tarifs. La devise par defaut des nouveaux tarifs est celle du fournisseur (lue sur sa fiche,
- * la prestation n'en donne que l'abrege).
+ * tarifs. La devise par defaut des nouveaux tarifs est celle du fournisseur, portee par la
+ * reference du fournisseur que renvoie la prestation (aucun appel de plus).
  */
 @Component({
   selector: 'app-product-detail',
@@ -47,7 +46,6 @@ type DetailState = 'loading' | 'ready' | 'not-found' | 'error';
 })
 export class ProductDetail {
   private readonly api = inject(ProductsApi);
-  private readonly suppliers = inject(SuppliersApi);
   private readonly currentUser = inject(CurrentUserService);
   private readonly language = inject(LanguageService);
   private readonly route = inject(ActivatedRoute);
@@ -60,8 +58,6 @@ export class ProductDetail {
 
   protected readonly state = signal<DetailState>('loading');
   protected readonly product = signal<ProductResponse | null>(null);
-  /** Devise par defaut du fournisseur ; null tant qu'elle n'est pas connue. */
-  protected readonly supplierCurrency = signal<string | null>(null);
   protected readonly editing = signal(false);
   protected readonly busy = signal(false);
   /** Erreur du dernier enregistrement, affichee par le formulaire (champs et bandeau). */
@@ -107,19 +103,8 @@ export class ProductDetail {
       const product = await firstValueFrom(this.api.get(id));
       this.product.set(product);
       this.state.set('ready');
-      void this.loadSupplierCurrency(product.supplier.id);
     } catch (error) {
       this.state.set(isNotFound(error) ? 'not-found' : 'error');
-    }
-  }
-
-  /** Sans la fiche du fournisseur, la devise d'un nouveau tarif reste a choisir. */
-  private async loadSupplierCurrency(supplierId: string): Promise<void> {
-    try {
-      const supplier = await firstValueFrom(this.suppliers.get(supplierId));
-      this.supplierCurrency.set(supplier.defaultCurrency);
-    } catch {
-      this.supplierCurrency.set(null);
     }
   }
 

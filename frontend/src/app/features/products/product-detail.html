@@ -140,7 +140,7 @@
         <app-product-rates
           [productId]="p.id"
           [productArchived]="p.archived"
-          [defaultCurrency]="supplierCurrency()"
+          [defaultCurrency]="p.supplier.defaultCurrency"
           [canWrite]="canWrite()"
         />
       }

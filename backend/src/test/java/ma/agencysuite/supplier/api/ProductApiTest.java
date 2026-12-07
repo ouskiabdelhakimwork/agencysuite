@@ -82,6 +82,7 @@ class ProductApiTest {
                 .andExpect(jsonPath("$.supplier.id").value(riad.toString()))
                 .andExpect(jsonPath("$.supplier.name").value("Riad Atlas Test"))
                 .andExpect(jsonPath("$.supplier.archived").value(false))
+                .andExpect(jsonPath("$.supplier.defaultCurrency").value("MAD"))
                 .andExpect(jsonPath("$.rates").isEmpty())
                 .andExpect(jsonPath("$.version").value(0))
                 .andExpect(jsonPath("$", not(hasKey("searchKey"))))
@@ -212,6 +213,41 @@ class ProductApiTest {
                 .andExpect(jsonPath("$.version").value(1));
         api.listProducts(agency(agencyA), "q", "double room").andExpect(jsonPath("$.totalElements").value(1));
         expectProblem(api.updateProduct(agency(agencyA), id, 0, room("Perimee")), 409, "stale-version");
+    }
+
+    @Test
+    void theSupplierReferenceCarriesItsDefaultCurrencyInTheProductAndInTheList() throws Exception {
+        UUID euroRiad = api.createSupplierOk(agency(agencyA),
+                with(supplier("RIAD", "Riad Euro Test"), "defaultCurrency", "EUR"));
+        UUID id = api.createProductOk(agency(agencyA), euroRiad, room("Chambre double"));
+
+        api.getProduct(agency(agencyA), id).andExpect(jsonPath("$.supplier.defaultCurrency").value("EUR"));
+        api.listProducts(agency(agencyA), "supplierId", euroRiad.toString())
+                .andExpect(jsonPath("$.items[0].supplier.defaultCurrency").value("EUR"));
+        // La devise suit le fournisseur (modifiee sur sa fiche, relue avec la prestation).
+        var update = with(supplier("RIAD", "Riad Euro Test"), "defaultCurrency", "MAD");
+        api.updateSupplier(agency(agencyA), euroRiad, 0, update).andExpect(status().isOk());
+        api.getProduct(agency(agencyA), id).andExpect(jsonPath("$.supplier.defaultCurrency").value("MAD"));
+    }
+
+    @Test
+    void theDefaultCurrencyOfASupplierDoesNotLeakToAnotherAgency() throws Exception {
+        UUID euroRiad = api.createSupplierOk(agency(agencyA),
+                with(supplier("RIAD", "Riad Euro Test"), "defaultCurrency", "EUR"));
+        UUID id = api.createProductOk(agency(agencyA), euroRiad, room("Chambre secrete"));
+        UUID dollarHotel = api.createSupplierOk(agency(agencyB),
+                with(supplier("HOTEL", "Hotel Dollar Test"), "defaultCurrency", "USD"));
+        UUID ownProduct = api.createProductOk(agency(agencyB), dollarHotel, room("Chambre B"));
+
+        // L'agence B ne lit pas la prestation de A (donc pas la devise de son fournisseur) ...
+        expectProblem(api.getProduct(agency(agencyB), id), 404, "not-found");
+        api.listProducts(agency(agencyB))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.items[0].id").value(ownProduct.toString()))
+                .andExpect(jsonPath("$.items[0].supplier.defaultCurrency").value("USD"));
+        // ... et chaque agence ne voit que la devise de ses propres fournisseurs.
+        api.getProduct(agency(agencyA), id).andExpect(jsonPath("$.supplier.defaultCurrency").value("EUR"));
+        api.getProduct(agency(agencyB), ownProduct).andExpect(jsonPath("$.supplier.defaultCurrency").value("USD"));
     }
 
     @Test

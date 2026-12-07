@@ -56,14 +56,14 @@ const PRODUCT_ITEMS: ProductItem[] = [
     id: P1,
     type: 'ACCOMMODATION',
     name: { fr: 'Chambre double', ar: 'غرفة مزدوجة' },
-    supplier: { id: S1, name: 'Riad Atlas Test', archived: false },
+    supplier: { id: S1, name: 'Riad Atlas Test', archived: false, defaultCurrency: 'EUR' },
     archived: false,
   },
   {
     id: P2,
     type: 'CATERING',
     name: { ar: 'عشاء مغربي' },
-    supplier: { id: S1, name: 'Riad Atlas Test', archived: false },
+    supplier: { id: S1, name: 'Riad Atlas Test', archived: false, defaultCurrency: 'EUR' },
     archived: false,
   },
 ];

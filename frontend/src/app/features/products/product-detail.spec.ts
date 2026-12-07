@@ -34,7 +34,7 @@ const CONFLICT = { status: 409, statusText: 'Conflict' };
 
 const PRODUCT: ProductResponse = {
   id: P1,
-  supplier: { id: S1, name: 'Riad Atlas Test', archived: false },
+  supplier: { id: S1, name: 'Riad Atlas Test', archived: false, defaultCurrency: 'EUR' },
   type: 'ACCOMMODATION',
   name: { fr: 'Chambre double', ar: 'غرفة مزدوجة' },
   description: { fr: 'Vue sur le jardin' },
@@ -147,7 +147,6 @@ describe('ProductDetail', () => {
       rates?: RateResponse[];
       permissions?: string[];
       lang?: string;
-      supplierCurrency?: string | null;
     } = {},
   ): Promise<TestRequest> {
     const product = options.product ?? PRODUCT;
@@ -177,16 +176,9 @@ describe('ProductDetail', () => {
     el = harness.routeNativeElement!;
     http.expectOne(`/api/v1/products/${product.id}`).flush(product);
     await settle();
-    // Devise par defaut des nouveaux tarifs : lue sur la fiche du fournisseur.
-    const supplier = http.expectOne(`/api/v1/suppliers/${product.supplier.id}`);
-    if (options.supplierCurrency === null) {
-      supplier.flush({}, { status: 500, statusText: 'x' });
-    } else {
-      supplier.flush({
-        id: product.supplier.id,
-        defaultCurrency: options.supplierCurrency ?? 'EUR',
-      });
-    }
+    // Un seul appel pour la prestation : la devise par defaut du fournisseur arrive avec elle
+    // (aucune lecture de la fiche du fournisseur), puis la liste des tarifs.
+    http.expectNone((r) => r.url.startsWith('/api/v1/suppliers'));
     const rates = ratesRequest(product.id);
     rates.flush(options.rates ?? RATES);
     await settle();
@@ -816,17 +808,16 @@ describe('ProductDetail', () => {
       );
     });
 
-    it("asks for the currency when the supplier's default is unknown", async () => {
-      await render({ supplierCurrency: null });
+    it("proposes the supplier's default currency, carried by the product, without reading the supplier", async () => {
+      await render({
+        product: { ...PRODUCT, supplier: { ...PRODUCT.supplier, defaultCurrency: 'MAD' } },
+      });
       await openNewRate();
 
-      expect(inputValue('.rate-form select[name="currency"]')).toBe('');
-      await fillRate({ validFrom: '2027-07-01', validTo: '2027-07-31', amount: '95' });
-      await submit('form.rate-form');
-      http.expectNone((r) => r.method === 'POST');
-      expect(text('.rate-form select[name="currency"] + app-field-error')).toBe(
-        fr.common.form.required,
-      );
+      expect(inputValue('.rate-form select[name="currency"]')).toBe('MAD');
+      // render() a deja verifie qu'aucun appel n'a ete fait a /api/v1/suppliers ; http.verify()
+      // (afterEach) verifie qu'il n'en reste aucun en attente.
+      http.expectNone((r) => r.url.startsWith('/api/v1/suppliers'));
     });
   });
 });
