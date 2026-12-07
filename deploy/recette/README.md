@@ -191,7 +191,8 @@ function Invoke-Kcadm([string]$Script) {
     docker run --rm --network agencysuite-recette_edge -e KCADM_USER -e KCADM_PASSWORD `
         -e "SCRIPT_B64=$(ConvertTo-Base64 ($head + $Script))" --entrypoint sh $kcImage -c 'echo "$SCRIPT_B64" | base64 -d | sh'
 }
-# Exécute du SQL sur la base de l'application, avec le compte propriétaire des tables.
+# Exécute du SQL sur la base de l'application, avec le super-utilisateur du conteneur (POSTGRES_USER),
+# et non avec le propriétaire des tables (agencysuite_owner).
 function Invoke-Psql([string]$Sql) {
     docker compose exec -T -e "SQL_B64=$(ConvertTo-Base64 $Sql)" postgres sh -c 'echo "$SQL_B64" | base64 -d | psql -U "$POSTGRES_USER" -d agencysuite -v ON_ERROR_STOP=1'
 }
@@ -347,6 +348,88 @@ docker compose down -v              # TOUT effacer : bases, realms, certificats 
 - **Journaux** : `docker compose logs <service> --tail 50`. Rotation Docker : 3 fichiers de 10 Mo par service. Les journaux de Keycloak ne contiennent pas les connexions (écouteur `jboss-logging` retiré des realms) ; les événements se consultent dans la console (*Events*).
 - **Mémoire** : `docker stats --no-stream`.
 
+## Mettre à jour Keycloak
+
+Keycloak **migre sa base au démarrage** : une fois démarrée avec la nouvelle version, la base ne peut plus servir à l'ancienne. Le retour arrière demande donc **deux** choses (l'ancienne image et la sauvegarde de la base), d'où la sauvegarde d'abord. Prévoir une coupure : personne ne peut se connecter pendant que Keycloak redémarre (1 à 2 minutes). La base `agencysuite` n'est pas concernée.
+
+Les commandes ci-dessous ont été essayées sur la pile locale (sauvegarde, lecture du fichier, restauration). Elles supposent la même fenêtre PowerShell que l'essai local (`$env:COMPOSE_FILE` posé, fonction `ConvertTo-Base64` définie dans « Premier démarrage »). Sur le VPS, la variante bash est donnée à côté.
+
+1. **Lire les notes de version et de migration de la version visée** (documentation Keycloak : *Release notes* et *Upgrading Guide*, pour chaque version entre l'actuelle et la visée) : changements incompatibles, options de configuration supprimées ou renommées, étapes intermédiaires éventuelles entre deux versions éloignées. Comparer avec `kc.sh build --help` de la nouvelle version : les options figées dans `deploy/keycloak/Dockerfile` (`KC_DB`, `KC_HEALTH_ENABLED`) doivent toujours exister.
+
+2. **Sauvegarder la base `keycloak` AVANT** : un fichier **hors du dépôt**, dans un dossier à droits restreints (le compte courant seul). Il contient des **secrets** : hachages de mots de passe, secrets de clients, clés de signature des realms.
+
+   ```powershell
+   $dir = Join-Path $env:USERPROFILE 'sauvegardes-keycloak'                       # hors du dépôt
+   New-Item -ItemType Directory -Force $dir | Out-Null
+   icacls $dir /inheritance:r /grant:r "${env:USERNAME}:(OI)(CI)F" | Out-Null     # droits restreints : ce compte seulement
+   $dump = Join-Path $dir ('keycloak-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.dump')
+   # Le fichier passe par le dossier du volume de données : `docker cp` ne lit pas le /tmp du conteneur (tmpfs).
+   docker compose exec -T postgres sh -c 'PGPASSWORD="$KEYCLOAK_DB_PASSWORD" pg_dump -h 127.0.0.1 -U keycloak -d keycloak -Fc -f /var/lib/postgresql/keycloak.dump'
+   docker compose cp postgres:/var/lib/postgresql/keycloak.dump $dump
+   docker compose exec -T postgres rm -f /var/lib/postgresql/keycloak.dump
+   ```
+
+   ```sh
+   # VPS (bash)
+   umask 077; dir=~/sauvegardes-keycloak; mkdir -p "$dir"; chmod 700 "$dir"
+   dump="$dir/keycloak-$(date +%Y%m%d-%H%M%S).dump"
+   docker compose exec -T postgres sh -c 'PGPASSWORD="$KEYCLOAK_DB_PASSWORD" pg_dump -h 127.0.0.1 -U keycloak -d keycloak -Fc -f /var/lib/postgresql/keycloak.dump'
+   docker compose cp postgres:/var/lib/postgresql/keycloak.dump "$dump"
+   docker compose exec -T postgres rm -f /var/lib/postgresql/keycloak.dump
+   ```
+
+   **Contrôle** : le fichier n'est pas vide et `pg_restore` sait le lire (il liste les objets, rien n'est restauré). Sur la base de l'essai local : environ 280 Ko et 547 objets.
+
+   ```powershell
+   (Get-Item $dump).Length
+   docker compose cp $dump postgres:/var/lib/postgresql/controle.dump
+   docker compose exec -T postgres sh -c 'pg_restore -l /var/lib/postgresql/controle.dump | grep -c .'
+   docker compose exec -T postgres rm -f /var/lib/postgresql/controle.dump
+   ```
+
+   En bash, remplacer `$dump` par `"$dump"` et `(Get-Item $dump).Length` par `ls -l "$dump"`.
+
+3. **Changer la version** dans `deploy/keycloak/Dockerfile` : les **deux** lignes `FROM quay.io/keycloak/keycloak:<version>` (étape de build et image finale), puis la même version dans `deploy/docker-compose.yml` (pile de développement), pour que les deux restent alignées. Commiter et pousser sur `main` : la CI (`keycloak-image.yml`) construit l'image, l'analyse (Trivy) et la publie. Relever l'étiquette `sha-…` dans le résumé du job, la mettre dans `.env` (`KEYCLOAK_TAG=sha-…`, les autres étiquettes ne bougent pas), puis :
+
+   ```powershell
+   docker compose config --images          # contrôle : seule l'image de Keycloak change
+   docker compose pull keycloak
+   docker compose up -d keycloak           # seul Keycloak est recréé
+   docker compose logs keycloak --tail 50  # la migration de la base se lit ici ; healthy en 1 à 2 minutes
+   ```
+
+   Essai local : `docker build -t local/agencysuite-keycloak:local deploy\keycloak`, puis `docker compose up -d keycloak` (pas de `pull`).
+
+4. **Vérifier** : `docker compose ps` (Keycloak `healthy`) ; la **connexion** d'un utilisateur de l'agence ; une **invitation** (*Administration > Utilisateurs* ; l'e-mail arrive dans Mailpit en essai local) ; la **console** d'administration sur `127.0.0.1:<KC_ADMIN_PORT>` (réalm `master` et réalms `agencysuite`, `platform`) ; `curl.exe -sk https://auth.recette.localhost:8443/realms/agencysuite/.well-known/openid-configuration` : l'émetteur (`issuer`) est inchangé.
+
+5. **Supprimer la sauvegarde** une fois la mise à jour validée : `Remove-Item $dump` (bash : `rm "$dump"`). Elle contient des secrets : ne la copier nulle part, ne pas la laisser traîner. Ne la supprimer qu'après la validation de l'étape 4 : c'est elle qui permet le retour arrière.
+
+6. **Retour arrière** (la mise à jour échoue ou la validation ne passe pas) : arrêter Keycloak, **restaurer la sauvegarde**, puis revenir à l'étiquette précédente (l'ancienne valeur de `KEYCLOAK_TAG` ou de `IMAGE_TAG` dans `.env` ; les `sha-…` ne sont pas supprimées).
+
+   ```powershell
+   docker compose stop keycloak
+   $sql = "DROP DATABASE keycloak;`nCREATE DATABASE keycloak OWNER keycloak;"
+   docker compose exec -T -e "SQL_B64=$(ConvertTo-Base64 $sql)" postgres sh -c 'echo "$SQL_B64" | base64 -d | psql -U "$POSTGRES_USER" -d postgres -v ON_ERROR_STOP=1'
+   docker compose cp $dump postgres:/var/lib/postgresql/keycloak.dump
+   docker compose exec -T postgres sh -c 'PGPASSWORD="$KEYCLOAK_DB_PASSWORD" pg_restore -h 127.0.0.1 -U keycloak -d keycloak --no-owner --exit-on-error /var/lib/postgresql/keycloak.dump'
+   docker compose exec -T postgres rm -f /var/lib/postgresql/keycloak.dump
+   # puis : remettre l'ancienne étiquette dans .env, et
+   docker compose up -d keycloak
+   ```
+
+   ```sh
+   # VPS (bash)
+   docker compose stop keycloak
+   docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d postgres -v ON_ERROR_STOP=1 -c "DROP DATABASE keycloak" -c "CREATE DATABASE keycloak OWNER keycloak"'
+   docker compose cp "$dump" postgres:/var/lib/postgresql/keycloak.dump
+   docker compose exec -T postgres sh -c 'PGPASSWORD="$KEYCLOAK_DB_PASSWORD" pg_restore -h 127.0.0.1 -U keycloak -d keycloak --no-owner --exit-on-error /var/lib/postgresql/keycloak.dump'
+   docker compose exec -T postgres rm -f /var/lib/postgresql/keycloak.dump
+   ```
+
+   `DROP DATABASE` échoue tant qu'une connexion est ouverte : Keycloak doit être arrêté. Aucune ligne d'erreur ne doit sortir de `pg_restore`. Essayé sur la pile locale : après une table ajoutée à la base *après* la sauvegarde, la restauration a rendu les realms, utilisateurs, clients et identifiants identiques (comptages et empreinte) et supprimé la table ajoutée.
+
+   Si le fichier de sauvegarde a été perdu, il n'y a pas de retour arrière propre : l'ancienne version de Keycloak ne démarre pas sur une base déjà migrée.
+
 ## Choix et points de vigilance
 
 - **Keycloak** (documentation 26.8, guides *Configuring the hostname (v2)* et *Importing and exporting realms*) :
@@ -358,7 +441,7 @@ docker compose down -v              # TOUT effacer : bases, realms, certificats 
 - **Console publiée par Caddy, pas par Keycloak** : un conteneur relié à `edge` et à `data` (réseau `internal`) reçoit, pour un port publié, **deux** règles de redirection de Docker : l'une vers son adresse du réseau `edge`, l'autre vers son adresse du réseau interne, injoignable. Selon l'ordre dans lequel Docker joint les réseaux, le port marchait ou non (constaté : timeout après certaines recréations). Caddy n'est que sur `edge` : son port est publié par une seule route, comme le 443. Ne pas remettre de `ports:` sur `keycloak` ni sur `backend`.
 - **Realm `master`** : il a pour Frontend URL l'adresse de la console (étape 1) et Caddy répond 404 à `/realms/master*` sur le site public : ni sa page de connexion ni son API ne sont joignables d'Internet. La connexion à la console ne passe que par `127.0.0.1:<port>` (tunnel SSH, même port local). Il reste à protéger les comptes `master` par un mot de passe long, la double authentification (étape 7) et la détection de force brute (étape 1). Ce réglage est un attribut du realm, stocké dans la base de Keycloak : il se refait après `down -v`.
 - **CSP** : `style-src 'unsafe-inline'` est un compromis assumé (Angular injecte les styles des composants en balises `<style>`). Dette : une nonce demanderait de réécrire `index.html` à chaque requête. `script-src 'self'` est strict : `angular.json` désactive l'inlining des CSS critiques (`inlineCritical: false`), qui ajoutait un `<script>` en ligne.
-- **Connexion à PostgreSQL** : le backend se connecte avec `AGENCYSUITE_DB_USER` (par défaut `agencysuite_owner`), propriétaire de la base `agencysuite` mais **non super-utilisateur**, avec `CREATEROLE` (la migration V3 crée le rôle `agencysuite_app`). À chaque connexion il prend ce rôle (`SET ROLE`), soumis à la Row Level Security. Le super-utilisateur du conteneur (`POSTGRES_USER`) ne sert qu'à l'initialisation et à l'administration (`Invoke-Psql`). Ce compte est créé au premier démarrage de PostgreSQL par `postgres/init/02-create-application-owner.sh` : sur un volume déjà initialisé, le script ne rejoue pas (`down -v`, ou créer le rôle à la main). En tant que propriétaire des tables, ce compte n'est pas soumis aux politiques tant qu'il n'a pas fait `SET ROLE agencysuite_app` : c'est le fonctionnement voulu par la migration V3.
+- **Connexion à PostgreSQL** : le backend se connecte avec `AGENCYSUITE_DB_USER` (par défaut `agencysuite_owner`), propriétaire de la base `agencysuite` mais **non super-utilisateur**, avec `CREATEROLE` (la migration V3 crée le rôle `agencysuite_app`). À chaque connexion il prend ce rôle (`SET ROLE`), soumis à la Row Level Security. Le super-utilisateur du conteneur (`POSTGRES_USER`) ne sert qu'à l'initialisation et à l'administration (`Invoke-Psql`). Ce compte est créé au premier démarrage de PostgreSQL par `postgres/init/02-create-application-owner.sh` : sur un volume déjà initialisé, le script ne rejoue pas (`down -v`, ou créer le rôle à la main). En tant que propriétaire des tables, ce compte n'est pas soumis aux politiques tant qu'il n'a pas fait `SET ROLE agencysuite_app` : c'est le fonctionnement voulu par la migration V3. La migration V11 (contrainte d'exclusion des tarifs) crée l'extension `btree_gist` : c'est une extension « de confiance » (PostgreSQL 13 et suivants, colonne `trusted` de `pg_available_extension_versions`), que le propriétaire de la base peut créer **sans être super-utilisateur**. Vérifié avec ce compte sur la pile locale : base de recette existante (V10, avec des tarifs) et base neuve. Si des tarifs non archivés se chevauchent déjà, V11 s'arrête avec un message qui nomme la première paire, sans rien modifier.
 - **Keycloak fait confiance** aux `X-Forwarded-*` de tout appelant du réseau `edge` (Caddy et le backend). Aucune adresse n'est publiée hors de Caddy et de la console locale.
 - Le HTTP/3 est désactivé sur Caddy (le port UDP 443 n'est pas publié).
 - Valeurs de HSTS : `max-age=31536000` sans `includeSubDomains` ni `preload`, tant que le domaine principal n'est pas décidé.

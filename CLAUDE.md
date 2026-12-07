@@ -24,6 +24,7 @@ SaaS multi-agences (multi-tenant) de gestion d'agence de voyage et MICE au Maroc
   - `frontend\` : `npm start`, `npm run build`, `npx ng test --watch=false`
   - `deploy\` : `docker compose up -d`, `docker compose ps`, `docker compose logs <service> --tail 50`
 - Port 8080 parfois occupé : vérifier avec `netstat -ano | findstr :8080`.
+- **Ne jamais arrêter un processus que tu n'as pas démarré** (backend ou `ng serve` du développeur) : démarrer ta propre instance sur un autre port (par exemple `--server.port=8081`, `ng serve --port 4201`).
 - Erreur « zip END header not found » sur un `.jar` : téléchargement Maven tronqué ; supprimer le dossier de ce jar dans `%USERPROFILE%\.m2\repository` et relancer.
 
 ## Stack
@@ -61,7 +62,7 @@ Java 25, Spring Boot 4.1 (Maven), Spring Modulith 2.1, Hibernate 7, PostgreSQL 1
 - Flyway `backend/src/main/resources/db/migration/V<n>__description.sql` ; une migration publiée n'est **jamais** modifiée. Migrations de test dans `src/test/resources/db/test-migration` (V1000+).
 - Hibernate en `ddl-auto: validate` : chaque entité doit correspondre exactement au schéma (VARCHAR et non CHAR/TEXT pour les `String`, TIMESTAMPTZ pour `Instant`).
 - Identifiants UUID v7 (`BaseEntity` / `Uuids.v7()`), horodatages `Instant` UTC, verrouillage optimiste `@Version Long`.
-- Montants : type `Money` / `NUMERIC(19,4)` + devise ; **jamais** `double`/`float`. Conversion de devise uniquement avec un taux explicite et figé.
+- Montants : type `Money` / `NUMERIC(19,4)` + devise ; **jamais** `double`/`float`. Conversion de devise uniquement avec un taux explicite et figé. En JSON, un montant est une **chaîne** (`MoneyJson`), manipulée côté Angular par `core/money` : jamais de nombre à virgule.
 - Enums en `VARCHAR` + contrainte `CHECK`, mappés `@Enumerated(EnumType.STRING)`.
 
 ## API
@@ -71,13 +72,15 @@ Java 25, Spring Boot 4.1 (Maven), Spring Modulith 2.1, Hibernate 7, PostgreSQL 1
   - `type` = `urn:agencysuite:problem:<code>`, titre et détail sous les clés `problem.<code>.title` et `problem.<code>.detail`, dans les 3 langues ;
   - seules les **exceptions métier dédiées** sont traduites en 4xx ; **jamais** de gestionnaire global sur `IllegalArgumentException`, `RuntimeException` ou `DataIntegrityViolationException` (une violation de contrainte n'est reconnue que par son nom) ;
   - toute erreur imprévue reste une 500, sans message interne, trace ni SQL dans la réponse.
+- Erreurs de saisie : `400 validation-failed` avec la liste `errors` (champ + code), affichée par champ côté Angular ; la valeur refusée n'est **jamais** renvoyée (ADR-40). Les tests le vérifient avec `ResponseEcho`.
 - Documentation OpenAPI (annotations springdoc) sur chaque endpoint.
 - Endpoints d'un module activable : `@RequiresModule(ModuleCode.X)` (403 si le module n'est pas souscrit).
 
 ## Frontend
 
-- Aucun texte en dur : clés de traduction `<module>.<écran>.<élément>` dans `public/i18n/{fr,ar,en}.json`.
-- CSS en propriétés logiques uniquement (`margin-inline-start`, `padding-block`…) pour le RTL.
+- Aucun texte en dur : clés de traduction `<module>.<écran>.<élément>` dans `public/i18n/{fr,ar,en}.json` ; les clés génériques (actions, champs communs, listes, messages de saisie et de montant) sont sous `common.*`.
+- CSS en propriétés logiques uniquement (`margin-inline-start`, `padding-block`…) pour le RTL : pas de `left`/`right`/`float`.
+- Interface (plan `docs/plans/habillage-interface.md`) : couleurs **uniquement** par les jetons de `src/styles/_tokens.scss` ; contrastes WCAG vérifiés par `design-tokens.spec.ts`, qui échoue aussi sur une couleur écrite hors des jetons ou une propriété physique. Composants partagés (boutons, champs, cartes, tableaux, pastilles…) dans `src/styles/_components.scss`. Aucun faux bouton ni fausse donnée : rien n'est affiché qui ne soit construit. Les modules non construits restent « Bientôt » tant qu'ils ne sont pas dans `BUILT_MODULE_CODES` (`core/modules/built-modules.ts`).
 - Contenu arabe : montants, codes, numéros, dates et e-mails isolés en gauche-à-droite (`<bdi>` ou `direction: ltr; unicode-bidi: isolate`).
 - Le test de parité `i18n-keys.spec.ts` doit rester vert : toute clé ajoutée en français l'est aussi en arabe et en anglais.
 - `acceptLanguageInterceptor` lit la langue sur `<html lang>` et ne s'applique qu'aux URL `/api/` ; il ne doit dépendre d'aucun service qui injecte `TranslateService` (dépendance circulaire NG0200).
@@ -86,8 +89,15 @@ Java 25, Spring Boot 4.1 (Maven), Spring Modulith 2.1, Hibernate 7, PostgreSQL 1
 
 ## Sécurité
 
-- Aucun secret dans le dépôt (local : `deploy/.env`, ignoré par Git). Aucune donnée personnelle dans les logs (nom, passeport, CIN, e-mail, téléphone, jeton). Aucune vraie pièce d'identité, même dans les tests.
+- Aucun secret dans le dépôt (local : `deploy/.env` et `deploy/recette/.env`, ignorés par Git). Aucune donnée personnelle dans les logs (nom, passeport, CIN, e-mail, téléphone, jeton). Aucune vraie pièce d'identité, même dans les tests.
+- Données de test **fictives uniquement** (adresses en `@example.test`). Jamais d'usurpation de compte, ni d'utilisation d'un identifiant d'administration (Keycloak, base de données) sans accord explicite du développeur. Les captures d'écran se font avec un compte fictif fourni par le développeur ; son mot de passe n'est écrit dans aucun fichier, script versionné ni compte rendu.
 - OWASP : validation des entrées (Bean Validation), pas de concaténation SQL, erreurs sans détails internes.
+
+## Déploiement
+
+- `deploy/docker-compose.yml` : pile locale de développement. `deploy/recette/` : pile de recette (Caddy, frontend, backend, Keycloak en production, PostgreSQL), décrite dans son `README.md`.
+- Secrets seulement dans le `.env` ignoré par Git. Jamais de `ports:` sur le backend ni sur Keycloak (seul Caddy est publié). Versions d'images figées, **jamais `latest`** (en recette : étiquettes `sha-…`).
+- Workflows GitHub Actions : écrits dans `workflows-a-deplacer/` (à la racine, le temps de la revue) ; le développeur les déplace dans `.github/workflows/`.
 
 ## Règles légales et fiscales
 
@@ -103,4 +113,4 @@ N'implémente **aucune** règle de TVA, de facturation, de CNDP ou de signature 
 
 Conventional Commits avec la référence de la story : `feat(platform): create agency from back-office (US-101)`. Identité Git locale au dépôt (compte `ouskiabdelhakimwork`), jamais l'identité professionnelle.
 
-N'ajoute jamais de ligne Co-Authored-By, Claude-Session ou toute autre attribution dans les messages de commit ni dans les descriptions de pull request.
+N'ajoute jamais de ligne Co-Authored-By, Claude-Session ou toute autre attribution dans les messages de commit ni dans les descriptions de pull request. Ne commite jamais sans l'accord du développeur, et jamais `revue/` (compte rendu, diff, captures : dossier ignoré par Git).
