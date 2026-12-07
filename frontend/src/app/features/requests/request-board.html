@@ -60,7 +60,16 @@
             }
             @if (dates(item); as d) {
               <span class="card-dates"
-                ><bdi>{{ d }}</bdi></span
+                ><bdi>
+                  @for (part of dateParts(item); track $index) {
+                    <span class="date">{{ part }}{{ $last ? '' : ' –' }}</span>
+                    @if (!$last) {
+                      &ngsp;
+                    }
+                  } @empty {
+                    {{ d }}
+                  }
+                </bdi></span
               >
             }
             <span class="card-meta">

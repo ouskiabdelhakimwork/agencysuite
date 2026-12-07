@@ -7,26 +7,28 @@
     border-radius: 0;
 
     &:first-child {
-      border-start-start-radius: 0.25rem;
-      border-end-start-radius: 0.25rem;
+      border-start-start-radius: var(--radius-control);
+      border-end-start-radius: var(--radius-control);
     }
 
     &:last-child {
       border-inline-start: none;
-      border-start-end-radius: 0.25rem;
-      border-end-end-radius: 0.25rem;
+      border-start-end-radius: var(--radius-control);
+      border-end-end-radius: var(--radius-control);
     }
   }
 
   [aria-pressed='true'] {
-    background: var(--color-primary);
-    color: #fff;
+    border-color: var(--brand-secondary);
+    background: var(--brand-secondary);
+    color: var(--on-color);
   }
 }
 
+// Alignee sur la hauteur des champs de la barre d'outils.
 .check {
   display: flex;
   align-items: center;
   gap: 0.375rem;
-  padding-block-end: 0.375rem;
+  min-block-size: var(--control-height);
 }

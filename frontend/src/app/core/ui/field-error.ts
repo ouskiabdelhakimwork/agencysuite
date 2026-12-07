@@ -26,8 +26,8 @@ interface FieldMessage {
   `,
   styles: `
     .field-error {
-      color: var(--color-danger);
-      font-size: 0.875rem;
+      color: var(--danger);
+      font-size: 0.8125rem;
     }
   `,
 })

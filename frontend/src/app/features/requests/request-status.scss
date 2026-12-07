@@ -1,40 +1,35 @@
-// Couleur d'un statut de demande (variables globales de styles.scss) : l'element porte
-// data-status ; .status-badge en fait une pastille. Colonnes, liste, fiche et onglet du client.
+// Couleur d'un statut de demande (jetons de styles/_tokens.scss) : l'element porte data-status ;
+// .status-badge en fait une pastille. Colonnes, liste, fiche et onglet du client.
 
 [data-status='NEW'] {
-  --status-color: var(--color-status-new);
-  --status-surface: var(--color-status-new-surface);
+  --status-color: var(--info);
+  --status-surface: var(--info-bg);
 }
 
 [data-status='QUOTING'] {
-  --status-color: var(--color-status-quoting);
-  --status-surface: var(--color-status-quoting-surface);
+  --status-color: var(--warning);
+  --status-surface: var(--warning-bg);
 }
 
 [data-status='QUOTE_SENT'] {
-  --status-color: var(--color-status-quote-sent);
-  --status-surface: var(--color-status-quote-sent-surface);
+  --status-color: var(--violet);
+  --status-surface: var(--violet-bg);
 }
 
 [data-status='WON'] {
-  --status-color: var(--color-status-won);
-  --status-surface: var(--color-status-won-surface);
+  --status-color: var(--success);
+  --status-surface: var(--success-bg);
 }
 
 [data-status='LOST'] {
-  --status-color: var(--color-status-lost);
-  --status-surface: var(--color-status-lost-surface);
+  --status-color: var(--neutral-text);
+  --status-surface: var(--neutral-bg);
 }
 
+// Forme de la pastille : styles/_components.scss ; ici, la couleur du statut.
 .status-badge {
-  padding-block: 0.125rem;
-  padding-inline: 0.5rem;
-  border-radius: 999px;
-  background: var(--status-surface, #eceff1);
-  color: var(--status-color, inherit);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  white-space: nowrap;
+  background: var(--status-surface, var(--neutral-bg));
+  color: var(--status-color, var(--neutral-text));
 }
 
 .sr-only {

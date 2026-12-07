@@ -30,11 +30,6 @@ export const SEARCH_DELAY_MS = 300;
     }
     .search-input {
       inline-size: 100%;
-      padding-block: 0.375rem;
-      padding-inline: 0.5rem;
-      border: 1px solid var(--color-border);
-      border-radius: 0.25rem;
-      font: inherit;
     }
   `,
 })

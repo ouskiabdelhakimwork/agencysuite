@@ -66,6 +66,23 @@ export function toItem(r: RequestResponse): RequestItem {
 }
 
 /**
+ * Dates du besoin en morceaux : [depart, retour], [depart] seul, ou [] sans date de depart (la note
+ * de dates n'est pas une date). Sert aux affichages qui gardent chaque date entiere a la ligne.
+ */
+export function needDateParts(
+  item: Pick<RequestItem, 'departureDate' | 'returnDate'>,
+  lang: string,
+): readonly string[] {
+  const format = (date: string) => formatDate(date, NEED_DATE_FORMAT, lang);
+  if (!item.departureDate) {
+    return [];
+  }
+  return item.returnDate
+    ? [format(item.departureDate), format(item.returnDate)]
+    : [format(item.departureDate)];
+}
+
+/**
  * Dates du besoin : « depart – retour », le depart seul, sinon la note de dates (texte libre),
  * sinon null.
  */
@@ -73,13 +90,8 @@ export function needDates(
   item: Pick<RequestItem, 'departureDate' | 'returnDate' | 'datesNote'>,
   lang: string,
 ): string | null {
-  const format = (date: string) => formatDate(date, NEED_DATE_FORMAT, lang);
-  if (item.departureDate) {
-    return item.returnDate
-      ? `${format(item.departureDate)} – ${format(item.returnDate)}`
-      : format(item.departureDate);
-  }
-  return item.datesNote?.trim() || null;
+  const parts = needDateParts(item, lang);
+  return parts.length > 0 ? parts.join(' – ') : item.datesNote?.trim() || null;
 }
 
 /** Personnes affichees : « 2 », ou « 2 + 1 » avec des enfants. */
@@ -134,12 +146,8 @@ export function relativeAge(instant: string, now: number, lang: string): string 
   return format.format(-Math.floor(days / 365), 'year');
 }
 
-/** Initiales d'un nom (deux premiers mots), en majuscules ; « ? » pour un nom vide. */
-export function initials(name: string | null | undefined): string {
-  const words = (name ?? '').trim().split(/\s+/).filter(Boolean);
-  const letters = words.slice(0, 2).map((word) => Array.from(word)[0] ?? '');
-  return letters.join('').toLocaleUpperCase() || '?';
-}
+// Les initiales servent aussi à l'avatar de l'en-tête : la fonction vit dans core/ui.
+export { initials } from '../../core/ui/initials';
 
 /**
  * Message d'un changement de statut refuse : transition interdite (libelles traduits des deux

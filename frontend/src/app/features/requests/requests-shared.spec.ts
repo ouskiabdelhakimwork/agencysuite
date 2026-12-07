@@ -3,6 +3,7 @@ import { convertToParamMap } from '@angular/router';
 import { registerAppLocales } from '../../core/i18n/locale-data';
 import {
   initials,
+  needDateParts,
   needDates,
   peopleText,
   readRequestsState,
@@ -72,6 +73,20 @@ describe('requests shared', () => {
     expect(needDates({ ...none, datesNote: 'mi-juillet' }, 'fr')).toBe('mi-juillet');
     expect(needDates({ ...none, datesNote: '  ' }, 'fr')).toBeNull();
     expect(needDates(none, 'fr')).toBeNull();
+  });
+
+  it('gives the dates one by one, and none for a dates note', () => {
+    const none = { departureDate: null, returnDate: null };
+    expect(needDateParts({ departureDate: '2027-07-10', returnDate: '2027-07-17' }, 'fr')).toEqual([
+      '10 juil. 2027',
+      '17 juil. 2027',
+    ]);
+    expect(needDateParts({ ...none, departureDate: '2027-07-10' }, 'fr')).toEqual([
+      '10 juil. 2027',
+    ]);
+    expect(needDateParts(none, 'fr')).toEqual([]);
+    // Le retour sans depart n'est pas affiche (comme needDates).
+    expect(needDateParts({ ...none, returnDate: '2027-07-17' }, 'fr')).toEqual([]);
   });
 
   it('shows the children only when there are some', () => {

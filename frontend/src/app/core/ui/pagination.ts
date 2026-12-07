@@ -47,21 +47,12 @@ import { TranslatePipe } from '@ngx-translate/core';
     }
     .total {
       margin-inline-end: auto;
-      color: var(--color-muted);
+      color: var(--text-muted);
     }
     button {
-      padding-block: 0.25rem;
+      min-block-size: 2rem;
       padding-inline: 0.75rem;
-      border: 1px solid var(--color-border);
-      border-radius: 0.25rem;
-      background: var(--color-surface);
-      color: inherit;
-      font: inherit;
-      cursor: pointer;
-    }
-    button:disabled {
-      opacity: 0.6;
-      cursor: default;
+      font-size: 0.875rem;
     }
   `,
 })

@@ -20,7 +20,7 @@ const MESSAGE_BY_STATE: Readonly<Record<string, string>> = {
     <section class="auth-page">
       <h1>{{ 'auth.denied.title' | translate }}</h1>
       <p class="detail" role="alert">{{ message() | translate }}</p>
-      <button type="button" class="action" (click)="logout()">
+      <button type="button" class="action primary" (click)="logout()">
         {{ 'auth.logout' | translate }}
       </button>
     </section>

@@ -44,6 +44,7 @@ import {
   columnKey,
   initials,
   moveKey,
+  needDateParts,
   needDates,
   peopleText,
   relativeAge,
@@ -188,6 +189,11 @@ export class RequestBoard {
 
   protected dates(item: RequestItem): string | null {
     return needDates(item, this.lang());
+  }
+
+  /** Les dates une par une (depart, retour) : chacune reste entiere a la ligne. */
+  protected dateParts(item: RequestItem): readonly string[] {
+    return needDateParts(item, this.lang());
   }
 
   protected money(value: Money): string {

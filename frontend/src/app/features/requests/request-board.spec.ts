@@ -311,6 +311,28 @@ describe('RequestBoard', () => {
       expect(text('.card-channel', second)).toBe('E-mail');
     });
 
+    it('puts each card date in its own element, so only the break between the two dates is possible', async () => {
+      const departureOnly = item(R2, 'NEW', { returnDate: null });
+      const withNote = item(R3, 'NEW', {
+        departureDate: null,
+        returnDate: null,
+        datesNote: 'mi-juillet',
+      });
+      await render({ columns: { NEW: [item(R1, 'NEW'), departureOnly, withNote] } });
+
+      const parts = (id: string) =>
+        [...card(id).querySelectorAll('.card-dates .date')].map((d) =>
+          d.textContent?.replace(/\s+/g, ' ').trim(),
+        );
+      // Le tiret reste collé à la première date ; la coupure possible est l'espace entre les deux.
+      expect(parts(R1)).toEqual(['10 juil. 2027 –', '17 juil. 2027']);
+      expect(text('.card-dates', card(R1))).toBe('10 juil. 2027 – 17 juil. 2027');
+      expect(parts(R2)).toEqual(['10 juil. 2027']);
+      // La note de dates est du texte libre : pas de .date, elle passe à la ligne normalement.
+      expect(parts(R3)).toEqual([]);
+      expect(text('.card-dates', card(R3))).toBe('mi-juillet');
+    });
+
     it('loads the next page of a column on "Show more", then hides the button', async () => {
       await render({ columns: { NEW: [item(R1, 'NEW')] }, totals: { NEW: 2 } });
 

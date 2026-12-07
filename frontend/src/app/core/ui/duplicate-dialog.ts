@@ -51,37 +51,22 @@ export function criterionKeys(candidate: DuplicateCandidate): string[] {
         <button type="button" class="cancel" (click)="cancelled.emit()">
           {{ 'common.cancel' | translate }}
         </button>
-        <button type="button" class="confirm" [disabled]="busy()" (click)="confirmed.emit()">
+        <button
+          type="button"
+          class="confirm primary"
+          [disabled]="busy()"
+          (click)="confirmed.emit()"
+        >
           {{ 'crm.duplicate.confirm' | translate }}
         </button>
       </div>
     </div>
   `,
   styles: `
-    .backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgb(0 0 0 / 35%);
-      z-index: 10;
-    }
     .dialog {
-      position: fixed;
       inset-block-start: 15%;
-      inset-inline: 0;
-      margin-inline: auto;
       inline-size: min(34rem, calc(100% - 2rem));
       max-block-size: 70vh;
-      overflow-y: auto;
-      padding-block: 1.25rem;
-      padding-inline: 1.5rem;
-      border-radius: 0.5rem;
-      background: var(--color-surface);
-      box-shadow: 0 0.5rem 2rem rgb(0 0 0 / 20%);
-      z-index: 11;
-    }
-    .title {
-      margin-block: 0 0.75rem;
-      font-size: 1.125rem;
     }
     .message {
       margin-block: 0 1rem;
@@ -97,38 +82,17 @@ export function criterionKeys(candidate: DuplicateCandidate): string[] {
       align-items: baseline;
       gap: 0.25rem 0.75rem;
       padding-block: 0.5rem;
-      border-block-end: 1px solid var(--color-border);
+      border-block-end: 1px solid var(--divider);
     }
     .candidate-name {
       font-weight: 600;
     }
     .criteria {
-      color: var(--color-muted);
+      color: var(--text-muted);
       font-size: 0.875rem;
     }
     .open {
       margin-inline-start: auto;
-      color: var(--color-primary);
-    }
-    .buttons {
-      display: flex;
-      justify-content: flex-end;
-      gap: 0.5rem;
-    }
-    button {
-      padding-block: 0.375rem;
-      padding-inline: 1rem;
-      border: 1px solid var(--color-border);
-      border-radius: 0.25rem;
-      background: transparent;
-      color: inherit;
-      font: inherit;
-      cursor: pointer;
-    }
-    .confirm {
-      border-color: var(--color-primary);
-      background: var(--color-primary);
-      color: #fff;
     }
   `,
 })

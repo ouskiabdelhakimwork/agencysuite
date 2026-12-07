@@ -15,7 +15,7 @@ import { AuthService } from '../../core/auth/auth.service';
     <section class="auth-page">
       <h1>{{ 'auth.unavailable.title' | translate }}</h1>
       <p class="detail" role="alert">{{ 'auth.unavailable.detail' | translate }}</p>
-      <button type="button" class="action" [disabled]="retrying()" (click)="retry()">
+      <button type="button" class="action primary" [disabled]="retrying()" (click)="retry()">
         {{ 'auth.unavailable.retry' | translate }}
       </button>
     </section>

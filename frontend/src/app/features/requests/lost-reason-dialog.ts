@@ -81,37 +81,15 @@ const LOST_FIELDS = { lostReasonGivenWhenLost: 'lostReason' } as const;
         <button type="button" class="cancel" (click)="cancelled.emit()">
           {{ 'common.cancel' | translate }}
         </button>
-        <button type="submit" class="confirm" [disabled]="busy()">
+        <button type="submit" class="confirm primary" [disabled]="busy()">
           {{ 'crm.requests.lost.confirm' | translate }}
         </button>
       </div>
     </form>
   `,
   styles: `
-    .backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgb(0 0 0 / 35%);
-      z-index: 10;
-    }
     .dialog {
-      position: fixed;
       inset-block-start: 12%;
-      inset-inline: 0;
-      margin-inline: auto;
-      inline-size: min(30rem, calc(100% - 2rem));
-      max-block-size: 80vh;
-      overflow-y: auto;
-      padding-block: 1.25rem;
-      padding-inline: 1.5rem;
-      border-radius: 0.5rem;
-      background: var(--color-surface);
-      box-shadow: 0 0.5rem 2rem rgb(0 0 0 / 20%);
-      z-index: 11;
-    }
-    .title {
-      margin-block: 0 0.75rem;
-      font-size: 1.125rem;
     }
     .subject {
       margin-block: 0 0.75rem;
@@ -130,42 +108,7 @@ const LOST_FIELDS = { lostReasonGivenWhenLost: 'lostReason' } as const;
       font-weight: 600;
     }
     .field {
-      display: flex;
-      flex-direction: column;
-      gap: 0.25rem;
       margin-block-end: 1rem;
-    }
-    textarea {
-      padding-block: 0.375rem;
-      padding-inline: 0.5rem;
-      border: 1px solid var(--color-border);
-      border-radius: 0.25rem;
-      font: inherit;
-    }
-    .form-error {
-      margin-block: 0 0.75rem;
-      color: var(--color-danger);
-      font-size: 0.875rem;
-    }
-    .buttons {
-      display: flex;
-      justify-content: flex-end;
-      gap: 0.5rem;
-    }
-    button {
-      padding-block: 0.375rem;
-      padding-inline: 1rem;
-      border: 1px solid var(--color-border);
-      border-radius: 0.25rem;
-      background: transparent;
-      color: inherit;
-      font: inherit;
-      cursor: pointer;
-    }
-    .confirm {
-      border-color: var(--color-primary);
-      background: var(--color-primary);
-      color: #fff;
     }
   `,
 })

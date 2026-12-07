@@ -67,7 +67,12 @@ export const REQUEST_SORT_KEYS: Readonly<Record<RequestSort, string>> = {
     }
     legend {
       margin-block-end: 0.25rem;
-      color: var(--color-muted);
+      color: var(--text-muted);
+    }
+    // Dates sur une seule ligne : « 30 nov. 2026 » ne se coupe pas en deux.
+    td.dates,
+    td.created {
+      white-space: nowrap;
     }
   `,
   host: { class: 'embedded' },

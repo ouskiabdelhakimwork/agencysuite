@@ -41,37 +41,6 @@ export interface Notice {
       </button>
     </div>
   `,
-  styles: `
-    .notice {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      margin-block-end: 1rem;
-      padding-block: 0.5rem;
-      padding-inline: 1rem;
-      border: 1px solid currentColor;
-      border-radius: 0.25rem;
-    }
-    .notice-success {
-      background: #ecf7ef;
-      color: #1e6b34;
-    }
-    .notice-error {
-      background: var(--color-danger-surface);
-      color: var(--color-danger);
-    }
-    .notice-text {
-      flex: 1;
-    }
-    .notice-close {
-      border: none;
-      background: transparent;
-      color: inherit;
-      font-size: 1.25rem;
-      line-height: 1;
-      cursor: pointer;
-    }
-  `,
 })
 export class NoticeBanner {
   readonly notice = input.required<Notice>();

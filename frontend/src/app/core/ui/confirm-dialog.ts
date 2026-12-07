@@ -45,28 +45,9 @@ export type ConfirmTone = 'danger' | 'primary';
     </div>
   `,
   styles: `
-    .backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgb(0 0 0 / 35%);
-      z-index: 10;
-    }
     .dialog {
-      position: fixed;
       inset-block-start: 20%;
-      inset-inline: 0;
-      margin-inline: auto;
       inline-size: min(28rem, calc(100% - 2rem));
-      padding-block: 1.25rem;
-      padding-inline: 1.5rem;
-      border-radius: 0.5rem;
-      background: var(--color-surface);
-      box-shadow: 0 0.5rem 2rem rgb(0 0 0 / 20%);
-      z-index: 11;
-    }
-    .title {
-      margin-block: 0 0.75rem;
-      font-size: 1.125rem;
     }
     .subject {
       margin-block: 0 0.5rem;
@@ -75,31 +56,11 @@ export type ConfirmTone = 'danger' | 'primary';
     .message {
       margin-block: 0 1.25rem;
     }
-    .buttons {
-      display: flex;
-      justify-content: flex-end;
-      gap: 0.5rem;
-    }
-    button {
-      padding-block: 0.375rem;
-      padding-inline: 1rem;
-      border: 1px solid var(--color-border);
-      border-radius: 0.25rem;
-      background: transparent;
-      color: inherit;
-      font: inherit;
-      cursor: pointer;
-    }
-    .confirm {
-      color: #fff;
-    }
-    .confirm.danger {
-      border-color: var(--color-danger);
-      background: var(--color-danger);
-    }
+    // Action positive (tone « primary ») : vert de confirmation, pas le rouge de marque, que l'on
+    // confondrait avec le bouton danger.
     .confirm.primary {
-      border-color: var(--color-primary);
-      background: var(--color-primary);
+      border-color: var(--success);
+      background: var(--success);
     }
   `,
 })

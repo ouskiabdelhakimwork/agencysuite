@@ -101,28 +101,19 @@ export const CUSTOMER_SEARCH_SIZE = 10;
       display: flex;
       align-items: center;
       gap: 0.75rem;
-      border-block-end: 1px solid var(--color-border);
+      border-block-end: 1px solid var(--divider);
     }
     .pick {
       flex: 1;
+      justify-content: flex-start;
       border: none;
       background: transparent;
       text-align: start;
     }
     .city,
     .empty {
-      color: var(--color-muted);
+      color: var(--text-muted);
       font-size: 0.875rem;
-    }
-    button {
-      padding-block: 0.25rem;
-      padding-inline: 0.75rem;
-      border: 1px solid var(--color-border);
-      border-radius: 0.25rem;
-      background: var(--color-surface);
-      color: inherit;
-      font: inherit;
-      cursor: pointer;
     }
   `,
 })
