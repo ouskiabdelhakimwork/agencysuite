@@ -40,5 +40,10 @@ public enum AuditAction {
      * Statut d'une demande change (module crm, via AuditableEvent ; entityType REQUEST ; details :
      * from, to, et lostReason pour LOST, en code).
      */
-    REQUEST_STATUS_CHANGED
+    REQUEST_STATUS_CHANGED,
+    /**
+     * Crypto-destruction des cles de donnees de l'agence (shared.crypto, via AuditableEvent ; entityType
+     * AGENCY_KEY ; details : keys, nombre de cles detruites).
+     */
+    AGENCY_KEYS_DESTROYED
 }

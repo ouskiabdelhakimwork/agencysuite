@@ -22,6 +22,10 @@
         <spring-modulith.version>2.1.1</spring-modulith.version>
         <springdoc.version>3.1.1</springdoc.version>
         <libphonenumber.version>9.0.44</libphonenumber.version>
+        <!-- Etape 6, lot 1a : stockage S3 (SDK AWS v2, BOM) et chiffrement (Google Tink). Versions verifiees le
+             2026-12-07 sur Maven Central, voir revue/etape6-lot1a-compte-rendu.md -->
+        <awssdk.version>2.60.0</awssdk.version>
+        <tink.version>1.24.0</tink.version>
     </properties>
 
     <dependencyManagement>
@@ -30,6 +34,14 @@
                 <groupId>org.springframework.modulith</groupId>
                 <artifactId>spring-modulith-bom</artifactId>
                 <version>${spring-modulith.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <!-- Versions coherentes de tous les modules du SDK AWS pour Java v2 -->
+                <groupId>software.amazon.awssdk</groupId>
+                <artifactId>bom</artifactId>
+                <version>${awssdk.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -95,6 +107,33 @@
             <groupId>com.googlecode.libphonenumber</groupId>
             <artifactId>libphonenumber</artifactId>
             <version>${libphonenumber.version}</version>
+        </dependency>
+
+        <!-- Stockage objet S3 (SeaweedFS en local et en recette) : client synchrone seulement, client HTTP
+             Apache. Le client Netty (asynchrone) est exclu : aucun appel asynchrone, pas de dependance de plus. -->
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>s3</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>software.amazon.awssdk</groupId>
+                    <artifactId>netty-nio-client</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <!-- Client HTTP du SDK (Apache HttpClient 5) : declare pour regler les delais de connexion ;
+                 le SDK 2.60 le tire deja a l'execution -->
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>apache5-client</artifactId>
+        </dependency>
+
+        <!-- Chiffrement authentifie en flux (Streaming AEAD) et chiffrement d'enveloppe : Google Tink,
+             aucun algorithme ecrit a la main (ADR-23) -->
+        <dependency>
+            <groupId>com.google.crypto.tink</groupId>
+            <artifactId>tink</artifactId>
+            <version>${tink.version}</version>
         </dependency>
 
         <!-- Tests -->

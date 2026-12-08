@@ -20,9 +20,11 @@
 # transferes du backend croit les adresses privees (lot 1), un port publie permettrait a un client
 # de choisir l'adresse enregistree dans le journal d'audit ; pour Keycloak, voir le commentaire de Caddy.
 #
-# Services volontairement absents : RabbitMQ, SeaweedFS/S3, ClamAV, Gotenberg. Aucun code du backend
-# ne les utilise aujourd'hui (pom.xml et application.yml : pas de client AMQP, S3, antivirus ni PDF).
-# Ils entreront dans la pile avec l'etape qui les utilise.
+# Stockage objet : SeaweedFS (etape 6, lot 1a), sur le reseau "data" seulement, jamais publie, avec une
+# identite S3 limitee au compartiment ; le compartiment est cree par le service ponctuel seaweedfs-init.
+# Services volontairement absents : RabbitMQ, ClamAV, Gotenberg. Aucun code du backend ne les utilise
+# aujourd'hui (pas de client AMQP, antivirus ni PDF dans pom.xml ni application.yml). Ils entreront dans
+# la pile avec l'etape qui les utilise.
 
 name: agencysuite-recette
 
@@ -133,6 +135,15 @@ services:
       KEYCLOAK_BASE_URL: http://keycloak:8080
       KEYCLOAK_BACKEND_CLIENT_SECRET: ${KEYCLOAK_BACKEND_CLIENT_SECRET:-}
       APP_BASE_URL: *app-url
+      # Stockage objet (SeaweedFS, reseau "data") : acces par chemin, avec l'identite S3 de la pile
+      STORAGE_S3_ENDPOINT: http://seaweedfs:8333
+      STORAGE_S3_REGION: ${STORAGE_S3_REGION:-us-east-1}
+      STORAGE_S3_BUCKET: ${STORAGE_S3_BUCKET:-agencysuite}
+      STORAGE_S3_ACCESS_KEY: ${STORAGE_S3_ACCESS_KEY:?STORAGE_S3_ACCESS_KEY manquant dans .env}
+      STORAGE_S3_SECRET_KEY: ${STORAGE_S3_SECRET_KEY:?STORAGE_S3_SECRET_KEY manquant dans .env}
+      # Cle maitre de chiffrement des cles d'agence (ADR-23) : secret, 32 octets en Base64. Sans elle, le
+      # backend refuse de demarrer. A sauvegarder a part : la perdre rend les fichiers chiffres illisibles.
+      AGENCYSUITE_MASTER_KEY: ${AGENCYSUITE_MASTER_KEY:?AGENCYSUITE_MASTER_KEY manquant dans .env}
       # Pas de documentation de l'API en recette (springdoc 3.x : springdoc.api-docs.enabled et
       # springdoc.swagger-ui.enabled)
       SPRINGDOC_API_DOCS_ENABLED: "false"
@@ -155,6 +166,8 @@ services:
     depends_on:
       postgres: {condition: service_healthy}
       keycloak: {condition: service_healthy}
+      seaweedfs: {condition: service_healthy}
+      seaweedfs-init: {condition: service_completed_successfully}
 
   # Keycloak en mode production (image optimisee du lot 1 : "start --optimized").
   # Les realms sont importes une seule fois (--import-realm n'importe qu'un realm absent).
@@ -247,11 +260,95 @@ services:
       retries: 10
       start_period: 20s
 
+  # Stockage objet compatible S3 (ADR-09). Jamais publie, reseau "data" seulement (sans Internet). Identite S3
+  # unique, limitee au compartiment (Read, Write, List), decrite par le fichier de configuration S3 de
+  # SeaweedFS (-s3.config) genere par Compose depuis .env. Sans cette identite, SeaweedFS accepterait
+  # n'importe quelle cle : elle est donc obligatoire (le fichier de configuration ne se genere pas sans les
+  # deux cles).
+  # Durcissement : utilisateur seaweed (uid 1000) des le depart, ce qui evite le passage par root de
+  # l'entrypoint (chown de /data puis su-exec, qui demanderaient les capacites CHOWN, SETUID et SETGID) ;
+  # toutes les capacites retirees, no-new-privileges. EXCEPTION : pas de "read_only: true" (contrairement aux
+  # autres services). Compose depose le fichier d'identite (configs avec content) dans le systeme de fichiers
+  # du conteneur avant son demarrage, ce qu'un conteneur en lecture seule refuse ("cannot create config ...
+  # in read-only service"). L'alternative sans fichier (variables AWS_ACCESS_KEY_ID et AWS_SECRET_ACCESS_KEY)
+  # donnerait une identite administrateur sur tous les compartiments : moins sure que ce fichier.
+  seaweedfs:
+    <<: *hardening
+    image: chrislusf/seaweedfs:4.56
+    command: ["server", "-s3", "-s3.config=/etc/seaweedfs/s3.json", "-dir=/data"]
+    user: "1000:1000"
+    mem_limit: 512m
+    configs:
+      - source: seaweedfs-s3-identity
+        target: /etc/seaweedfs/s3.json
+    volumes:
+      - seaweedfs-data:/data        # donnees : a sauvegarder (voir README, "Sauvegardes")
+    networks: [data]
+    healthcheck:
+      # Maitre (9333) puis passerelle S3 (8333) ; /healthz repond sans identifiants
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9333/cluster/status && wget -q -O /dev/null http://127.0.0.1:8333/healthz || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # Initialisation du stockage : cree le compartiment (l'application ne le cree jamais, elle verifie
+  # seulement son existence au demarrage). Service ponctuel : il s'arrete une fois le travail fait, et
+  # peut etre rejoue sans risque (un compartiment existant n'est pas modifie).
+  seaweedfs-init:
+    image: chrislusf/seaweedfs:4.56
+    restart: "no"
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    logging: *default-logging
+    environment:
+      STORAGE_S3_BUCKET: ${STORAGE_S3_BUCKET:-agencysuite}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        out=$$(echo "s3.bucket.create -name $$STORAGE_S3_BUCKET" | weed shell -master=seaweedfs:9333 2>&1) && rc=0 || rc=$$?
+        echo "$$out"
+        if [ "$$rc" != 0 ] && ! echo "$$out" | grep -q "already exists"; then
+          echo "Creation du compartiment impossible" >&2
+          exit 1
+        fi
+    networks: [data]
+    depends_on:
+      seaweedfs: {condition: service_healthy}
+
 networks:
   edge: {}
   data:
     internal: true        # aucun acces a Internet : PostgreSQL ne peut ni sortir ni etre joint de dehors
 
+# Identite S3 de SeaweedFS, generee depuis .env (jamais dans le depot). Les cles ne doivent contenir ni
+# guillemet ni antislash (voir .env.example). L'identite ne peut ni creer ni supprimer de compartiment.
+configs:
+  seaweedfs-s3-identity:
+    content: |
+      {
+        "identities": [
+          {
+            "name": "agencysuite-backend",
+            "credentials": [
+              {
+                "accessKey": "${STORAGE_S3_ACCESS_KEY:?STORAGE_S3_ACCESS_KEY manquant dans .env}",
+                "secretKey": "${STORAGE_S3_SECRET_KEY:?STORAGE_S3_SECRET_KEY manquant dans .env}"
+              }
+            ],
+            "actions": [
+              "Read:${STORAGE_S3_BUCKET:-agencysuite}",
+              "Write:${STORAGE_S3_BUCKET:-agencysuite}",
+              "List:${STORAGE_S3_BUCKET:-agencysuite}"
+            ]
+          }
+        ]
+      }
+
 volumes:
   postgres-data:
+  seaweedfs-data:
   caddy-data:

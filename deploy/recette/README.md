@@ -1,6 +1,6 @@
 # Pile de recette (Docker Compose)
 
-Toute la pile de **recette** : Caddy en façade (HTTPS, en-têtes de sécurité, CSP), frontend, backend, Keycloak en mode production et PostgreSQL. Le même `compose.yaml` sert à l'**essai local** (avec `compose.local.yaml`, domaine fictif `recette.localhost`) et au VPS. L'installation sur le VPS elle-même (serveur, DNS, pare-feu, SMTP réel, sauvegardes) est décrite dans les lots suivants : ce fichier ne couvre que la pile.
+Toute la pile de **recette** : Caddy en façade (HTTPS, en-têtes de sécurité, CSP), frontend, backend, Keycloak en mode production, PostgreSQL et le stockage objet SeaweedFS. Le même `compose.yaml` sert à l'**essai local** (avec `compose.local.yaml`, domaine fictif `recette.localhost`) et au VPS. L'installation sur le VPS elle-même (serveur, DNS, pare-feu, SMTP réel, sauvegardes) est décrite dans les lots suivants : ce fichier ne couvre que la pile.
 
 Références : ADR-18, ADR-19, ADR-43. Données **fictives uniquement** (`@example.test`) : aucune donnée réelle en recette.
 
@@ -13,11 +13,13 @@ Références : ADR-18, ADR-19, ADR-43. Données **fictives uniquement** (`@examp
 | `backend` | `${REGISTRY}/agencysuite-backend:${IMAGE_TAG}` | `edge`, `data` | non, **jamais de `ports:`** |
 | `keycloak` | `${REGISTRY}/agencysuite-keycloak:${IMAGE_TAG}` (`start --optimized`) | `edge`, `data` | non (sa console est servie par Caddy sur `127.0.0.1`) |
 | `postgres` | `postgres:18.7` | `data` | non |
+| `seaweedfs` | `chrislusf/seaweedfs:4.56` | `data` | non, **jamais de `ports:`** ; joignable par le seul backend |
+| `seaweedfs-init` | `chrislusf/seaweedfs:4.56` | `data` | non ; service ponctuel qui crée le compartiment puis s'arrête |
 | `mailpit` (essai local seulement) | `axllent/mailpit:v1.34.1` | `edge` | `127.0.0.1:8026` (interface web) |
 
 - Réseau `data` : `internal: true`, sans accès à Internet. PostgreSQL ne peut ni sortir ni être joint de l'extérieur.
-- **Absents volontairement** : RabbitMQ, SeaweedFS (S3), ClamAV, Gotenberg. Aucun code du backend ne les utilise aujourd'hui (pas de client AMQP, S3, antivirus ni PDF dans `pom.xml` ni `application.yml`). Ils entreront dans la pile avec l'étape qui les utilise.
-- Projet Compose `agencysuite-recette` : réseaux et volumes (`postgres-data`, `caddy-data`) propres, jamais partagés avec la pile de développement (`deploy/docker-compose.yml`, projet `agencysuite`).
+- **Absents volontairement** : RabbitMQ, ClamAV, Gotenberg. Aucun code du backend ne les utilise aujourd'hui (pas de client AMQP, antivirus ni PDF dans `pom.xml` ni `application.yml`). Ils entreront dans la pile avec l'étape qui les utilise. SeaweedFS, lui, y est depuis l'étape 6, lot 1a (voir « Stockage objet et clé maître »).
+- Projet Compose `agencysuite-recette` : réseaux et volumes (`postgres-data`, `seaweedfs-data`, `caddy-data`) propres, jamais partagés avec la pile de développement (`deploy/docker-compose.yml`, projet `agencysuite`).
 - Le backend ne doit **jamais** être publié : sa valve d'en-têtes transférés croit les adresses privées, un port ouvert permettrait à un client de choisir l'adresse écrite dans le journal d'audit.
 
 Fichiers :
@@ -109,7 +111,7 @@ Retour arrière : remettre l'ancienne étiquette (les `sha-…` ne sont pas supp
 
 ## Essai local (poste Windows, PowerShell, Rancher Desktop)
 
-Rancher Desktop doit être démarré. Le chemin du dépôt contient un espace (`projet sa`) : toujours le mettre entre guillemets. Mémoire utilisée par la pile : environ 1,25 Go au repos (limites des conteneurs : 2,7 Go au total, Mailpit compris 2,9 Go).
+Rancher Desktop doit être démarré. Le chemin du dépôt contient un espace (`projet sa`) : toujours le mettre entre guillemets. Mémoire utilisée par la pile : environ 1,3 Go au repos (limites des conteneurs : 3,2 Go au total, Mailpit compris 3,3 Go).
 
 ### 1. Construire les images
 
@@ -135,6 +137,22 @@ $t = Get-Content .env -Raw
 foreach ($k in 'POSTGRES_PASSWORD', 'KEYCLOAK_DB_PASSWORD', 'AGENCYSUITE_DB_PASSWORD', 'KC_BOOTSTRAP_ADMIN_PASSWORD') {
     $t = $t -replace "(?m)^$k=.*$", "$k=$(New-Secret)"
 }
+# Clés S3 et clé maître (voir « Stockage objet et clé maître ») : octets d'un générateur CRYPTOGRAPHIQUE,
+# en Base64 (ni guillemet ni antislash : les clés S3 sont écrites dans un fichier JSON). Get-Random n'est pas
+# cryptographique, et [RandomNumberGenerator]::GetBytes(n) n'existe pas en Windows PowerShell 5.1.
+# La clé d'accès est en Base64 « URL » (-UrlSafe : sans / ni + ni =) : un / la rend illisible dans la signature
+# des requêtes S3 (clé/date/région/s3/aws4_request). La clé secrète et la clé maître sont en Base64 standard.
+function New-Base64Secret([int]$Bytes, [switch]$UrlSafe) {
+    $b = New-Object byte[] $Bytes
+    $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+    try { $rng.GetBytes($b) } finally { $rng.Dispose() }
+    $s = [Convert]::ToBase64String($b)
+    if ($UrlSafe) { $s = $s.TrimEnd('=').Replace('+', '-').Replace('/', '_') }
+    $s
+}
+$t = $t -replace '(?m)^STORAGE_S3_ACCESS_KEY=.*$', "STORAGE_S3_ACCESS_KEY=$(New-Base64Secret 24 -UrlSafe)"
+$t = $t -replace '(?m)^STORAGE_S3_SECRET_KEY=.*$', "STORAGE_S3_SECRET_KEY=$(New-Base64Secret 32)"
+$t = $t -replace '(?m)^AGENCYSUITE_MASTER_KEY=.*$', "AGENCYSUITE_MASTER_KEY=$(New-Base64Secret 32)"
 $t = $t -replace '(?m)^ACME_EMAIL=.*$', 'ACME_EMAIL=admin@example.test'
 # Rancher Desktop : le moteur Docker tourne dans WSL et ne comprend pas un chemin Windows (D:\...)
 # pour monter un fichier. RECETTE_HOST_DIR donne le dossier tel que WSL le voit (/mnt/d/...).
@@ -334,12 +352,35 @@ curl.exe -sk -o NUL -w "%{http_code}`n" https://auth.recette.localhost:8443/real
 - Une violation de CSP s'affiche dans la console du navigateur (F12). Il ne doit y en avoir aucune.
 - L'adresse IP de l'audit est celle du client vue par Caddy : Caddy ignore les `X-Forwarded-For` envoyés par les clients et pose les siens (documentation Caddy 2.11, directive `reverse_proxy`).
 
+## Stockage objet et clé maître
+
+Étape 6, lot 1a. Le backend range les fichiers dans SeaweedFS (API S3) et les chiffre avec la clé de l'agence ; cette clé est chiffrée par la **clé maître**. Aucun écran ni point d'accès public : ce sont des briques internes.
+
+- **`seaweedfs`** : réseau `data` seulement (`internal: true`), **jamais de `ports:`**. Une seule identité S3, limitée au compartiment (`Read`, `Write`, `List`), décrite par le fichier de configuration S3 de SeaweedFS (`-s3.config`) que Compose produit depuis `STORAGE_S3_ACCESS_KEY` et `STORAGE_S3_SECRET_KEY` du `.env` (`configs` avec `content`, en bas de `compose.yaml`) : aucune clé dans le dépôt. Un accès anonyme ou une mauvaise clé reçoit **403**. Compose refuse de démarrer si l'une des deux clés manque. Prérequis : Docker Compose 2.23 ou plus (`configs` avec `content`).
+- **`seaweedfs-init`** : service ponctuel (`weed shell`, commande `s3.bucket.create`) qui crée le compartiment `STORAGE_S3_BUCKET` puis s'arrête (`Exited (0)`). Rejouable. Le backend ne démarre qu'après lui (`service_completed_successfully`) et vérifie lui-même, au démarrage, que le compartiment existe : l'application ne le crée jamais.
+- **`AGENCYSUITE_MASTER_KEY`** : 32 octets aléatoires en Base64, **secret obligatoire** (Compose refuse de démarrer sans). Un backend dont la clé est absente ou mal formée refuse de démarrer, avec un message qui ne contient pas la valeur. Elle n'est jamais journalisée.
+  - **La conserver à part** (coffre de mots de passe, hors du VPS et hors du dépôt) : la perdre rend illisibles tous les fichiers chiffrés.
+  - **Ne pas la changer** sur une pile dont la base contient déjà des clés d'agence : les clés enveloppées par l'ancienne valeur ne s'ouvrent plus (erreur « clé de données de l'agence illisible » dans le journal du backend). La rotation viendra avec le coffre de secrets.
+- **Durcissement** (comme les autres services : utilisateur non root, `cap_drop: [ALL]`, `no-new-privileges`, limite de mémoire, journaux limités) avec **une exception notée** : `seaweedfs` n'est pas en `read_only: true`. Compose dépose le fichier d'identité dans le système de fichiers du conteneur avant son démarrage, ce qu'un conteneur en lecture seule refuse (« cannot create config … in read-only service »). Le service tourne en uid 1000 (`seaweed`) dès le départ, ce qui évite le passage par root de l'entrypoint de l'image (`chown` puis `su-exec`). L'autre voie, sans fichier (variables `AWS_ACCESS_KEY_ID` et `AWS_SECRET_ACCESS_KEY` de SeaweedFS), donnerait une identité administrateur sur tous les compartiments : moins sûre.
+- **Sauvegardes** : le volume nommé **`seaweedfs-data`** contient les fichiers (chiffrés). Il fait partie de ce qu'il faudra sauvegarder au lot 5 de la recette, avec la base `agencysuite` (qui porte les clés d'agence enveloppées) et la **clé maître**. Ces trois éléments vont ensemble : une base restaurée sans la bonne clé maître, ou des fichiers sans leur base, ne se relisent pas. `down -v` efface le volume : les fichiers sont perdus (avec la base, rien d'incohérent).
+
+Contrôles (pile démarrée, même fenêtre PowerShell que l'essai local) :
+
+```powershell
+docker compose ps -a seaweedfs seaweedfs-init backend            # seaweedfs et backend "healthy", seaweedfs-init "Exited (0)"
+docker compose port seaweedfs 8333                               # aucune ligne : jamais publié
+# Accès anonyme refusé (403), depuis l'intérieur du réseau "data"
+docker compose exec seaweedfs wget -S -q -O /dev/null http://127.0.0.1:8333/agencysuite/ 2>&1 | Select-String "HTTP/"
+# Migration V12 appliquée par le compte propriétaire, Row Level Security activée
+Invoke-Psql "SELECT version, description FROM flyway_schema_history ORDER BY installed_rank DESC LIMIT 1; SELECT relname, relrowsecurity FROM pg_class WHERE relname = 'agency_encryption_key'"
+```
+
 ## Arrêt, remise à zéro, mise à jour
 
 ```powershell
 docker compose stop                 # arrêt, données conservées
 docker compose up -d                # redémarrage
-docker compose down -v              # TOUT effacer : bases, realms, certificats de Caddy
+docker compose down -v              # TOUT effacer : bases, realms, certificats de Caddy, fichiers de SeaweedFS
 ```
 
 - **Repartir de zéro** : `down -v`, puis `up -d`. Les realms ne sont importés (`--import-realm`) que s'ils **n'existent pas** : modifier `keycloak/realms/*.json` n'a d'effet que sur une base neuve (ou après suppression du realm dans la console, qui efface ses utilisateurs et Organizations). Les variables du `.env` lues par les realms (adresses, SMTP) ne sont lues **qu'à cet import** ; un changement ultérieur se fait dans la console (*Realm settings*, *Clients*).

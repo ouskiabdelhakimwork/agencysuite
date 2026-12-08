@@ -54,15 +54,49 @@ services:
       postgres:
         condition: service_healthy
 
-  # Stockage objet compatible S3 pour le developpement et les tests (remplace MinIO, ADR-09).
-  # Sans authentification en local ; la production utilisera l'offre S3 de l'hebergeur.
+  # Stockage objet compatible S3 (remplace MinIO, ADR-09). TOUJOURS avec une identite S3, y compris en
+  # local : sans elle, SeaweedFS accepte n'importe quelle cle et les acces anonymes. L'identite (une seule,
+  # limitee au compartiment : Read, Write, List) est decrite par le fichier de configuration S3 de
+  # SeaweedFS (option -s3.config), genere par Compose depuis les variables de .env : aucune cle dans le
+  # depot. Voir "configs" en bas de ce fichier. La production utilisera l'offre S3 de l'hebergeur.
   seaweedfs:
     image: chrislusf/seaweedfs:4.56
-    command: ["server", "-s3", "-dir=/data"]
+    command: ["server", "-s3", "-s3.config=/etc/seaweedfs/s3.json", "-dir=/data"]
+    configs:
+      - source: seaweedfs-s3-identity
+        target: /etc/seaweedfs/s3.json
     volumes:
       - seaweedfs-data:/data
     ports:
       - "127.0.0.1:8333:8333"   # API S3
+    healthcheck:
+      # Maitre (9333) puis passerelle S3 (8333). /healthz de la passerelle repond sans identifiants.
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9333/cluster/status && wget -q -O /dev/null http://127.0.0.1:8333/healthz || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  # Initialisation du stockage : cree le compartiment (l'application ne le cree jamais, elle verifie
+  # seulement qu'il existe au demarrage). Service ponctuel : il s'arrete une fois le travail fait.
+  # Rejouable sans risque a chaque "docker compose up" (un compartiment existant n'est pas modifie).
+  seaweedfs-init:
+    image: chrislusf/seaweedfs:4.56
+    restart: "no"
+    depends_on:
+      seaweedfs:
+        condition: service_healthy
+    environment:
+      STORAGE_S3_BUCKET: ${STORAGE_S3_BUCKET:-agencysuite}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        out=$$(echo "s3.bucket.create -name $$STORAGE_S3_BUCKET" | weed shell -master=seaweedfs:9333 2>&1) && rc=0 || rc=$$?
+        echo "$$out"
+        if [ "$$rc" != 0 ] && ! echo "$$out" | grep -q "already exists"; then
+          echo "Creation du compartiment impossible" >&2
+          exit 1
+        fi
 
   # File de messages (ADR-10)
   rabbitmq:
@@ -98,6 +132,31 @@ services:
     profiles: ["full"]
     ports:
       - "127.0.0.1:3000:3000"
+
+# Identite S3 de SeaweedFS : lue depuis deploy/.env (STORAGE_S3_ACCESS_KEY, STORAGE_S3_SECRET_KEY, jamais dans
+# le depot). Les valeurs ne doivent contenir ni guillemet ni antislash (voir .env.example). Droits limites
+# au compartiment de l'application : l'identite ne peut ni creer, ni supprimer de compartiment.
+configs:
+  seaweedfs-s3-identity:
+    content: |
+      {
+        "identities": [
+          {
+            "name": "agencysuite-backend",
+            "credentials": [
+              {
+                "accessKey": "${STORAGE_S3_ACCESS_KEY:?STORAGE_S3_ACCESS_KEY manquant dans deploy/.env (voir .env.example)}",
+                "secretKey": "${STORAGE_S3_SECRET_KEY:?STORAGE_S3_SECRET_KEY manquant dans deploy/.env (voir .env.example)}"
+              }
+            ],
+            "actions": [
+              "Read:${STORAGE_S3_BUCKET:-agencysuite}",
+              "Write:${STORAGE_S3_BUCKET:-agencysuite}",
+              "List:${STORAGE_S3_BUCKET:-agencysuite}"
+            ]
+          }
+        ]
+      }
 
 volumes:
   postgres-data:

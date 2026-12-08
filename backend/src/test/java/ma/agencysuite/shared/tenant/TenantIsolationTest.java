@@ -342,6 +342,20 @@ class TenantIsolationTest {
         }
     }
 
+    /** Cles de chiffrement des agences (etape 6, lot 1a, migration V12) : politique attendue. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void agencyEncryptionKeyTableHasItsPolicy() {
+        List<Object[]> policies = asPlatform(() -> entityManager.createNativeQuery("""
+                SELECT tablename, policyname FROM pg_policies
+                WHERE schemaname = 'public' AND tablename = 'agency_encryption_key'
+                """).getResultList());
+
+        assertThat(policies)
+                .extracting(row -> row[0] + ":" + row[1])
+                .containsExactly("agency_encryption_key:tenant_isolation");
+    }
+
     /** Tables du module supplier (etape 5, lot 3) : politique attendue sur chacune. */
     @Test
     @SuppressWarnings("unchecked")

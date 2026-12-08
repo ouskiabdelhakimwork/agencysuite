@@ -79,3 +79,20 @@ agencysuite:
     client-secret: ${KEYCLOAK_BACKEND_CLIENT_SECRET:}
     invitation-lifespan: PT72H
     app-base-url: ${APP_BASE_URL:http://localhost:4200}
+  storage:
+    # Stockage objet compatible S3 (etape 6, lot 1a) : SeaweedFS en local et en recette. Toujours avec des
+    # identifiants (identite S3 du serveur) ; aucune valeur par defaut pour les deux cles, qui ne sont
+    # jamais dans le depot (local : deploy/.env). Le compartiment est cree par l'initialisation de
+    # l'environnement (deploy/), pas par l'application, qui verifie seulement son existence au demarrage.
+    endpoint: ${STORAGE_S3_ENDPOINT:http://localhost:8333}
+    region: ${STORAGE_S3_REGION:us-east-1}
+    bucket: ${STORAGE_S3_BUCKET:agencysuite}
+    access-key: ${STORAGE_S3_ACCESS_KEY:}
+    secret-key: ${STORAGE_S3_SECRET_KEY:}
+    verify-bucket-on-startup: true
+  crypto:
+    # Cle maitre (ADR-23) : 32 octets aleatoires en Base64, secret d'environnement sans valeur par defaut,
+    # jamais dans le depot (local : deploy/.env). Absente ou mal formee : l'application refuse de demarrer.
+    # Jamais journalisee. master-key-version : rotation future de la cle maitre.
+    master-key: ${AGENCYSUITE_MASTER_KEY:}
+    master-key-version: 1

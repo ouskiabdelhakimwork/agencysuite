@@ -134,7 +134,7 @@ public class PlatformTestData {
 
     /** Supprime les agences dont le sous-domaine se termine par le suffixe, et leurs donnees. */
     public void deleteAgenciesWithSuffix(String suffix) {
-        deleteAuditEntries("%" + suffix);
+        deleteOwnerOnlyRows("%" + suffix);
         TenantContext.runAsPlatform(() -> transaction.executeWithoutResult(status -> {
             String pattern = "%" + suffix;
             for (String statement : CLEANUP) {
@@ -144,16 +144,20 @@ public class PlatformTestData {
     }
 
     /**
-     * Le journal d'audit est en ajout seul : le role applicatif ne peut pas supprimer ses entrees
-     * (migration V5). Le nettoyage des tests passe donc par une connexion directe de la source de
-     * donnees, avec le compte proprietaire des tables (sans SET ROLE, hors RLS). Tests uniquement.
+     * Le journal d'audit est en ajout seul (migration V5) et les cles de chiffrement des agences ne se
+     * suppriment jamais (migration V12) : le role applicatif ne peut pas supprimer ces lignes. Le
+     * nettoyage des tests passe donc par une connexion directe de la source de donnees, avec le compte
+     * proprietaire des tables (sans SET ROLE, hors RLS). Tests uniquement.
      */
-    private void deleteAuditEntries(String pattern) {
-        try (Connection connection = dataSource.getConnection();
-                PreparedStatement delete = connection.prepareStatement(
-                        "DELETE FROM audit_log WHERE agency_id IN (SELECT id FROM agency WHERE subdomain LIKE ?)")) {
-            delete.setString(1, pattern);
-            delete.executeUpdate();
+    private void deleteOwnerOnlyRows(String pattern) {
+        try (Connection connection = dataSource.getConnection()) {
+            for (String table : new String[] {"audit_log", "agency_encryption_key"}) {
+                try (PreparedStatement delete = connection.prepareStatement("DELETE FROM " + table
+                        + " WHERE agency_id IN (SELECT id FROM agency WHERE subdomain LIKE ?)")) {
+                    delete.setString(1, pattern);
+                    delete.executeUpdate();
+                }
+            }
         } catch (SQLException e) {
             throw new IllegalStateException(e);
         }

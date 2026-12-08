@@ -16,3 +16,17 @@ agencysuite:
     # meme si deploy/.env en definit un en local.
     base-url: https://keycloak.test
     client-secret: ""
+  storage:
+    # Aucun stockage reel par defaut : le client S3 se construit sans se connecter, et la verification du
+    # compartiment au demarrage est coupee. Les tests qui utilisent le stockage (SeaweedFS dans
+    # Testcontainers) le branchent avec SeaweedFsTestConfiguration. Valeurs fictives, independantes d'un
+    # eventuel deploy/.env local.
+    endpoint: http://localhost:1
+    access-key: test-access-key
+    secret-key: test-secret-key-for-tests-only
+    verify-bucket-on-startup: false
+  crypto:
+    # Cle maitre FICTIVE de test : 32 octets de texte lisible (pas un secret), independante de
+    # deploy/.env. Jamais utilisee hors des tests.
+    master-key: YWdlbmN5c3VpdGUtdGVzdC1tYXN0ZXIta2V5LTAwMDE=
+    master-key-version: 1

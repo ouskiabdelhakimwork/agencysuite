@@ -1,12 +1,13 @@
 # Environnement local (docker compose)
 
-Services d'infrastructure pour développer AgencySuite sur un poste. Usage **local uniquement** : ports publiés sur `127.0.0.1`, mots de passe de développement, stockage sans authentification.
+Services d'infrastructure pour développer AgencySuite sur un poste. Usage **local uniquement** : ports publiés sur `127.0.0.1`, mots de passe de développement. Le stockage S3 est, lui, protégé par une identité (voir « Stockage objet S3 et clé maître »).
 
 | Service | Rôle | Adresse locale | Profil |
 |---|---|---|---|
 | PostgreSQL 18 | Bases `agencysuite` et `keycloak` | `localhost:5432` | base |
 | Keycloak 26.8.2 | Identité (realms `agencysuite` et `platform`) | http://localhost:8180 | base |
-| SeaweedFS | Stockage compatible S3 (remplace MinIO) | http://localhost:8333 | base |
+| SeaweedFS 4.56 | Stockage compatible S3 (remplace MinIO), **avec identité S3** | http://localhost:8333 | base |
+| `seaweedfs-init` | Crée le compartiment, puis s'arrête (service ponctuel) | — | base |
 | RabbitMQ 4 | File de messages | console http://localhost:15672 | base |
 | Mailpit | Capture des e-mails envoyés | http://localhost:8025 | base |
 | ClamAV | Antivirus | `localhost:3310` | full |
@@ -17,6 +18,7 @@ Services d'infrastructure pour développer AgencySuite sur un poste. Usage **loc
 ```powershell
 cd deploy
 Copy-Item .env.example .env      # une seule fois, puis changer les mots de passe dans .env
+                                 # et remplir les 3 valeurs vides du stockage (voir plus bas)
 docker compose up -d             # pile de base (~2 à 3 Go de mémoire)
 docker compose --profile full up -d   # pile complète (~5 Go), ClamAV met plusieurs minutes à démarrer
 docker compose ps
@@ -34,7 +36,7 @@ Arrêter : `docker compose stop`. Tout effacer, données comprises : `docker com
    - vérifier : textes en arabe, page affichée de droite à gauche.
 4. **E-mails** : sur la page de connexion, « Mot de passe oublié » avec l'e-mail de l'utilisateur de test, puis vérifier que l'e-mail arrive dans Mailpit (http://localhost:8025).
 5. **RabbitMQ** : http://localhost:15672 avec `RABBITMQ_USER` / `RABBITMQ_PASSWORD`.
-6. **SeaweedFS** : `curl.exe http://localhost:8333` renvoie une réponse XML (liste de buckets vide).
+6. **SeaweedFS** : voir « Stockage objet S3 et clé maître » (identité S3, compartiment créé, accès anonyme refusé).
 7. **PostgreSQL** : `docker compose exec postgres psql -U agencysuite -c "\l"` liste `agencysuite` et `keycloak`.
 8. **Gotenberg** (profil full) : rendu de la facture arabe du banc d'essai :
    ```powershell
@@ -43,6 +45,80 @@ Arrêter : `docker compose stop`. Tout effacer, données comprises : `docker com
    Start-Process $env:TEMP\gotenberg-ar.pdf
    ```
    Le PDF doit être identique à `chromium-ar.pdf` du banc d'essai (lettres liées, tableau RTL, montants lisibles).
+
+## Stockage objet S3 et clé maître (étape 6, lot 1a)
+
+Le backend range les fichiers dans SeaweedFS (API S3) et les **chiffre** avec la clé de l'agence ; cette clé est elle-même chiffrée par une **clé maître**. Les trois valeurs ci-dessous sont des **secrets** : elles sont vides dans `.env.example` et ne vont que dans `deploy/.env` (ignoré par Git).
+
+```powershell
+# Dans deploy\ . Octets tirés par un générateur cryptographique, écrits en Base64 (ni guillemet ni antislash :
+# les clés sont recopiées dans un fichier JSON). Fonctionne en Windows PowerShell 5.1 comme en PowerShell 7.
+function New-Base64Secret([int]$Bytes, [switch]$UrlSafe) {
+    $b = New-Object byte[] $Bytes
+    $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+    try { $rng.GetBytes($b) } finally { $rng.Dispose() }
+    $s = [Convert]::ToBase64String($b)
+    if ($UrlSafe) { $s = $s.TrimEnd('=').Replace('+', '-').Replace('/', '_') }
+    $s
+}
+$t = Get-Content .env -Raw
+# Ne remplit que les valeurs VIDES : relancer ce bloc ne change jamais une clé déjà en service
+$t = $t -replace '(?m)^STORAGE_S3_ACCESS_KEY=[ \t]*\r?$', "STORAGE_S3_ACCESS_KEY=$(New-Base64Secret 24 -UrlSafe)"
+$t = $t -replace '(?m)^STORAGE_S3_SECRET_KEY=[ \t]*\r?$', "STORAGE_S3_SECRET_KEY=$(New-Base64Secret 32)"
+$t = $t -replace '(?m)^AGENCYSUITE_MASTER_KEY=[ \t]*\r?$', "AGENCYSUITE_MASTER_KEY=$(New-Base64Secret 32)"
+Set-Content .env $t -NoNewline -Encoding ascii        # rien ne s'affiche
+```
+
+La clé d'accès fait 24 octets (32 caractères), la clé secrète et la clé maître 32 octets (44 caractères). **La clé d'accès est en Base64 « URL »** (`-UrlSafe` : `-` et `_` à la place de `+` et `/`, sans `=`) : elle entre dans la portée de la signature des requêtes S3 (`clé/date/région/s3/aws4_request`), et un `/` la rend illisible (essayé : SeaweedFS répond 400). La clé secrète peut contenir `+`, `/` et `=` (essayé : acceptée) ; la clé maître est du Base64 **standard**. (`Get-Random` n'est pas un générateur cryptographique, et `[RandomNumberGenerator]::GetBytes(n)` n'existe pas en Windows PowerShell 5.1 : d'où la fonction.) Un `.env` créé avant ce lot n'a pas ces lignes : recopier les blocs « Stockage objet S3 » et « Clé maître » de `.env.example`, puis remplir les trois valeurs. Ensuite `docker compose up -d` : SeaweedFS est recréé avec son identité, **ses données (volume `seaweedfs-data`) sont conservées**.
+
+- **Identité S3** : SeaweedFS démarre avec `-s3.config=/etc/seaweedfs/s3.json`. Ce fichier est produit par Compose (`configs` avec `content`, en bas de `docker-compose.yml`) à partir de `STORAGE_S3_ACCESS_KEY` et `STORAGE_S3_SECRET_KEY` : aucune clé dans le dépôt. L'identité est **limitée au compartiment** (`Read`, `Write`, `List`) : elle ne peut ni créer ni supprimer de compartiment. Mécanisme décrit par l'aide de la version figée (`docker run --rm --entrypoint weed chrislusf/seaweedfs:4.56 s3 -h`, rubrique « Description » : fichier `identities`, actions `Read:<compartiment>`). Sans fichier d'identité, SeaweedFS accepte n'importe quelle clé : c'est ce que ce lot supprime en local. Prérequis : Docker Compose 2.23 ou plus (`configs` avec `content` ; Rancher Desktop en fournit une version récente). **Les trois variables doivent être dans `.env` avant toute commande `docker compose`** (même `ps` ou `stop`) : Compose lit tout le fichier et refuse avec un message qui nomme la variable manquante.
+- **Compartiment** : créé par le service ponctuel `seaweedfs-init` (`weed shell`, commande `s3.bucket.create`), jamais par l'application. Rejouable : un compartiment existant n'est pas modifié. L'application vérifie au démarrage qu'il existe et échoue clairement sinon.
+- **Clé maître** (`AGENCYSUITE_MASTER_KEY`) : 32 octets aléatoires en Base64. Sans elle, ou mal formée, le backend refuse de démarrer. Elle n'est jamais journalisée. **La perdre rend illisibles tous les fichiers chiffrés** : la conserver à part (coffre) ; ne pas la changer sur une base qui contient déjà des clés d'agence (la rotation viendra avec le coffre de secrets).
+- **Backend lancé sur le poste** : voir ci-dessous. `STORAGE_S3_ENDPOINT=http://localhost:8333` (valeur du modèle). **Backend en conteneur** : `http://seaweedfs:8333` (voir « Lancer le backend contre la pile locale »).
+
+### Lancer le backend sur le poste
+
+**Sans les trois valeurs, le backend refuse de démarrer** : `STORAGE_S3_ACCESS_KEY` et `STORAGE_S3_SECRET_KEY` (aucune valeur par défaut), `AGENCYSUITE_MASTER_KEY` (absente, vide ou mal formée : message sans la valeur). Il faut aussi que la pile soit démarrée : SeaweedFS joignable et compartiment créé (`seaweedfs-init`), sinon le démarrage échoue avec un message qui nomme la cause.
+
+Depuis `backend\`, **rien à charger** : `application.yml` importe `../deploy/.env` (`spring.config.import`), comme il le fait déjà pour le mot de passe de PostgreSQL. Les trois valeurs sont lues dans ce fichier, jamais affichées :
+
+```powershell
+cd backend
+.\mvnw.cmd spring-boot:run
+```
+
+Pour ne pas dépendre du dossier courant (autre dossier de travail, lancement par un script), charger les trois lignes de `.env` dans les **variables d'environnement de la session** (elles disparaissent avec la fenêtre ; une variable d'environnement l'emporte sur `.env`) :
+
+```powershell
+Get-Content deploy\.env | ForEach-Object {
+    if ($_ -match '^(STORAGE_S3_ACCESS_KEY|STORAGE_S3_SECRET_KEY|AGENCYSUITE_MASTER_KEY)=(.*)$') {
+        Set-Item -Path "Env:$($Matches[1])" -Value $Matches[2].Trim()
+    }
+}
+# Contrôle sans rien afficher des valeurs :
+'STORAGE_S3_ACCESS_KEY', 'STORAGE_S3_SECRET_KEY', 'AGENCYSUITE_MASTER_KEY' | ForEach-Object {
+    '{0} : {1}' -f $_, $(if ((Get-Item "Env:$_" -ErrorAction SilentlyContinue).Value) { 'définie' } else { 'ABSENTE' })
+}
+cd backend
+.\mvnw.cmd spring-boot:run
+```
+
+Le port 8080 est parfois occupé (`netstat -ano | findstr :8080`) : ne pas arrêter le processus d'un autre, lancer une seconde instance avec `.\mvnw.cmd spring-boot:run "-Dspring-boot.run.arguments=--server.port=8081"`.
+
+### Vérifier le stockage
+
+La pile est démarrée :
+
+```powershell
+docker compose ps -a seaweedfs seaweedfs-init                # seaweedfs "healthy", seaweedfs-init "Exited (0)"
+docker compose logs seaweedfs-init --tail 3                  # "created bucket agencysuite" (ou "already exists")
+# Accès ANONYME refusé : 403 partout (aucune valeur de .env n'est utilisée)
+curl.exe -s -o NUL -w "GET compartiment : %{http_code}`n" http://localhost:8333/agencysuite/
+curl.exe -s -o NUL -w "GET racine       : %{http_code}`n" http://localhost:8333/
+curl.exe -s -o NUL -w "PUT objet        : %{http_code}`n" -X PUT -d x http://localhost:8333/agencysuite/anonyme
+```
+
+Les trois réponses doivent être **403**. L'accès avec la bonne identité est exercé par les tests du backend (`S3ObjectStorageTest` : SeaweedFS réel avec la même forme d'identité).
 
 ## Keycloak : jetons pour le backend (étape 3)
 
@@ -258,6 +334,7 @@ docker run --rm --name agencysuite-backend --network agencysuite_default -p 127.
     -e KEYCLOAK_AGENCY_JWK_SET_URI=http://keycloak:8080/realms/agencysuite/protocol/openid-connect/certs `
     -e KEYCLOAK_PLATFORM_JWK_SET_URI=http://keycloak:8080/realms/platform/protocol/openid-connect/certs `
     -e KEYCLOAK_BASE_URL=http://keycloak:8080 `
+    -e STORAGE_S3_ENDPOINT=http://seaweedfs:8333 `
     --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges `
     agencysuite-backend:local
 ```

@@ -1,7 +1,7 @@
 # Image du backend AgencySuite (recette, lot 1). Construction depuis le dossier backend/ :
 #   docker build -t agencysuite-backend --build-arg GIT_SHA=<commit> .
 # Aucune configuration ni aucun secret dans l'image : tout passe par les variables d'environnement
-# (DB_URL, DB_USERNAME, DB_PASSWORD, KEYCLOAK_*, APP_BASE_URL).
+# (DB_URL, DB_USERNAME, DB_PASSWORD, KEYCLOAK_*, APP_BASE_URL, STORAGE_S3_*, AGENCYSUITE_MASTER_KEY).
 
 # --- Build : JDK Temurin 25 (version exacte figee), tests lances par la CI, pas ici.
 FROM eclipse-temurin:25.0.5.1_2-jdk-noble AS build
