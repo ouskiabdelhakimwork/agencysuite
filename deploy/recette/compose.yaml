@@ -62,7 +62,11 @@ services:
       PUBLIC_PORT_SUFFIX: ${PUBLIC_PORT_SUFFIX:-}
       ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL manquant dans .env}
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # RECETTE_HOST_DIR : poste Windows avec Rancher Desktop seulement (voir .env.example) ; vide = relatif
+      - type: bind
+        source: ${RECETTE_HOST_DIR:-.}/Caddyfile
+        target: /etc/caddy/Caddyfile
+        read_only: true
       - caddy-data:/data            # certificats et compte ACME : a conserver
     tmpfs:
       - /config
@@ -209,7 +213,10 @@ services:
       SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
       SMTP_SSL: ${SMTP_SSL:-false}
     volumes:
-      - ./keycloak/realms:/opt/keycloak/data/import:ro
+      - type: bind
+        source: ${RECETTE_HOST_DIR:-.}/keycloak/realms
+        target: /opt/keycloak/data/import
+        read_only: true
     networks: [edge, data]
     healthcheck:
       # Port de gestion 9000 (non publie). Ni curl ni wget dans l'image : /dev/tcp de bash.
@@ -248,7 +255,10 @@ services:
       # PostgreSQL 18 : le volume se monte sur /var/lib/postgresql (et non plus .../data)
       - postgres-data:/var/lib/postgresql
       # Cree la base de Keycloak et le compte du backend au premier demarrage seulement
-      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+      - type: bind
+        source: ${RECETTE_HOST_DIR:-.}/postgres/init
+        target: /docker-entrypoint-initdb.d
+        read_only: true
     tmpfs:
       - /tmp
       - /run/postgresql

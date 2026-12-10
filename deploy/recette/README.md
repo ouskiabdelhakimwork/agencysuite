@@ -26,8 +26,8 @@ Fichiers :
 
 | Fichier | Rôle |
 |---|---|
-| `compose.yaml` | la pile |
-| `compose.local.yaml` | surcharge de l'**essai local** (ports, Mailpit, images locales) |
+| `compose.yaml` | la pile ; ses montages de dossiers (`Caddyfile`, realms Keycloak, scripts PostgreSQL) prennent leur source dans `${RECETTE_HOST_DIR:-.}` : vide (VPS, Linux, CI) = chemins relatifs |
+| `compose.local.yaml` | surcharge de l'**essai local** (ports, Mailpit, images locales, fichier `frontend-config.json` par `RECETTE_HOST_DIR`) |
 | `Caddyfile` | façade : deux sites, en-têtes, CSP, routage |
 | `.env.example` | modèle de `.env` (sans aucun secret) ; `.env` est ignoré par Git |
 | `frontend-config.json.example` | modèle du `config.json` du frontend ; `frontend-config.json` est ignoré par Git |
@@ -155,7 +155,7 @@ $t = $t -replace '(?m)^STORAGE_S3_SECRET_KEY=.*$', "STORAGE_S3_SECRET_KEY=$(New-
 $t = $t -replace '(?m)^AGENCYSUITE_MASTER_KEY=.*$', "AGENCYSUITE_MASTER_KEY=$(New-Base64Secret 32)"
 $t = $t -replace '(?m)^ACME_EMAIL=.*$', 'ACME_EMAIL=admin@example.test'
 # Rancher Desktop : le moteur Docker tourne dans WSL et ne comprend pas un chemin Windows (D:\...)
-# pour monter un fichier. RECETTE_HOST_DIR donne le dossier tel que WSL le voit (/mnt/d/...).
+# pour monter un dossier ou un fichier. RECETTE_HOST_DIR donne le dossier tel que WSL le voit (/mnt/d/...).
 $p = (Get-Location).Path
 $wsl = '/mnt/' + $p.Substring(0, 1).ToLower() + ($p.Substring(2) -replace '\\', '/')
 $t = $t -replace '(?m)^RECETTE_HOST_DIR=.*$', "RECETTE_HOST_DIR=$wsl"
@@ -166,6 +166,8 @@ Set-Content .env $t -NoNewline -Encoding ascii
 ```
 
 Les valeurs de domaine du `.env.example` sont déjà celles de l'essai local (`recette.localhost`, `auth.recette.localhost`, `PUBLIC_PORT_SUFFIX=:8443`). Les mots de passe sont aléatoires et ne s'affichent nulle part. `KEYCLOAK_BACKEND_CLIENT_SECRET` reste **vide** pour l'instant (voir « Premier démarrage »).
+
+**`RECETTE_HOST_DIR` et les montages** : sur ce poste, `docker compose up` sans cette variable échoue avec `invalid volume specification: 'D:\…\deploy\recette\postgres\init:/docker-entrypoint-initdb.d:ro'` (ou `mount path must be absolute` pour `frontend-config.json`, dont le montage a l'option `create_host_path: false`) : le moteur est sous Linux et refuse tout chemin `D:\…`, en syntaxe courte comme en syntaxe longue. Depuis la correction `fix-compose-bind-mounts`, **les trois montages de `compose.yaml`** (Caddyfile, realms Keycloak, scripts PostgreSQL) lisent cette variable, comme `compose.local.yaml` le faisait déjà pour les siens. **Sur le VPS, en CI et sur tout poste Linux, la laisser vide** : chemins relatifs, résultat strictement identique à avant (contrôlé par `docker compose config`).
 
 `frontend-config.json` doit contenir la **même adresse publique de Keycloak** que `AUTH_DOMAIN` et `PUBLIC_PORT_SUFFIX`. Le fichier est monté en lecture seule sur `/srv/config.json` ; sans lui, `docker compose` refuse de démarrer (erreur claire, au lieu de créer un dossier vide).
 

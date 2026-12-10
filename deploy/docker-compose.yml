@@ -7,6 +7,12 @@
 #
 # Tous les ports sont publies sur 127.0.0.1 uniquement : rien n'est expose au reseau
 # de l'entreprise. Usage local seulement, jamais en recette ou en production.
+#
+# Montages de dossiers (bind mounts) : DEPLOY_HOST_DIR, POSTE WINDOWS AVEC RANCHER DESKTOP SEULEMENT. Le moteur
+# Docker tourne dans WSL et n'accepte pas un chemin Windows (D:\...) pour un montage : Compose 5.x resout
+# "./postgres/init" en D:\...\deploy\postgres\init et le moteur repond « invalid volume specification ». Mettre
+# dans .env le dossier deploy/ tel que WSL le voit (/mnt/d/...). Vide ou absent (Linux, CI, tout autre poste) :
+# chemins relatifs, rien ne change. Meme principe que RECETTE_HOST_DIR (deploy/recette/compose.local.yaml).
 
 name: agencysuite
 
@@ -24,7 +30,11 @@ services:
     volumes:
       # PostgreSQL 18 : le volume se monte sur /var/lib/postgresql (et non plus .../data)
       - postgres-data:/var/lib/postgresql
-      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+      # DEPLOY_HOST_DIR : voir l'en-tete de ce fichier (vide = chemin relatif, comme sur Linux et en CI)
+      - type: bind
+        source: ${DEPLOY_HOST_DIR:-.}/postgres/init
+        target: /docker-entrypoint-initdb.d
+        read_only: true
     ports:
       - "127.0.0.1:5432:5432"
     healthcheck:
@@ -47,7 +57,10 @@ services:
       KC_HOSTNAME: http://localhost:8180
       KC_HEALTH_ENABLED: "true"
     volumes:
-      - ./keycloak/realms:/opt/keycloak/data/import:ro
+      - type: bind
+        source: ${DEPLOY_HOST_DIR:-.}/keycloak/realms
+        target: /opt/keycloak/data/import
+        read_only: true
     ports:
       - "127.0.0.1:8180:8080"
     depends_on:

@@ -19,12 +19,25 @@ Services d'infrastructure pour développer AgencySuite sur un poste. Usage **loc
 cd deploy
 Copy-Item .env.example .env      # une seule fois, puis changer les mots de passe dans .env
                                  # et remplir les 3 valeurs vides du stockage (voir plus bas)
+                                 # poste Windows avec Rancher Desktop : DEPLOY_HOST_DIR aussi (voir ci-dessous)
 docker compose up -d             # pile de base (~2 à 3 Go de mémoire)
 docker compose --profile full up -d   # pile complète (~5 Go), ClamAV met plusieurs minutes à démarrer
 docker compose ps
 ```
 
 Arrêter : `docker compose stop`. Tout effacer, données comprises : `docker compose down -v`.
+
+### Poste Windows avec Rancher Desktop : `DEPLOY_HOST_DIR`
+
+Si `docker compose up -d` échoue en créant PostgreSQL ou Keycloak avec `invalid volume specification: 'D:\…\deploy\postgres\init:/docker-entrypoint-initdb.d:ro'` : le moteur Docker de Rancher Desktop tourne dans WSL et **n'accepte pas un chemin Windows** (`D:\…`) pour un montage de dossier. Compose résout `./postgres/init` en `D:\…\deploy\postgres\init` et le moteur le refuse, que le montage soit écrit en syntaxe courte ou longue. Il faut lui donner le dossier `deploy/` **tel que WSL le voit** (`/mnt/d/…`), dans `deploy/.env` :
+
+```powershell
+# Dans deploy\ : affiche la ligne à ajouter à .env (rien n'est modifié)
+$p = (Get-Location).Path
+"DEPLOY_HOST_DIR=" + '/mnt/' + $p.Substring(0, 1).ToLower() + ($p.Substring(2) -replace '\\', '/')
+```
+
+Par exemple `DEPLOY_HOST_DIR=/mnt/d/ITS/BOL/TEST PARC/Yassir/projet sa/git/deploy`. La variable a une ligne vide dans `.env.example` : **la laisser vide** partout ailleurs (Linux, CI, autre poste) donne les chemins relatifs d'origine, rien ne change. Même principe que `RECETTE_HOST_DIR` pour la pile de recette (`deploy/recette/README.md`). Les montages de volumes nommés (`postgres-data`…) ne sont pas concernés.
 
 ## Vérifications du lot 3
 
