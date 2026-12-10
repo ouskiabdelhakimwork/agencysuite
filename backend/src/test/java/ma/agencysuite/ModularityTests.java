@@ -21,31 +21,47 @@ class ModularityTests {
         MODULES.verify();
     }
 
-    /** Etape 5, lot 1 : le CRM ne s'appuie que sur le noyau partage, et iam ne connait pas le CRM. */
+    /**
+     * Etape 5, lot 1 : le CRM ne s'appuie que sur le noyau partage, et iam ne connait pas le CRM. Etape 6, lot 2 : crm
+     * implemente aussi les gardes d'espace de fichiers du module files (dependance de crm vers files).
+     */
     @Test
-    void crmDependsOnlyOnSharedAndIamDoesNotDependOnCrm() {
-        assertThat(directDependencies("crm")).containsExactly("shared");
+    void crmDependsOnlyOnSharedAndFilesAndIamDoesNotDependOnCrm() {
+        assertThat(directDependencies("crm")).containsExactly("files", "shared");
         assertThat(directDependencies("iam")).doesNotContain("crm");
     }
 
     /**
      * Etape 5, lot 3 : supplier ne s'appuie que sur le noyau partage (ni crm ni iam), et crm reste
-     * limite a shared apres le deplacement de SearchKeys.
+     * limite a shared (et, depuis l'etape 6 lot 2, files) apres le deplacement de SearchKeys.
      */
     @Test
     void supplierDependsOnlyOnSharedAndIamDoesNotDependOnSupplier() {
         assertThat(directDependencies("supplier")).containsExactly("shared");
-        assertThat(directDependencies("crm")).containsExactly("shared");
+        assertThat(directDependencies("crm")).containsExactly("files", "shared");
         assertThat(directDependencies("iam")).doesNotContain("supplier");
     }
 
     /**
-     * Etape 5, lot 4 : les demandes restent dans crm, limite a shared (aucune dependance vers iam
+     * Etape 6, lot 2 : files ne s'appuie que sur le noyau partage et sur platform (quota du palier). Il ne depend
+     * jamais de crm (la dependance va de crm vers files, par l'interface FileWorkspaceGuard), ni de iam (audit par
+     * l'evenement generique), et aucun autre module ne depend de files que crm.
+     */
+    @Test
+    void filesDependsOnlyOnSharedAndPlatformAndOnlyCrmDependsOnFiles() {
+        assertThat(directDependencies("files")).containsExactly("platform", "shared");
+        for (String module : new String[] {"iam", "platform", "supplier"}) {
+            assertThat(directDependencies(module)).as(module).doesNotContain("files");
+        }
+    }
+
+    /**
+     * Etape 5, lot 4 : les demandes restent dans crm, limite a shared et files (aucune dependance vers iam
      * pour le responsable) ; l'annuaire de l'equipe est dans iam, qui ne connait toujours pas crm.
      */
     @Test
     void requestsStayInCrmAndTheTeamDirectoryInIam() {
-        assertThat(directDependencies("crm")).containsExactly("shared");
+        assertThat(directDependencies("crm")).containsExactly("files", "shared");
         assertThat(directDependencies("iam")).doesNotContain("crm");
         assertThat(MODULES.getModuleByType(ma.agencysuite.crm.application.CustomerRequestRegistry.class))
                 .hasValueSatisfying(module -> assertThat(module.getIdentifier().toString()).isEqualTo("crm"));

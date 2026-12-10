@@ -120,3 +120,11 @@ agencysuite:
     done-retention: 7d
     purge-interval: 1h
     shutdown-timeout: 30s
+  files:
+    # Fichiers des agences (etape 6, lot 2). max-file-size : taille maximale d'un fichier depose (Content-Length
+    # accepte et octets lus pendant le depot) ; de 1 octet a 50MB, la limite de flux de clamd des piles de deploy/
+    # (StreamMaxLength) : un fichier plus gros que ce que l'antivirus accepte ne pourrait jamais etre analyse.
+    # scan-max-attempts : tentatives de la tache d'analyse avant SCAN_FAILED ; avec les delais de la file (10 s, 1 min,
+    # 5 min, 30 min, puis 2 h), 10 tentatives couvrent une indisponibilite de l'antivirus d'environ 11 heures.
+    max-file-size: 25MB
+    scan-max-attempts: 10

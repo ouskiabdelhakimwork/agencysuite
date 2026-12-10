@@ -67,7 +67,7 @@ class MeApiTest {
                 .andExpect(jsonPath("$.agency.name").value("Agence me-a-" + suffix))
                 .andExpect(jsonPath("$.roles", Matchers.contains("MANAGER")))
                 .andExpect(jsonPath("$.permissions", Matchers.contains(
-                        "audit.read", "billing.issue", "crm.write", "identity.read", "privacy.manage",
+                        "audit.read", "billing.issue", "crm.write", "files.manage", "identity.read", "privacy.manage",
                         "supplier.write", "ticketing.write", "user.manage")));
     }
 

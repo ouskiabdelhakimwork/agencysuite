@@ -26,6 +26,10 @@
              2026-12-07 sur Maven Central, voir revue/etape6-lot1a-compte-rendu.md -->
         <awssdk.version>2.60.0</awssdk.version>
         <tink.version>1.24.0</tink.version>
+        <!-- Etape 6, lot 2a : detection du type d'un fichier sur son contenu (tika-core seul, aucun analyseur).
+             Ligne 3.x de maintenance, 3.4.0 publiee le 2026-11-23 ; verifiee le 2026-12-10, voir
+             revue/etape6-lot2a-compte-rendu.md -->
+        <tika.version>3.4.0</tika.version>
     </properties>
 
     <dependencyManagement>
@@ -134,6 +138,15 @@
             <groupId>com.google.crypto.tink</groupId>
             <artifactId>tink</artifactId>
             <version>${tink.version}</version>
+        </dependency>
+
+        <!-- Type reel d'un fichier depose, detecte sur ses premiers octets (liste blanche, module files) :
+             tika-core seulement (detection par signatures), sans module d'analyse. Il ne distingue pas docx et docm
+             (application/x-tika-ooxml) : le module files affine ce cas lui-meme (OoxmlClassifier). -->
+        <dependency>
+            <groupId>org.apache.tika</groupId>
+            <artifactId>tika-core</artifactId>
+            <version>${tika.version}</version>
         </dependency>
 
         <!-- Tests -->

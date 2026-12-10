@@ -13,7 +13,7 @@ import java.nio.charset.StandardCharsets;
  * d'un seul tenant dans un fichier (le test {@code EicarNeverOnDiskTest} le vérifie sur les sources et la
  * documentation).
  */
-final class EicarTestContent {
+public final class EicarTestContent {
 
     private static final String FIRST_HALF = "X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STAN";
     private static final String SECOND_HALF = "DARD-ANTIVIRUS-TEST-FILE!$H+H*";
@@ -22,7 +22,7 @@ final class EicarTestContent {
     }
 
     /** Le contenu complet, en mémoire seulement. */
-    static byte[] bytes() {
+    public static byte[] bytes() {
         return new StringBuilder(FIRST_HALF).append(SECOND_HALF).toString().getBytes(StandardCharsets.US_ASCII);
     }
 

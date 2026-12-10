@@ -45,5 +45,17 @@ public enum AuditAction {
      * Crypto-destruction des cles de donnees de l'agence (shared.crypto, via AuditableEvent ; entityType
      * AGENCY_KEY ; details : keys, nombre de cles detruites).
      */
-    AGENCY_KEYS_DESTROYED
+    AGENCY_KEYS_DESTROYED,
+    /**
+     * Fichier depose (module files, via AuditableEvent ; entityType FILE ; details : workspaceType, contentType,
+     * en codes ; jamais le nom du fichier).
+     */
+    FILE_UPLOADED,
+    /** Fichier telecharge (module files, via AuditableEvent ; entityType FILE ; details vides ; jamais le nom). */
+    FILE_DOWNLOADED,
+    /**
+     * Fichier declare infecte par l'antivirus (module files, via AuditableEvent, acteur systeme ; entityType FILE ;
+     * details : signature, nom technique de la menace).
+     */
+    FILE_INFECTED
 }

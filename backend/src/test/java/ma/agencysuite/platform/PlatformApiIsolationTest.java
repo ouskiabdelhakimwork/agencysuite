@@ -53,6 +53,32 @@ class PlatformApiIsolationTest {
         assertThat(modulesOfBSeenByA).isEmpty();
     }
 
+    /**
+     * Quota de stockage (etape 6, lot 2) : celui du palier de l'abonnement actif, en octets (1 Go = 1 Gio) ; une autre
+     * agence, l'absence d'abonnement et l'absence de perimetre ne donnent rien (ferme par defaut).
+     */
+    @Test
+    void storageQuotaIsTheTierQuotaInBytesAndNeverCrossesAgencies() {
+        data.subscribe(agencyA.value(), "STARTER");
+        data.subscribe(agencyB.value(), "PRO");
+
+        assertThat(TenantContext.callAsAgency(agencyA, () -> platform.storageQuotaBytes(agencyA)))
+                .hasValue(5L * 1024 * 1024 * 1024);
+        assertThat(TenantContext.callAsAgency(agencyB, () -> platform.storageQuotaBytes(agencyB)))
+                .hasValue(50L * 1024 * 1024 * 1024);
+        assertThat(TenantContext.callAsAgency(agencyA, () -> platform.storageQuotaBytes(agencyB))).isEmpty();
+        assertThat(TenantContext.callAsPlatform(() -> platform.storageQuotaBytes(agencyB)))
+                .hasValue(50L * 1024 * 1024 * 1024);
+        assertThat(platform.storageQuotaBytes(agencyA)).as("sans perimetre").isEmpty();
+    }
+
+    @Test
+    void storageQuotaIsEmptyWithoutAnActiveSubscription() {
+        assertThat(TenantContext.callAsAgency(agencyA, () -> platform.storageQuotaBytes(agencyA))).isEmpty();
+        assertThat(TenantContext.callAsAgency(agencyA, () -> platform.storageQuotaBytes(new AgencyId(java.util.UUID
+                .randomUUID())))).isEmpty();
+    }
+
     @Test
     void agencyReadsItsOwnModules() {
         assertThat(TenantContext.callAsAgency(agencyA, () -> platform.isModuleEnabled(agencyA, ModuleCode.TRAVEL))).isTrue();

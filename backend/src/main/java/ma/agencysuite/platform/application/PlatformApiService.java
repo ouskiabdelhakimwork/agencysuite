@@ -3,6 +3,7 @@ package ma.agencysuite.platform.application;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.Set;
 import ma.agencysuite.platform.AgencyUserSettings;
 import ma.agencysuite.platform.PlatformApi;
@@ -42,6 +43,9 @@ import org.springframework.transaction.support.TransactionTemplate;
  */
 @Service
 class PlatformApiService implements PlatformApi {
+
+    /** « Go » du palier (plan.storage_quota_gb) en octets : 1 Gio. */
+    private static final long BYTES_PER_QUOTA_GB = 1024L * 1024 * 1024;
 
     private final AgencyRepository agencies;
     private final AgencyModuleRepository agencyModules;
@@ -115,6 +119,20 @@ class PlatformApiService implements PlatformApi {
             return new AgencyUserSettings(agency.getName(), agency.getSubdomain(), agency.getDefaultLocale(),
                     agency.getStatus() == AgencyStatus.CLOSED, plan.isPresent(), maxUsers);
         }));
+    }
+
+    @Override
+    public OptionalLong storageQuotaBytes(AgencyId agencyId) {
+        if (!currentScopeMayRead(agencyId)) {
+            return OptionalLong.empty();
+        }
+        OptionalLong quota = readOnly.execute(status -> subscriptions
+                .findByAgencyIdAndStatus(agencyId.value(), SubscriptionStatus.ACTIVE)
+                .map(Subscription::getPlanCode)
+                .flatMap(plans::findById)
+                .map(plan -> OptionalLong.of(plan.getStorageQuotaGb() * BYTES_PER_QUOTA_GB))
+                .orElse(OptionalLong.empty()));
+        return quota == null ? OptionalLong.empty() : quota;
     }
 
     private static boolean currentScopeMayRead(AgencyId agencyId) {

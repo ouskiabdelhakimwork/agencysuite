@@ -263,6 +263,139 @@ class TaskRunnerTest {
         assertThat(row(task).status()).isEqualTo("FAILED");
     }
 
+    // ---- rappel d'echec definitif (etape 6, lot 2a)
+
+    /** Ce que le rappel d'echec definitif a observe. */
+    private record HookObserved(AgencyId agency, TenantScope scope, Actor actor, String taskStatusSeenInDatabase,
+            TaskContext context) {
+    }
+
+    private TaskHandler handlerWithFailureHook(String type, Consumer<TaskContext> hook) {
+        return new TaskHandler() {
+            @Override
+            public String type() {
+                return type;
+            }
+
+            @Override
+            public void handle(TaskContext context) {
+                throw new TaskFailedException("HOOK_PROBE_FAILURE");
+            }
+
+            @Override
+            public void onFailedForGood(TaskContext context) {
+                hook.accept(context);
+            }
+        };
+    }
+
+    @Test
+    void theFailureHookRunsOnlyWhenTheTaskFailsForGoodInItsAgencyScopeAfterTheFailureIsRecorded() {
+        List<HookObserved> calls = new ArrayList<>();
+        TaskHandler handler = handlerWithFailureHook("HOOK_PROBE", context -> {
+            Row seen = row(context.taskId());
+            calls.add(new HookObserved(TenantContext.requireAgency(), TenantContext.current().orElseThrow(),
+                    ActorContext.current(), seen.status(), context));
+        });
+        UUID task = inAgency(agencyA, () -> transaction.execute(status -> queue.enqueue("HOOK_PROBE",
+                Map.of("fileId", UUID.randomUUID().toString()), 2)));
+        TaskRunner runner = runner(handler);
+
+        assertThat(runner.runNow(10)).isEqualTo(1);
+        assertThat(calls).as("pas de rappel sur une simple reprise").isEmpty();
+        assertThat(row(task).status()).isEqualTo("PENDING");
+
+        makeReady(task);
+        assertThat(runner.runNow(10)).isEqualTo(1);
+
+        assertThat(calls).hasSize(1);
+        HookObserved call = calls.get(0);
+        assertThat(call.agency()).isEqualTo(agencyA);
+        assertThat(call.scope()).isEqualTo(new TenantScope.Agency(agencyA));
+        assertThat(call.actor()).isEqualTo(Actor.SYSTEM);
+        assertThat(call.taskStatusSeenInDatabase()).as("l'echec est deja enregistre").isEqualTo("FAILED");
+        assertThat(call.context().taskId()).isEqualTo(task);
+        assertThat(call.context().attempt()).isEqualTo(2);
+        assertThat(call.context().payload()).containsKey("fileId");
+        assertThat(row(task).status()).isEqualTo("FAILED");
+        // Une tache deja FAILED n'est jamais reprise : le rappel n'est appele qu'une fois
+        assertThat(runner.runNow(10)).isZero();
+        assertThat(calls).hasSize(1);
+    }
+
+    @Test
+    void theFailureHookRunsInItsOwnTransactionAndItsWritesAreCommitted() {
+        TaskHandler handler = handlerWithFailureHook("HOOK_WRITES", context -> probes.save(new TenantProbe("hook")));
+        UUID task = inAgency(agencyA, () -> transaction.execute(status -> queue.enqueue("HOOK_WRITES",
+                Map.of("n", 1), 1)));
+
+        assertThat(runner(handler).runNow(10)).isEqualTo(1);
+
+        assertThat(row(task).status()).isEqualTo("FAILED");
+        assertThat(inAgency(agencyA, () -> probes.count())).isEqualTo(1);
+    }
+
+    @Test
+    void aFailingHookNeverUndoesTheRecordedFailureAndItsOwnWritesAreRolledBack(CapturedOutput output) {
+        TaskHandler handler = handlerWithFailureHook("HOOK_BROKEN", context -> {
+            probes.save(new TenantProbe("must-not-survive"));
+            throw new IllegalStateException("message-secret-du-rappel");
+        });
+        UUID task = inAgency(agencyA, () -> transaction.execute(status -> queue.enqueue("HOOK_BROKEN",
+                Map.of("n", 1), 1)));
+
+        assertThat(runner(handler).runNow(10)).isEqualTo(1);
+
+        Row failed = row(task);
+        assertThat(failed.status()).isEqualTo("FAILED");
+        assertThat(failed.lastErrorCode()).isEqualTo("HOOK_PROBE_FAILURE");
+        assertThat(inAgency(agencyA, () -> probes.count())).isZero();
+        assertThat(output.getAll()).contains("Rappel d'echec definitif en erreur")
+                .contains("IllegalStateException").doesNotContain("message-secret-du-rappel");
+    }
+
+    @Test
+    void aHandlerWithoutAFailureHookIsUnaffected() {
+        TaskHandler handler = handler("NO_HOOK", context -> {
+            throw new TaskFailedException("NO_HOOK_FAILURE");
+        });
+        UUID task = inAgency(agencyA, () -> transaction.execute(status -> queue.enqueue("NO_HOOK", Map.of("n", 1),
+                1)));
+
+        assertThat(runner(handler).runNow(10)).isEqualTo(1);
+
+        assertThat(row(task).status()).isEqualTo("FAILED");
+    }
+
+    @Test
+    void theHookIsNotCalledForAnUnknownTypeNorForATaskThatSucceeds() {
+        List<UUID> calls = new ArrayList<>();
+        TaskHandler handler = new TaskHandler() {
+            @Override
+            public String type() {
+                return "HOOK_SUCCEEDS";
+            }
+
+            @Override
+            public void handle(TaskContext context) {
+                // succes
+            }
+
+            @Override
+            public void onFailedForGood(TaskContext context) {
+                calls.add(context.taskId());
+            }
+        };
+        UUID succeeding = enqueue(agencyA, "HOOK_SUCCEEDS", Map.of("n", 1));
+        UUID unknown = enqueue(agencyA, "HOOK_UNKNOWN_TYPE", Map.of("n", 1));
+
+        runner(handler).runNow(10);
+
+        assertThat(row(succeeding).status()).isEqualTo("DONE");
+        assertThat(row(unknown).status()).isEqualTo("FAILED");
+        assertThat(calls).isEmpty();
+    }
+
     @Test
     void aTypeWithoutHandlerFailsImmediatelyWithACode() {
         UUID task = enqueue(agencyA, "NO_SUCH_HANDLER", Map.of("n", 1));

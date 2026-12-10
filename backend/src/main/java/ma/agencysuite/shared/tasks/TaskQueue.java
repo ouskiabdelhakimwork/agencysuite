@@ -53,14 +53,32 @@ public class TaskQueue {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public UUID enqueue(String type, Map<String, Object> payload) {
+        return enqueue(type, payload, properties.maxAttempts());
+    }
+
+    /**
+     * Comme {@link #enqueue(String, Map)}, avec un nombre de tentatives propre à ce type de tâche (par exemple une
+     * analyse antivirus, qui doit survivre à une indisponibilité de plusieurs heures de l'antivirus) au lieu de la
+     * valeur générale {@code agencysuite.tasks.max-attempts}. Les délais entre tentatives sont ceux de la file
+     * ({@link RetryPolicy}) : à partir de la cinquième reprise, 2 heures chacune.
+     *
+     * @param maxAttempts nombre de tentatives avant {@code FAILED}, de 1 à 100 (mêmes bornes que le réglage général)
+     * @throws IllegalArgumentException si {@code maxAttempts} est hors de 1 à 100
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public UUID enqueue(String type, Map<String, Object> payload, int maxAttempts) {
         if (type == null || !TYPE.matcher(type).matches()) {
             throw new InvalidTaskPayloadException("type refuse (majuscules, chiffres et soulignes, 50 au plus)");
         }
         TaskPayloads.validate(payload);
+        if (maxAttempts < TaskProperties.MIN_ATTEMPTS || maxAttempts > TaskProperties.MAX_ATTEMPTS) {
+            throw new IllegalArgumentException("Le nombre de tentatives doit etre de " + TaskProperties.MIN_ATTEMPTS
+                    + " a " + TaskProperties.MAX_ATTEMPTS);
+        }
         // Hibernate remplit agency_id depuis le perimetre ; en perimetre plateforme il y mettrait l'identifiant
         // fictif de la plateforme : on refuse avant.
         TenantContext.requireAgency();
-        BackgroundTask task = new BackgroundTask(type, payload, properties.maxAttempts(), clock.instant());
+        BackgroundTask task = new BackgroundTask(type, payload, maxAttempts, clock.instant());
         return tasks.save(task).getId();
     }
 }

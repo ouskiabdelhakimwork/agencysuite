@@ -25,4 +25,21 @@ public interface TaskHandler {
 
     /** Traite la tâche. Voir la Javadoc de l'interface : périmètre, transaction, rejeu, échec. */
     void handle(TaskContext context);
+
+    /**
+     * Rappel unique quand la tâche passe <b>définitivement</b> en {@code FAILED} (dernière tentative en échec) :
+     * permet à la donnée qui l'a déclenchée de refléter l'abandon (par exemple un fichier dont l'analyse n'a jamais
+     * abouti passe en « analyse échouée »). Sans effet par défaut.
+     *
+     * <p>Exécuté dans le périmètre de l'agence de la tâche, avec l'acteur {@code SYSTEM}, dans <b>sa propre
+     * transaction</b>, <b>après</b> l'enregistrement de l'échec : si ce rappel échoue (exception), l'échec de la tâche
+     * reste enregistré, l'erreur est journalisée (nom de la classe de l'exception seulement) et rien d'autre ne change.
+     * Il doit être rejouable sans effet double et ne relire la donnée que par les identifiants de la charge utile.
+     *
+     * <p><b>Non appelé</b> quand la tâche est passée en {@code FAILED} par la fonction SQL de prise en charge (bail
+     * expiré à la dernière tentative, code {@code LEASE_EXPIRED}) ni pour un type inconnu : l'application n'est pas
+     * dans la boucle. La donnée doit donc aussi pouvoir être rattrapée par un balayage.
+     */
+    default void onFailedForGood(TaskContext context) {
+    }
 }

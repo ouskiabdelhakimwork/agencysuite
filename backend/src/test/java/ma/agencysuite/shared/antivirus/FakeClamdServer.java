@@ -21,10 +21,10 @@ import java.util.concurrent.TimeUnit;
  * répond selon un {@link Behavior}. Il enregistre ce qu'il reçoit (taille des morceaux, octets de longueur
  * bruts, fin du flux reçue ou non) pour que les tests vérifient le client.
  */
-final class FakeClamdServer implements AutoCloseable {
+public final class FakeClamdServer implements AutoCloseable {
 
     /** Ce que le faux clamd répond après avoir reçu le flux. */
-    sealed interface Behavior {
+    public sealed interface Behavior {
         /** {@code stream: OK}. */
         record Ok() implements Behavior {
         }
@@ -85,16 +85,16 @@ final class FakeClamdServer implements AutoCloseable {
     private volatile Behavior ping = new Behavior.Raw("PONG", true);
     private final Thread acceptor;
 
-    FakeClamdServer() throws IOException {
+    public FakeClamdServer() throws IOException {
         server = new ServerSocket(0, 50, InetAddress.getLoopbackAddress());
         acceptor = Thread.ofVirtual().name("fake-clamd").start(this::acceptLoop);
     }
 
-    int port() {
+    public int port() {
         return server.getLocalPort();
     }
 
-    FakeClamdServer behaving(Behavior behavior) {
+    public FakeClamdServer behaving(Behavior behavior) {
         this.behavior = behavior;
         return this;
     }

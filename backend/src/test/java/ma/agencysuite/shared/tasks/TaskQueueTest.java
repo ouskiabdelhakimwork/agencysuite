@@ -81,6 +81,35 @@ class TaskQueueTest {
     }
 
     @Test
+    void aTaskCanHaveItsOwnMaximumNumberOfAttempts() {
+        UUID fileId = UUID.randomUUID();
+
+        inAgency(agencyA, () -> transaction.execute(status -> queue.enqueue("FILE_SCAN",
+                Map.of("fileId", fileId.toString()), 10)));
+        inAgency(agencyA, () -> transaction.execute(status -> queue.enqueue("OTHER_TYPE", Map.of("n", 1), 1)));
+        inAgency(agencyA, () -> transaction.execute(status -> queue.enqueue("OTHER_TYPE", Map.of("n", 2), 100)));
+
+        assertThat(rows(agencyA)).extracting(row -> row[6]).containsExactlyInAnyOrder(10, 1, 100);
+    }
+
+    @Test
+    void aNumberOfAttemptsOutsideOneToOneHundredIsRefusedBeforeAnythingIsWritten() {
+        for (int attempts : new int[] {0, -1, 101}) {
+            assertThatThrownBy(() -> inAgency(agencyA, () -> transaction.execute(status -> queue.enqueue("FILE_SCAN",
+                    Map.of("n", 1), attempts)))).isInstanceOf(IllegalArgumentException.class);
+        }
+
+        assertThat(rows(agencyA)).isEmpty();
+    }
+
+    @Test
+    void theDefaultNumberOfAttemptsStillComesFromTheGeneralSetting() {
+        inAgency(agencyA, () -> transaction.execute(status -> queue.enqueue("OTHER_TYPE", Map.of("n", 1))));
+
+        assertThat(rows(agencyA)).extracting(row -> row[6]).containsExactly(5);
+    }
+
+    @Test
     void aTransactionThatIsRolledBackLeavesNoTask() {
         inAgency(agencyA, () -> transaction.execute(status -> {
             queue.enqueue("FILE_SCAN", Map.of("fileId", UUID.randomUUID().toString()));

@@ -208,18 +208,27 @@ class TaskRunner {
             LOG.warn("Tache non terminee, bail perdu : type={}, tache={}, agence={}, tentative={}", task.type(),
                     task.id(), task.agencyId(), attempt);
         } catch (RuntimeException e) {
-            recordFailure(task, attempt, errorCode(e), e.getClass().getSimpleName());
+            Map<String, Object> payloadOfFailedTask = recordFailure(task, attempt, errorCode(e),
+                    e.getClass().getSimpleName());
+            if (payloadOfFailedTask != null) {
+                notifyFailedForGood(handler, task, attempt, payloadOfFailedTask);
+            }
         }
     }
 
-    /** Une tentative de plus ; reprogrammation avec délai croissant, ou {@code FAILED} si les tentatives sont épuisées. */
-    private void recordFailure(ClaimedTask task, int attempt, String code, String exceptionClass) {
-        transaction.executeWithoutResult(status -> {
+    /**
+     * Une tentative de plus ; reprogrammation avec délai croissant, ou {@code FAILED} si les tentatives sont épuisées.
+     *
+     * @return la charge utile de la tâche si elle vient de passer définitivement en {@code FAILED} (pour le rappel
+     *         {@link TaskHandler#onFailedForGood}) ; {@code null} si elle est reprogrammée ou si le bail est perdu
+     */
+    private Map<String, Object> recordFailure(ClaimedTask task, int attempt, String code, String exceptionClass) {
+        return transaction.execute(status -> {
             BackgroundTask row = tasks.findById(task.id()).filter(found -> found.isRunningFor(workerId)).orElse(null);
             if (row == null) {
                 LOG.warn("Echec non enregistre, bail perdu : type={}, tache={}, agence={}", task.type(), task.id(),
                         task.agencyId());
-                return;
+                return null;
             }
             Instant now = clock.instant();
             int failed = row.getAttempts() + 1;
@@ -230,12 +239,27 @@ class TaskRunner {
                 LOG.error("Tache en echec definitif : type={}, tache={}, agence={}, tentative={}/{}, code={}, "
                         + "exception={}", task.type(), task.id(), task.agencyId(), attempt, row.getMaxAttempts(),
                         code, exceptionClass);
-            } else {
-                LOG.warn("Tache en echec, reprogrammee : type={}, tache={}, agence={}, tentative={}/{}, code={}, "
-                        + "exception={}, prochaine_tentative={}", task.type(), task.id(), task.agencyId(), attempt,
-                        row.getMaxAttempts(), code, exceptionClass, next);
+                return row.getPayload();
             }
+            LOG.warn("Tache en echec, reprogrammee : type={}, tache={}, agence={}, tentative={}/{}, code={}, "
+                    + "exception={}, prochaine_tentative={}", task.type(), task.id(), task.agencyId(), attempt,
+                    row.getMaxAttempts(), code, exceptionClass, next);
+            return null;
         });
+    }
+
+    /**
+     * Rappel d'échec définitif, dans sa propre transaction et après l'enregistrement de l'échec : une erreur du
+     * rappel est journalisée (classe de l'exception seulement) et n'annule jamais l'échec déjà enregistré.
+     */
+    private void notifyFailedForGood(TaskHandler handler, ClaimedTask task, int attempt, Map<String, Object> payload) {
+        try {
+            transaction.executeWithoutResult(status ->
+                    handler.onFailedForGood(new TaskContext(task.id(), task.agencyId(), task.type(), payload, attempt)));
+        } catch (RuntimeException e) {
+            LOG.error("Rappel d'echec definitif en erreur : type={}, tache={}, agence={}, exception={}", task.type(),
+                    task.id(), task.agencyId(), e.getClass().getSimpleName());
+        }
     }
 
     /** Echec definitif immediat (type inconnu) : aucune nouvelle tentative. */

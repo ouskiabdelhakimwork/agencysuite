@@ -32,6 +32,9 @@ record TaskProperties(
         @DefaultValue("1h") Duration purgeInterval,
         @DefaultValue("30s") Duration shutdownTimeout) {
 
+    /** Nombre de tentatives : du réglage général, comme de l'enregistrement d'une tâche (de 1 à 100). */
+    static final int MIN_ATTEMPTS = 1;
+    static final int MAX_ATTEMPTS = 100;
     /** Bornes de la fonction SQL de prise en charge (V13) : un bail de 1 seconde à 1 heure. */
     static final Duration MIN_LEASE = Duration.ofSeconds(1);
     static final Duration MAX_LEASE = Duration.ofHours(1);
@@ -42,7 +45,7 @@ record TaskProperties(
         if (concurrency < 1 || concurrency > 64) {
             throw new IllegalArgumentException("agencysuite.tasks.concurrency doit etre de 1 a 64");
         }
-        if (maxAttempts < 1 || maxAttempts > 100) {
+        if (maxAttempts < MIN_ATTEMPTS || maxAttempts > MAX_ATTEMPTS) {
             throw new IllegalArgumentException("agencysuite.tasks.max-attempts doit etre de 1 a 100");
         }
         for (Duration duration : new Duration[] {pollInterval, lease, doneRetention, purgeInterval, shutdownTimeout}) {

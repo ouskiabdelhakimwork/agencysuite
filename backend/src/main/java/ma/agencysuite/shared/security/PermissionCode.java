@@ -29,7 +29,12 @@ public enum PermissionCode {
     /** Creation et modification des clients et de leurs contacts (etape 5). La lecture est ouverte a tous. */
     CRM_WRITE("crm.write"),
     /** Creation et modification des fournisseurs (etape 5, lot 3). */
-    SUPPLIER_WRITE("supplier.write");
+    SUPPLIER_WRITE("supplier.write"),
+    /**
+     * Gestion des fichiers des autres utilisateurs (etape 6, lot 2) : supprimer, restaurer et relancer l'analyse
+     * d'un fichier dont on n'est pas l'auteur. Gerant seulement. Deposer et telecharger : tout utilisateur de l'agence.
+     */
+    FILES_MANAGE("files.manage");
 
     private static final Map<String, PermissionCode> BY_CODE = Arrays.stream(values())
             .collect(Collectors.toUnmodifiableMap(PermissionCode::code, Function.identity()));

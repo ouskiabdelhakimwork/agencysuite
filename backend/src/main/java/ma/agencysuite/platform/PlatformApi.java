@@ -1,6 +1,7 @@
 package ma.agencysuite.platform;
 
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.Set;
 import ma.agencysuite.shared.module.ModuleCode;
 import ma.agencysuite.shared.tenant.AgencyId;
@@ -36,4 +37,12 @@ public interface PlatformApi {
      * courant ne permet pas de la lire.
      */
     Optional<AgencyUserSettings> userSettings(AgencyId agencyId);
+
+    /**
+     * Quota de stockage de fichiers du palier de l'abonnement actif de l'agence, en octets (un « Go » du palier
+     * vaut 1 073 741 824 octets, soit 1 Gio : à valider commercialement). Vide si l'agence est inconnue, n'a pas
+     * d'abonnement actif, ou si le perimetre courant ne permet pas de la lire : l'appelant refuse alors tout
+     * ajout (ferme par defaut).
+     */
+    OptionalLong storageQuotaBytes(AgencyId agencyId);
 }

@@ -76,6 +76,17 @@ class ReferenceDataTest {
                 + "AND module_code IS NULL")).containsExactlyInAnyOrder("crm.write", "supplier.write");
     }
 
+    /**
+     * Etape 6, lot 2 (migration V14) : files.manage (supprimer, restaurer et relancer l'analyse des fichiers des
+     * autres) est reservee au gerant, et ne depend d'aucun module souscrit (socle).
+     */
+    @Test
+    void filesManageBelongsToTheManagerOnly() {
+        assertThat(rolesWith("files.manage")).containsExactly("MANAGER");
+        assertThat(strings("SELECT code FROM permission WHERE code = 'files.manage' AND module_code IS NULL"))
+                .containsExactly("files.manage");
+    }
+
     private List<String> rolesWith(String permission) {
         return strings("SELECT role_code FROM system_role_permission WHERE permission_code = '" + permission + "'");
     }
