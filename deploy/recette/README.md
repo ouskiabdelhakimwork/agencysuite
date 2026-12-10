@@ -15,11 +15,13 @@ Références : ADR-18, ADR-19, ADR-43. Données **fictives uniquement** (`@examp
 | `postgres` | `postgres:18.7` | `data` | non |
 | `seaweedfs` | `chrislusf/seaweedfs:4.56` | `data` | non, **jamais de `ports:`** ; joignable par le seul backend |
 | `seaweedfs-init` | `chrislusf/seaweedfs:4.56` | `data` | non ; service ponctuel qui crée le compartiment puis s'arrête |
+| `clamav` | `clamav/clamav:1.5.5` | `data`, `clamav-updates` | non, **jamais de `ports:`** (le port 3310 n'a ni chiffrement ni authentification) ; joignable par le seul backend |
 | `mailpit` (essai local seulement) | `axllent/mailpit:v1.34.1` | `edge` | `127.0.0.1:8026` (interface web) |
 
 - Réseau `data` : `internal: true`, sans accès à Internet. PostgreSQL ne peut ni sortir ni être joint de l'extérieur.
-- **Absents volontairement** : RabbitMQ, ClamAV, Gotenberg. Aucun code du backend ne les utilise aujourd'hui (pas de client AMQP, antivirus ni PDF dans `pom.xml` ni `application.yml`). Ils entreront dans la pile avec l'étape qui les utilise. SeaweedFS, lui, y est depuis l'étape 6, lot 1a (voir « Stockage objet et clé maître »).
-- Projet Compose `agencysuite-recette` : réseaux et volumes (`postgres-data`, `seaweedfs-data`, `caddy-data`) propres, jamais partagés avec la pile de développement (`deploy/docker-compose.yml`, projet `agencysuite`).
+- **Absents volontairement** : RabbitMQ et Gotenberg. Aucun code du backend ne les utilise aujourd'hui (pas de client AMQP ni PDF dans `pom.xml` ni `application.yml`). Ils entreront dans la pile avec l'étape qui les utilise. SeaweedFS y est depuis l'étape 6, lot 1a (voir « Stockage objet et clé maître »), ClamAV depuis le lot 1b (voir « Antivirus »).
+- Réseau `clamav-updates` : accès sortant (**non** interne), **ClamAV seul** dessus, aucun port publié ; il ne sert qu'à télécharger les signatures de l'antivirus (voir « Antivirus »).
+- Projet Compose `agencysuite-recette` : réseaux et volumes (`postgres-data`, `seaweedfs-data`, `clamav-data`, `caddy-data`) propres, jamais partagés avec la pile de développement (`deploy/docker-compose.yml`, projet `agencysuite`).
 - Le backend ne doit **jamais** être publié : sa valve d'en-têtes transférés croit les adresses privées, un port ouvert permettrait à un client de choisir l'adresse écrite dans le journal d'audit.
 
 Fichiers :
@@ -111,7 +113,7 @@ Retour arrière : remettre l'ancienne étiquette (les `sha-…` ne sont pas supp
 
 ## Essai local (poste Windows, PowerShell, Rancher Desktop)
 
-Rancher Desktop doit être démarré. Le chemin du dépôt contient un espace (`projet sa`) : toujours le mettre entre guillemets. Mémoire utilisée par la pile : environ 1,3 Go au repos (limites des conteneurs : 3,2 Go au total, Mailpit compris 3,3 Go).
+Rancher Desktop doit être démarré. Le chemin du dépôt contient un espace (`projet sa`) : toujours le mettre entre guillemets. Mémoire utilisée par la pile : environ 2,3 Go au repos, dont ~1 Go pour ClamAV (limites des conteneurs : 4,7 Go au total, Mailpit compris 4,8 Go).
 
 ### 1. Construire les images
 
@@ -375,6 +377,30 @@ docker compose port seaweedfs 8333                               # aucune ligne 
 docker compose exec seaweedfs wget -S -q -O /dev/null http://127.0.0.1:8333/agencysuite/ 2>&1 | Select-String "HTTP/"
 # Migration V12 appliquée par le compte propriétaire, Row Level Security activée
 Invoke-Psql "SELECT version, description FROM flyway_schema_history ORDER BY installed_rank DESC LIMIT 1; SELECT relname, relrowsecurity FROM pg_class WHERE relname = 'agency_encryption_key'"
+```
+
+## Antivirus
+
+Étape 6, lot 1b. Le backend envoie les fichiers à analyser à ClamAV (démon `clamd`, protocole `INSTREAM`, port 3310 du service `clamav`). Aucun écran ni point d'accès public : ce sont des briques internes.
+
+- **Jamais publié.** Le protocole de `clamd` n'a ni chiffrement ni authentification (avertissement de la documentation ClamAV) : le service n'a **jamais de `ports:`** et n'est joint que par le backend, par le réseau `data` (adresse `clamav:3310`, fixée par `compose.yaml`).
+- **Deux réseaux** (à documenter, c'est une exception au « tout sur `data` ») : `data` est `internal: true`, donc **sans accès à Internet** ; ClamAV doit pourtant télécharger ses signatures (`freshclam`). Il a donc un second réseau, **`clamav-updates`**, avec accès sortant, sur lequel il est **seul** et qui ne publie rien. Sans lui, l'image garderait indéfiniment les signatures de sa date de construction. La machine doit laisser ClamAV joindre le miroir des signatures (`database.clamav.net`).
+- **Version figée** : `clamav/clamav:1.5.5` (jamais `stable` ni `latest`). L'image contient déjà les signatures de sa construction : `clamd` démarre en une vingtaine de secondes sans rien télécharger ; `freshclam` met ensuite la base à jour dans le volume nommé `clamav-data` (**à ne pas sauvegarder** : données publiques, re-téléchargeables). Essayé : `daily` passé de la version 28196 (image) à 28206 par le second réseau, au premier démarrage.
+- **Réglages** (variables `CLAMD_CONF_<Option>` de l'image) : `StreamMaxLength 50M` (flux maximal ; défaut de ClamAV 100M ; au-dessus des 25 Mo de fichiers du produit, et **sous** `MaxFileSize` pour qu'un flux trop gros soit une erreur, jamais ignoré comme « sain ») ; `ConcurrentDatabaseReload no` (pas de seconde copie des signatures en mémoire pendant un rechargement : pic de ~1 Gio au lieu de ~2 Gio ; les analyses attendent la fin du rechargement) ; `AlertExceedsMax yes` (voir ci-dessous).
+- **Fichier qui dépasse une limite d'analyse = infecté (quarantaine)** : par défaut (`AlertExceedsMax no`), ClamAV déclare `OK` une archive qu'il n'a pas pu analyser jusqu'au bout parce qu'elle dépasse `MaxFileSize` (100M), `MaxScanSize` (400M, cumul décompressé) ou `MaxRecursion` (17 niveaux) : le contenu non analysé passerait pour sain. Avec `AlertExceedsMax yes`, ClamAV répond `Heuristics.Limits.Exceeded.<limite> FOUND` ; le backend le traite comme tout verdict infecté (quarantaine, ADR-12). Une très grosse archive légitime peut donc être mise en quarantaine à tort : c'est le côté sûr, à garder en tête pour le support. Mesuré sur l'image figée avec des archives ZIP inoffensives imbriquées sur 30 niveaux : `OK` sans ce réglage, `Heuristics.Limits.Exceeded.MaxRecursion FOUND` avec. Un flux de plus de 50 Mio (`StreamMaxLength`) reste une **erreur** d'analyse, jamais « sain ».
+- **Mémoire mesurée** : 0,93 à 1,15 Gio au repos (1,0 Gio pendant et après l'analyse d'un flux de 30 Mio), pic de ~1,03 Gio au démarrage et pendant un rechargement des signatures. Limite : **1,5 Gio** (`mem_limit: 1536m`).
+- **Durcissement** comme les autres services (`cap_drop: [ALL]`, `no-new-privileges`, limite de mémoire, journaux limités, redémarrage automatique), avec **deux exceptions notées** : (1) **pas de `read_only: true`** : le script `/init` de l'image écrit `/etc/clamav/clamd.conf` (variables `CLAMD_CONF_*`), crée `/run/clamav` et change le propriétaire du volume des signatures, et `clamd` écrit ses flux dans un fichier temporaire ; (2) **cinq capacités rendues** : `CHOWN` (le script change le propriétaire du volume), `SETUID` et `SETGID` (`clamd` et `freshclam` quittent root pour l'utilisateur `clamav`), `FOWNER` et `DAC_OVERRIDE`, **ajoutées une à une par essai** : sans `FOWNER`, l'initialisation échoue (`install: can't change permissions of /run/clamav`) ; sans `DAC_OVERRIDE` (avec `FOWNER`), `clamd` ne démarre pas.
+- **Le backend ne dépend pas de ClamAV pour démarrer** : `depends_on` sans condition de santé, avec `required: false` (ClamAV démarre avant lui, il ne l'attend pas). Essayé : le backend est `healthy` avec ClamAV **arrêté** puis **supprimé** de la pile. Sans antivirus, les analyses échouent (« antivirus indisponible ») et les fichiers resteront en quarantaine (ADR-12) ; l'application tourne.
+
+Contrôles (pile démarrée, même fenêtre PowerShell que l'essai local) :
+
+```powershell
+docker compose ps clamav                                         # "healthy" (la sonde de l'image envoie PING, attend PONG)
+docker compose port clamav 3310                                  # aucune ligne : jamais publié
+docker compose exec clamav sh -c 'grep -E "^(StreamMaxLength|ConcurrentDatabaseReload|AlertExceedsMax)" /etc/clamav/clamd.conf'
+docker compose logs clamav | Select-String "updated|up-to-date"  # freshclam a joint le miroir par clamav-updates
+# Joignable depuis le backend (ni curl ni wget dans son image : /dev/tcp de bash) :
+docker compose exec backend bash -c 'exec 3<>/dev/tcp/clamav/3310; printf "zPING\0" >&3; head -c 4 <&3; echo'   # PONG
 ```
 
 ## Arrêt, remise à zéro, mise à jour

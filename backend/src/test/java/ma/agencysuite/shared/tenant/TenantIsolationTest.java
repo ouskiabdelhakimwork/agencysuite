@@ -356,6 +356,20 @@ class TenantIsolationTest {
                 .containsExactly("agency_encryption_key:tenant_isolation");
     }
 
+    /** File de taches (etape 6, lot 1b, migration V13) : politique attendue. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void backgroundTaskTableHasItsPolicy() {
+        List<Object[]> policies = asPlatform(() -> entityManager.createNativeQuery("""
+                SELECT tablename, policyname FROM pg_policies
+                WHERE schemaname = 'public' AND tablename = 'background_task'
+                """).getResultList());
+
+        assertThat(policies)
+                .extracting(row -> row[0] + ":" + row[1])
+                .containsExactly("background_task:tenant_isolation");
+    }
+
     /** Tables du module supplier (etape 5, lot 3) : politique attendue sur chacune. */
     @Test
     @SuppressWarnings("unchecked")

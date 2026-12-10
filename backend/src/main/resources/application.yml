@@ -96,3 +96,27 @@ agencysuite:
     # Jamais journalisee. master-key-version : rotation future de la cle maitre.
     master-key: ${AGENCYSUITE_MASTER_KEY:}
     master-key-version: 1
+  antivirus:
+    # Demon clamd de ClamAV, protocole INSTREAM sur TCP (etape 6, lot 1b, ADR-12). Aucun secret. Le port de
+    # clamd n'est jamais publie (reseau interne seulement). Le demarrage ne depend PAS de ClamAV : sans
+    # antivirus, l'application tourne et les analyses echouent (fichiers en quarantaine). Delai de lecture
+    # superieur au MaxScanTime de clamd (120 s) : clamd repond lui-meme avant notre abandon.
+    host: ${CLAMAV_HOST:localhost}
+    port: ${CLAMAV_PORT:3310}
+    connect-timeout: 5s
+    read-timeout: 130s
+  tasks:
+    # File de taches dans PostgreSQL (etape 6, lot 1b, ADR-10). L'executeur planifie prend un lot de taches
+    # pretes toutes les poll-interval et les execute (au plus concurrency a la fois) dans le perimetre de leur
+    # agence. lease : bail d'une tache prise en charge (une instance arretee en cours de route la rend a
+    # l'expiration) ; doit depasser la duree normale d'une tache ; de 1 seconde a 1 heure (bornes des fonctions SQL
+    # de la migration V13). done-retention : au moins 2 jours (la purge SQL refuse moins d'un jour). FAILED jamais
+    # purgees. Les fonctions SQL refusent aussi une horloge de l'application a plus de 5 minutes de celle de la base.
+    worker-enabled: true
+    poll-interval: 2s
+    concurrency: 4
+    lease: 5m
+    max-attempts: 5
+    done-retention: 7d
+    purge-interval: 1h
+    shutdown-timeout: 30s

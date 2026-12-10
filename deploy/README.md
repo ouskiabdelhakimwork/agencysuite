@@ -10,7 +10,7 @@ Services d'infrastructure pour développer AgencySuite sur un poste. Usage **loc
 | `seaweedfs-init` | Crée le compartiment, puis s'arrête (service ponctuel) | — | base |
 | RabbitMQ 4 | File de messages | console http://localhost:15672 | base |
 | Mailpit | Capture des e-mails envoyés | http://localhost:8025 | base |
-| ClamAV | Antivirus | `localhost:3310` | full |
+| ClamAV 1.5.5 | Antivirus (démon clamd) | `localhost:3310` (sans protection : jamais ailleurs que sur `127.0.0.1`) | full |
 | Gotenberg 8 | Rendu PDF par Chromium | http://localhost:3000 | full |
 
 ## Démarrer
@@ -21,7 +21,7 @@ Copy-Item .env.example .env      # une seule fois, puis changer les mots de pass
                                  # et remplir les 3 valeurs vides du stockage (voir plus bas)
                                  # poste Windows avec Rancher Desktop : DEPLOY_HOST_DIR aussi (voir ci-dessous)
 docker compose up -d             # pile de base (~2 à 3 Go de mémoire)
-docker compose --profile full up -d   # pile complète (~5 Go), ClamAV met plusieurs minutes à démarrer
+docker compose --profile full up -d   # pile complète (~4 Go), ClamAV : voir « Antivirus ClamAV »
 docker compose ps
 ```
 
@@ -132,6 +132,25 @@ curl.exe -s -o NUL -w "PUT objet        : %{http_code}`n" -X PUT -d x http://loc
 ```
 
 Les trois réponses doivent être **403**. L'accès avec la bonne identité est exercé par les tests du backend (`S3ObjectStorageTest` : SeaweedFS réel avec la même forme d'identité).
+
+## Antivirus ClamAV (étape 6, lot 1b)
+
+Le backend envoie les fichiers à analyser à ClamAV (démon `clamd`, protocole `INSTREAM` sur TCP). Le service `clamav` est dans le profil `full`.
+
+```powershell
+docker compose --profile full up -d clamav        # ClamAV seul (sans Gotenberg)
+docker compose ps clamav                           # "healthy" au bout de quelques dizaines de secondes
+docker compose exec clamav sh -c 'echo PING | nc localhost 3310'      # doit répondre : PONG
+docker stats --no-stream clamav                    # mémoire : environ 1 Gio
+docker compose exec clamav sh -c 'grep -E "^(StreamMaxLength|ConcurrentDatabaseReload|AlertExceedsMax)" /etc/clamav/clamd.conf'   # les trois réglages ci-dessous
+```
+
+- **Version figée** : `clamav/clamav:1.5.5` (jamais `stable` ni `latest`). L'image contient déjà les signatures de sa date de construction : `clamd` démarre sans rien télécharger ; `freshclam` les met ensuite à jour dans le volume `clamav-data` (conservé). La sonde de santé de l'image envoie `PING` et attend `PONG` (6 minutes de grâce au démarrage).
+- **Réglages** (variables `CLAMD_CONF_<Option>`, que le script `/init` de l'image écrit dans `/etc/clamav/clamd.conf` au démarrage) : `StreamMaxLength 50M` (taille maximale d'un flux `INSTREAM` ; défaut de ClamAV : 100M ; réglée explicitement au-dessus des 25 Mo de fichiers du produit, et **sous** `MaxFileSize` (100M) pour qu'un flux trop gros soit refusé par une erreur et jamais ignoré comme « sain ») ; `ConcurrentDatabaseReload no` (pas de seconde copie des signatures en mémoire pendant un rechargement : pic de ~1 Gio au lieu de ~2 Gio ; les analyses attendent la fin du rechargement) ; `AlertExceedsMax yes` (voir ci-dessous).
+- **Fichier qui dépasse une limite d'analyse = infecté** : par défaut (`AlertExceedsMax no`), ClamAV déclare `OK` un conteneur (archive) qu'il n'a pas pu analyser jusqu'au bout parce qu'il dépasse `MaxFileSize`, `MaxScanSize` ou `MaxRecursion` (archive trop volumineuse une fois décompressée, ou trop imbriquée) : le contenu non analysé passerait pour sain. Avec `AlertExceedsMax yes`, ClamAV répond `Heuristics.Limits.Exceeded.<limite> FOUND` (par exemple `Heuristics.Limits.Exceeded.MaxRecursion`) ; le backend le traite comme n'importe quel verdict infecté : **quarantaine**. Contrepartie : une très grosse archive légitime (très imbriquée : `MaxRecursion` vaut 17 et, d'après la mesure, la limite est atteinte entre 20 et 30 ZIP imbriqués ; ou de plus de 400 Mo une fois décompressée, `MaxScanSize`) est mise en quarantaine à tort, ce qui est le côté sûr. Mesuré sur l'image figée avec des archives ZIP inoffensives imbriquées sur 30 niveaux : `OK` sans ce réglage, `Heuristics.Limits.Exceeded.MaxRecursion FOUND` avec. Un flux de plus de 50 Mio (`StreamMaxLength`) reste, lui, une **erreur** d'analyse (jamais « sain »).
+- **Port 3310 sans aucune protection** (ni chiffrement ni authentification : avertissement de la documentation ClamAV) : publié sur `127.0.0.1` seulement ; en recette, jamais publié.
+- **Backend sur le poste** : `CLAMAV_HOST=localhost`, `CLAMAV_PORT=3310` (valeurs du modèle `.env.example`). Le backend **démarre sans ClamAV** : les analyses échouent (« antivirus indisponible ») et les fichiers resteront en quarantaine.
+- **Tester la détection** : le test d'intégration `ClamdContainerTest` démarre son propre conteneur ClamAV (même image figée, sans téléchargement) et vérifie `PING`, la chaîne de test **EICAR** (détectée), un contenu neutre (sain), un flux de 30 Mio, le refus d'un flux trop gros et une archive trop imbriquée (signalée infectée, `AlertExceedsMax`) : `cd backend` puis `.\mvnw.cmd -Dtest=ClamdContainerTest test`. **L'EICAR n'est jamais écrit sur disque** : le test le construit en mémoire à partir de deux moitiés, car l'antivirus du poste mettrait le fichier en quarantaine, voire bloquerait le build. Ne créez pas non plus ce fichier à la main.
 
 ## Keycloak : jetons pour le backend (étape 3)
 

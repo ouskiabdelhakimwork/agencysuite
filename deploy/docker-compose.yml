@@ -130,10 +130,30 @@ services:
       - "127.0.0.1:8025:8025"   # interface web
       - "127.0.0.1:1025:1025"   # SMTP
 
-  # Antivirus (ADR-12). Lourd : ~2 Go de memoire et telechargement des signatures au demarrage.
+  # Antivirus (ADR-12, etape 6 lot 1b). Version FIGEE (1.5.5, jamais stable ni latest) : l'image contient deja les
+  # signatures de sa date de construction, clamd demarre donc sans telechargement (freshclam les met a jour
+  # ensuite, volume conserve). Memoire mesuree : ~1 Gio au repos.
+  # Reglages passes par les variables CLAMD_CONF_<Option> de l'image (le script /init les ecrit dans
+  # /etc/clamav/clamd.conf au demarrage) :
+  #  - StreamMaxLength 50M : taille maximale d'un flux INSTREAM. Valeur par defaut de ClamAV : 100M (aide de
+  #    clamd.conf.sample de la version figee) ; reglee explicitement au-dessus des 25 Mo de fichiers du produit.
+  #    Reste SOUS MaxFileSize (100M par defaut) : un flux plus gros est refuse par clamd (erreur), jamais
+  #    ignore en silence comme « sain ».
+  #  - ConcurrentDatabaseReload no : pas de seconde copie des signatures en memoire pendant un rechargement
+  #    (pic de ~1 Gio au lieu de ~2 Gio, mesure) ; en echange, les analyses attendent la fin du rechargement
+  #    (quelques dizaines de secondes, une fois par mise a jour des signatures).
+  #  - AlertExceedsMax yes (defaut de ClamAV : no) : un fichier qui depasse une limite d'analyse (MaxFileSize,
+  #    MaxScanSize, MaxRecursion : archive trop imbriquee ou trop volumineuse une fois decompressee) est signale
+  #    "Heuristics.Limits.Exceeded.<limite>" au lieu de sortir "OK" sans avoir ete analyse en entier. Le backend le
+  #    traite comme tout verdict infecte : quarantaine (fermeture par defaut jusqu'au bout).
+  # Le port 3310 n'a AUCUNE protection (pas de chiffrement ni d'authentification) : publie sur 127.0.0.1 seulement.
   clamav:
     image: clamav/clamav:1.5.5
     profiles: ["full"]
+    environment:
+      CLAMD_CONF_StreamMaxLength: 50M
+      CLAMD_CONF_ConcurrentDatabaseReload: "no"
+      CLAMD_CONF_AlertExceedsMax: "yes"
     volumes:
       - clamav-data:/var/lib/clamav
     ports:

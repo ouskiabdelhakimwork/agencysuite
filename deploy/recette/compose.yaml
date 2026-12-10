@@ -22,9 +22,12 @@
 #
 # Stockage objet : SeaweedFS (etape 6, lot 1a), sur le reseau "data" seulement, jamais publie, avec une
 # identite S3 limitee au compartiment ; le compartiment est cree par le service ponctuel seaweedfs-init.
-# Services volontairement absents : RabbitMQ, ClamAV, Gotenberg. Aucun code du backend ne les utilise
-# aujourd'hui (pas de client AMQP, antivirus ni PDF dans pom.xml ni application.yml). Ils entreront dans
-# la pile avec l'etape qui les utilise.
+# Antivirus : ClamAV (etape 6, lot 1b), jamais publie. Il joint le backend par le reseau "data" (interne) ET
+# telecharge ses signatures par un second reseau, "clamav-updates", qui a un acces sortant et ne porte que
+# ClamAV. Le backend ne depend pas de lui pour demarrer.
+# Services volontairement absents : RabbitMQ, Gotenberg. Aucun code du backend ne les utilise aujourd'hui
+# (pas de client AMQP ni PDF dans pom.xml ni application.yml). Ils entreront dans la pile avec l'etape qui les
+# utilise.
 
 name: agencysuite-recette
 
@@ -148,6 +151,9 @@ services:
       # Cle maitre de chiffrement des cles d'agence (ADR-23) : secret, 32 octets en Base64. Sans elle, le
       # backend refuse de demarrer. A sauvegarder a part : la perdre rend les fichiers chiffres illisibles.
       AGENCYSUITE_MASTER_KEY: ${AGENCYSUITE_MASTER_KEY:?AGENCYSUITE_MASTER_KEY manquant dans .env}
+      # Antivirus (ClamAV, reseau "data", port 3310 jamais publie). Aucun secret.
+      CLAMAV_HOST: clamav
+      CLAMAV_PORT: "3310"
       # Pas de documentation de l'API en recette (springdoc 3.x : springdoc.api-docs.enabled et
       # springdoc.swagger-ui.enabled)
       SPRINGDOC_API_DOCS_ENABLED: "false"
@@ -172,6 +178,10 @@ services:
       keycloak: {condition: service_healthy}
       seaweedfs: {condition: service_healthy}
       seaweedfs-init: {condition: service_completed_successfully}
+      # ClamAV : demarre avant le backend (ordre), mais le backend n'attend PAS qu'il soit "healthy" (il met
+      # plusieurs minutes a charger ses signatures) et demarre meme s'il est arrete ou absent (required: false) :
+      # sans antivirus l'application tourne, les analyses echouent et les fichiers restent en quarantaine (ADR-12).
+      clamav: {condition: service_started, required: false}
 
   # Keycloak en mode production (image optimisee du lot 1 : "start --optimized").
   # Les realms sont importes une seule fois (--import-realm n'importe qu'un realm absent).
@@ -329,10 +339,48 @@ services:
     depends_on:
       seaweedfs: {condition: service_healthy}
 
+  # Antivirus ClamAV (ADR-12, etape 6 lot 1b). JAMAIS publie : le protocole de clamd (port 3310) n'a ni
+  # chiffrement ni authentification (avertissement de la documentation ClamAV), seul le backend le joint, par
+  # le reseau "data". Version figee 1.5.5 ; l'image contient deja les signatures de sa date de construction (clamd
+  # demarre sans telechargement), freshclam les met a jour dans le volume "clamav-data" (a ne pas sauvegarder :
+  # ce sont des donnees publiques, re-telechargeables).
+  # DEUX RESEAUX : "data" (interne, sans Internet) pour joindre le backend ; "clamav-updates" (avec acces sortant,
+  # sans aucun port publie, ClamAV seul dessus) pour que freshclam telecharge les signatures. Sans le second, les
+  # signatures ne se mettraient jamais a jour.
+  # Reglages par les variables CLAMD_CONF_<Option> de l'image : StreamMaxLength 50M (25 Mo de fichiers + marge,
+  # sous MaxFileSize 100M : un flux trop gros est une erreur, jamais « sain ») ; ConcurrentDatabaseReload no (pic
+  # de memoire de ~1 Gio au lieu de ~2 Gio pendant le rechargement des signatures, mesure ; les analyses
+  # attendent alors la fin du rechargement) ; AlertExceedsMax yes (defaut de ClamAV : no) : un fichier qui depasse
+  # une limite d'analyse (MaxFileSize, MaxScanSize, MaxRecursion) est signale "Heuristics.Limits.Exceeded.<limite>"
+  # au lieu de sortir "OK" sans avoir ete analyse en entier ; le backend le traite comme un verdict infecte
+  # (quarantaine).
+  # Durcissement comme les autres services (cap_drop ALL, no-new-privileges, memoire limitee, journaux limites), avec
+  # DEUX EXCEPTIONS notees : (1) PAS de "read_only: true" : le script /init de l'image ecrit /etc/clamav/clamd.conf
+  # (variables CLAMD_CONF_*), cree /run/clamav, change le proprietaire du volume des signatures, et clamd ecrit ses
+  # flux dans un fichier temporaire ; (2) cinq capacites rendues : CHOWN (proprietaire du volume), SETUID et SETGID
+  # (clamd et freshclam quittent root pour l'utilisateur clamav), FOWNER et DAC_OVERRIDE, ajoutees une a une par
+  # essai : sans FOWNER l'init echoue ("can't change permissions of /run/clamav"), sans DAC_OVERRIDE clamd ne demarre pas.
+  # Demarrage : plusieurs dizaines de secondes (chargement des signatures) ; la sonde de sante de l'image envoie
+  # PING et attend PONG. Le backend ne l'attend pas (voir depends_on du backend).
+  clamav:
+    <<: *hardening
+    image: clamav/clamav:1.5.5
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    mem_limit: 1536m
+    environment:
+      CLAMD_CONF_StreamMaxLength: 50M
+      CLAMD_CONF_ConcurrentDatabaseReload: "no"
+      CLAMD_CONF_AlertExceedsMax: "yes"
+    volumes:
+      - clamav-data:/var/lib/clamav
+    networks: [data, clamav-updates]
+
 networks:
   edge: {}
   data:
     internal: true        # aucun acces a Internet : PostgreSQL ne peut ni sortir ni etre joint de dehors
+  # Acces sortant pour freshclam (signatures) : ClamAV seul, aucun port publie
+  clamav-updates: {}
 
 # Identite S3 de SeaweedFS, generee depuis .env (jamais dans le depot). Les cles ne doivent contenir ni
 # guillemet ni antislash (voir .env.example). L'identite ne peut ni creer ni supprimer de compartiment.
@@ -361,4 +409,5 @@ configs:
 volumes:
   postgres-data:
   seaweedfs-data:
+  clamav-data:
   caddy-data:
