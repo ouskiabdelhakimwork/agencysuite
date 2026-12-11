@@ -99,8 +99,13 @@ class SecurityChainTest {
 
     @Test
     void healthAndOpenApiArePublic() throws Exception {
-        mvc.perform(get("/actuator/health")).andExpect(status().isOk());
+        // Public : jamais 401 ni 403. Le stockage de ce contexte est fictif (aucun SeaweedFS) : depuis l'etape 6, lot 2b,
+        // l'etat global le voit (DOWN, 503) ; avec un vrai stockage il est 200 (FilesHealthTest). Liveness et readiness
+        // ne dependent pas du stockage : 200.
+        mvc.perform(get("/actuator/health")).andExpect(result -> assertThat(result.getResponse().getStatus())
+                .as("etat global, public").isIn(200, 503));
         mvc.perform(get("/actuator/health/liveness")).andExpect(status().isOk());
+        mvc.perform(get("/actuator/health/readiness")).andExpect(status().isOk());
         mvc.perform(get("/v3/api-docs")).andExpect(status().isOk());
     }
 

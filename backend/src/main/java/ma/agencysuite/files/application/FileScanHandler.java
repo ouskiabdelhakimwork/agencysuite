@@ -75,7 +75,9 @@ class FileScanHandler implements TaskHandler {
     @Override
     public void handle(TaskContext context) {
         StoredFile file = files.findById(context.uuid("fileId")).orElse(null);
-        if (file == null || file.getStatus() != FileStatus.PENDING) {
+        // Un fichier a la corbeille n'est pas analyse (lot 2b) : s'il est restaure alors qu'il est encore PENDING, la
+        // restauration enregistre une nouvelle tache. Un fichier deja analyse ou disparu est ignore (rejouable).
+        if (file == null || file.isDeleted() || file.getStatus() != FileStatus.PENDING) {
             return;
         }
         switch (scan(file)) {

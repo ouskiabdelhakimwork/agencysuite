@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
@@ -15,23 +16,35 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.URI;
 import java.util.UUID;
+import ma.agencysuite.files.FileWorkspaceType;
+import ma.agencysuite.files.api.FileRequests.FileNameRequest;
+import ma.agencysuite.files.api.FileRequests.MoveFileRequest;
 import ma.agencysuite.files.api.FileResponses.FilePage;
 import ma.agencysuite.files.api.FileResponses.FileResponse;
+import ma.agencysuite.files.api.FileResponses.RestoredFileResponse;
+import ma.agencysuite.files.api.FileResponses.UsageResponse;
 import ma.agencysuite.files.application.FileCatalog;
 import ma.agencysuite.files.application.FileCatalog.FileSort;
 import ma.agencysuite.files.application.FileDownloads;
 import ma.agencysuite.files.application.FileDownloads.FileContent;
+import ma.agencysuite.files.application.FileManagement;
 import ma.agencysuite.files.application.FileScans;
 import ma.agencysuite.files.application.FileUploads;
+import ma.agencysuite.files.application.FileUsages;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -51,12 +64,17 @@ class FilesController {
     private final FileCatalog catalog;
     private final FileDownloads downloads;
     private final FileScans scans;
+    private final FileManagement management;
+    private final FileUsages usages;
 
-    FilesController(FileUploads uploads, FileCatalog catalog, FileDownloads downloads, FileScans scans) {
+    FilesController(FileUploads uploads, FileCatalog catalog, FileDownloads downloads, FileScans scans,
+            FileManagement management, FileUsages usages) {
         this.uploads = uploads;
         this.catalog = catalog;
         this.downloads = downloads;
         this.scans = scans;
+        this.management = management;
+        this.usages = usages;
     }
 
     @PostMapping(path = "/folders/{folderId}/files", consumes = MediaType.APPLICATION_OCTET_STREAM_VALUE)
@@ -158,5 +176,98 @@ class FilesController {
     @ApiResponse(responseCode = "409", description = "Le fichier n'est pas en SCAN_FAILED (file-not-rescannable)")
     FileResponse rescan(@PathVariable UUID id) {
         return FileResponse.from(scans.rescan(id));
+    }
+
+    // ---- gestion : renommer, deplacer, corbeille (lot 2b)
+
+    @PatchMapping("/files/{id}")
+    @Operation(summary = "Renommer un fichier",
+            description = "Memes regles de nom qu'au depot ; l'extension doit rester coherente avec le type detecte "
+                    + "sur le contenu. Tout utilisateur qui voit le fichier peut le renommer. Sans effet si le nom ne "
+                    + "change pas.")
+    @ApiResponse(responseCode = "200", description = "Fichier renomme")
+    @ApiResponse(responseCode = "400", description = "Nom invalide (invalid-file-name)")
+    @ApiResponse(responseCode = "404", description = "Fichier inconnu, supprime, ou sensible sans identity.read")
+    @ApiResponse(responseCode = "409", description = "Fiche du client ou du voyageur archivee (workspace-archived)")
+    @ApiResponse(responseCode = "415", description = "Extension incoherente avec le type detecte "
+            + "(file-type-rejected, reason EXTENSION_MISMATCH)")
+    FileResponse rename(@PathVariable UUID id, @Valid @RequestBody FileNameRequest request) {
+        return FileResponse.from(management.rename(id, request.name()));
+    }
+
+    @PostMapping("/files/{id}/move")
+    @Operation(summary = "Deplacer un fichier dans un autre dossier du meme espace",
+            description = "Un fichier sensible ne sort pas d'un dossier sensible ; un fichier qui entre dans un dossier "
+                    + "sensible le devient (le dossier d'arrivee est introuvable sans identity.read). Tout utilisateur "
+                    + "qui voit le fichier peut le deplacer.")
+    @ApiResponse(responseCode = "200", description = "Fichier deplace")
+    @ApiResponse(responseCode = "404", description = "Fichier ou dossier d'arrivee inconnu, ou sensible sans identity.read")
+    @ApiResponse(responseCode = "409", description = "Autre espace (move-other-workspace), sortie de l'arborescence "
+            + "sensible (sensitive-move-refused) ou fiche archivee (workspace-archived)")
+    FileResponse move(@PathVariable UUID id, @Valid @RequestBody MoveFileRequest request) {
+        return FileResponse.from(management.move(id, request.folderId()));
+    }
+
+    @DeleteMapping("/files/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Mettre un fichier a la corbeille",
+            description = "Reserve a l'auteur du fichier ou a la permission files.manage. Le fichier disparait des listes, "
+                    + "n'est plus telechargeable ni analysable, et compte dans le quota jusqu'a sa purge (30 jours par "
+                    + "defaut).")
+    @ApiResponse(responseCode = "204", description = "Fichier a la corbeille")
+    @ApiResponse(responseCode = "403", description = "Ni l'auteur du fichier, ni la permission files.manage")
+    @ApiResponse(responseCode = "404", description = "Fichier inconnu, deja supprime, ou sensible sans identity.read")
+    @ApiResponse(responseCode = "409", description = "Fiche du client ou du voyageur archivee (workspace-archived)")
+    void delete(@PathVariable UUID id) {
+        management.delete(id);
+    }
+
+    @PostMapping("/files/{id}/restore")
+    @Operation(summary = "Restaurer un fichier de la corbeille",
+            description = "Reserve a l'auteur du fichier ou a la permission files.manage. Le fichier est remis dans son "
+                    + "dossier d'origine ; si ce dossier a ete supprime, dans le dossier Divers de l'espace (Identite "
+                    + "pour un fichier sensible). La reponse donne ce dossier. Si le nom y est deja pris, un suffixe "
+                    + "\" (2)\", \" (3)\"... est ajoute avant l'extension (renamed vrai).")
+    @ApiResponse(responseCode = "200", description = "Fichier restaure, avec le dossier ou il a ete remis")
+    @ApiResponse(responseCode = "403", description = "Ni l'auteur du fichier, ni la permission files.manage")
+    @ApiResponse(responseCode = "404", description = "Fichier inconnu, pas a la corbeille, ou sensible sans identity.read")
+    @ApiResponse(responseCode = "409", description = "Fiche du client ou du voyageur archivee (workspace-archived)")
+    RestoredFileResponse restore(@PathVariable UUID id) {
+        return RestoredFileResponse.from(management.restore(id));
+    }
+
+    @GetMapping("/workspaces/{type}/{workspaceId}/trash")
+    @Operation(summary = "Corbeille de l'espace d'un client ou d'un voyageur",
+            description = "Fichiers supprimes, les plus recents d'abord. Sans identity.read, les fichiers sensibles n'y "
+                    + "figurent pas. Une fiche archivee reste consultable.")
+    @ApiResponse(responseCode = "200", description = "Page de fichiers de la corbeille (deletedAt, deletedBy)")
+    @ApiResponse(responseCode = "400", description = "Parametre de pagination invalide")
+    @ApiResponse(responseCode = "404", description = "Type d'espace inconnu, ou fiche inconnue dans l'agence")
+    FilePage trash(@PathVariable String type, @PathVariable UUID workspaceId,
+            @Parameter(description = "Numero de page, a partir de 0") @RequestParam(defaultValue = "0") @Min(0) int page,
+            @Parameter(description = "Taille de la page (1 a 100)")
+            @RequestParam(defaultValue = "25") @Min(1) @Max(FileCatalog.MAX_PAGE_SIZE) int size) {
+        return FilePage.from(catalog.trash(WorkspacePaths.parse(type), workspaceId, page, size));
+    }
+
+    @GetMapping("/workspaces/internal/trash")
+    @Operation(summary = "Corbeille de l'espace interne de l'agence",
+            description = "Memes regles que pour un client ou un voyageur.")
+    @ApiResponse(responseCode = "200", description = "Page de fichiers de la corbeille (deletedAt, deletedBy)")
+    @ApiResponse(responseCode = "400", description = "Parametre de pagination invalide")
+    FilePage internalTrash(
+            @Parameter(description = "Numero de page, a partir de 0") @RequestParam(defaultValue = "0") @Min(0) int page,
+            @Parameter(description = "Taille de la page (1 a 100)")
+            @RequestParam(defaultValue = "25") @Min(1) @Max(FileCatalog.MAX_PAGE_SIZE) int size) {
+        return FilePage.from(catalog.trash(FileWorkspaceType.INTERNAL, null, page, size));
+    }
+
+    @GetMapping("/usage")
+    @Operation(summary = "Espace de stockage utilise et quota du palier",
+            description = "Octets utilises par l'agence, corbeille comprise jusqu'a sa purge, quota du palier (zero sans "
+                    + "abonnement actif) et taille maximale d'un fichier.")
+    @ApiResponse(responseCode = "200", description = "Espace utilise, quota et taille maximale d'un fichier")
+    UsageResponse usage() {
+        return UsageResponse.from(usages.current());
     }
 }

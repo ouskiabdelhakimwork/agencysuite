@@ -10,6 +10,7 @@ import ma.agencysuite.files.FileSamples;
 import ma.agencysuite.files.FilesApi;
 import ma.agencysuite.files.FilesTest;
 import ma.agencysuite.files.FilesTestData;
+import ma.agencysuite.files.application.FileMaintenance;
 import ma.agencysuite.files.application.TestStorageQuota;
 import ma.agencysuite.platform.PlatformTestData;
 import ma.agencysuite.shared.tasks.TaskRunnerAccess;
@@ -45,10 +46,13 @@ class FilesLogsTest {
     private FilesTestData filesData;
     @Autowired
     private TaskRunnerAccess runner;
+    @Autowired
+    private FileMaintenance maintenance;
 
     private final String suffix = PlatformTestData.randomSuffix();
     private FilesApi api;
     private UUID agencyId;
+    private UUID customerId;
     private UUID folder;
 
     @BeforeEach
@@ -57,8 +61,8 @@ class FilesLogsTest {
         api = new FilesApi(mvc);
         agencyId = data.createAgency("flog-" + suffix);
         data.subscribe(agencyId, "STARTER");
-        UUID customer = new CrmApi(mvc).createOk(agency(agencyId), CrmApi.individual("Client Journaux " + suffix));
-        folder = api.folderId(agency(agencyId), "customer", customer, "MISC");
+        customerId = new CrmApi(mvc).createOk(agency(agencyId), CrmApi.individual("Client Journaux " + suffix));
+        folder = api.folderId(agency(agencyId), "customer", customerId, "MISC");
     }
 
     @AfterEach
@@ -101,5 +105,40 @@ class FilesLogsTest {
         assertThat(output.getAll()).doesNotContain(NAME_MARKER).doesNotContain(CONTENT_MARKER);
         assertThat(output.getAll()).as("l'echec de l'antivirus est journalise (code), sans nom ni contenu")
                 .contains("FILE_SCAN");
+    }
+
+    /**
+     * Lot 2b : dossiers, renommage, deplacement, corbeille, restauration, purge par la maintenance et refus (nom invalide,
+     * reserve, deja pris, extension, dossier type) : ni nom de fichier ni nom de dossier dans les journaux.
+     */
+    @Test
+    void noFileNorFolderNameReachesTheLogsDuringManagementAndMaintenance(CapturedOutput output) throws Exception {
+        var token = agency(agencyId);
+        byte[] content = FileSamples.concat(FileSamples.ascii(CONTENT_MARKER), FileSamples.ascii("\n"));
+        UUID created = api.createFolderOk(token, folder, NAME_MARKER + "-dossier");
+        UUID target = api.createFolderOk(token, folder, NAME_MARKER + "-cible");
+        api.renameFolder(token, created, NAME_MARKER + "-renomme");
+        api.moveFolder(token, created, target);
+        api.createFolder(token, folder, NAME_MARKER + "-cible");
+        api.createFolder(token, folder, NAME_MARKER + "/interdit");
+        api.createRootFolder(token, "customer", customerId, "MISC");
+        api.renameFolder(token, folder, NAME_MARKER);
+
+        UUID file = api.uploadOk(token, created, NAME_MARKER + "-fichier.txt", content);
+        runner.runNow(100);
+        api.renameFile(token, file, NAME_MARKER + "-renomme.txt");
+        api.renameFile(token, file, NAME_MARKER + ".pdf");
+        api.moveFile(token, file, target);
+        api.deleteFile(token, file);
+        api.restoreFile(token, file);
+        api.deleteFile(token, file);
+        api.deleteFolder(token, created);
+        api.trash(token, "customer", customerId);
+        api.usage(token);
+        filesData.backdateDeletedAt(file, java.time.Duration.ofDays(31));
+        maintenance.runOnce();
+
+        assertThat(filesData.fileExists(file)).isFalse();
+        assertThat(output.getAll()).doesNotContain(NAME_MARKER).doesNotContain(CONTENT_MARKER);
     }
 }

@@ -429,5 +429,10 @@ class EncryptedObjectStoreTest {
         public boolean exists(String key) {
             throw new UnsupportedOperationException();
         }
+
+        @Override
+        public boolean isAvailable() {
+            throw new UnsupportedOperationException();
+        }
     }
 }

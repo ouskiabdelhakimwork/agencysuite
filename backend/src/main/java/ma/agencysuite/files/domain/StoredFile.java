@@ -125,6 +125,49 @@ public class StoredFile extends AuthoredAgencyEntity {
         this.status = FileStatus.PENDING;
     }
 
+    // ---- gestion : renommer, deplacer, corbeille
+
+    /** Change le nom affiche (deja valide, et coherent avec le type detecte, par l'appelant). */
+    public void rename(String newName) {
+        this.name = Objects.requireNonNull(newName, "newName");
+    }
+
+    /**
+     * Deplace le fichier dans {@code newFolderId}. Le fichier herite de la sensibilite du dossier d'arrivee : il le
+     * devient en entrant dans un dossier sensible ; il ne peut pas en sortir (verifie par l'appelant, qui connait les
+     * deux dossiers).
+     */
+    public void moveTo(UUID newFolderId, boolean newFolderSensitive) {
+        this.folderId = Objects.requireNonNull(newFolderId, "newFolderId");
+        this.sensitive = newFolderSensitive;
+    }
+
+    /** Le dossier du fichier entre dans une arborescence sensible : le fichier le devient (sans retour). */
+    public void markSensitive() {
+        this.sensitive = true;
+    }
+
+    /**
+     * Met le fichier a la corbeille (suppression douce) : il disparait des listes et n'est plus telechargeable ni
+     * analysable ; son contenu reste stocke et compte dans le quota jusqu'a la purge.
+     */
+    public void moveToTrash(Instant now, UUID deletedBy) {
+        if (status == FileStatus.UPLOADING || isDeleted()) {
+            throw new IllegalStateException("Mise a la corbeille impossible depuis cet etat");
+        }
+        this.deletedAt = Objects.requireNonNull(now, "now");
+        this.deletedBy = deletedBy;
+    }
+
+    /** Sort le fichier de la corbeille (le dossier et le nom sont ceux que l'appelant a decides). */
+    public void restore() {
+        if (!isDeleted()) {
+            throw new IllegalStateException("Le fichier n'est pas dans la corbeille");
+        }
+        this.deletedAt = null;
+        this.deletedBy = null;
+    }
+
     private void requireStatus(FileStatus expected) {
         if (status != expected) {
             throw new IllegalStateException("Transition impossible depuis l'etat " + status);

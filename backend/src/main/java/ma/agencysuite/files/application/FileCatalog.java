@@ -1,6 +1,7 @@
 package ma.agencysuite.files.application;
 
 import java.util.UUID;
+import ma.agencysuite.files.FileWorkspaceType;
 import ma.agencysuite.files.domain.FileStatus;
 import ma.agencysuite.files.domain.StoredFile;
 import ma.agencysuite.files.infrastructure.StoredFileRepository;
@@ -56,6 +57,26 @@ public class FileCatalog {
         access.visibleFolder(folderId);
         return files.findByFolderIdAndDeletedAtIsNullAndStatusNot(folderId, FileStatus.UPLOADING,
                 PageRequest.of(page, size, sort.sort()));
+    }
+
+    /**
+     * Page de la corbeille d'un espace (client, voyageur, interne), les fichiers supprimes le plus recemment d'abord. Sans
+     * {@code identity.read}, les fichiers sensibles n'y figurent pas. Une fiche archivee reste consultable.
+     *
+     * @param workspaceId client ou voyageur ; {@code null} pour l'espace interne
+     * @throws FilesException.NotFound si l'espace est inconnu de l'agence courante
+     */
+    @Transactional(readOnly = true)
+    public Page<StoredFile> trash(FileWorkspaceType type, UUID workspaceId, int page, int size) {
+        if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
+            throw new IllegalArgumentException("Pagination hors limites");
+        }
+        access.requireExistingWorkspace(type, workspaceId);
+        boolean includeSensitive = FileAccess.canSeeSensitive();
+        PageRequest request = PageRequest.of(page, size);
+        return type == FileWorkspaceType.INTERNAL
+                ? files.findInternalTrash(type, includeSensitive, request)
+                : files.findTrash(type, workspaceId, includeSensitive, request);
     }
 
     /** Fiche d'un fichier visible, hors corbeille. */

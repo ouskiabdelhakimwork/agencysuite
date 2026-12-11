@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import ma.agencysuite.crm.CrmApi;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
 import org.springframework.test.web.servlet.MockMvc;
@@ -114,6 +115,92 @@ public final class FilesApi {
 
     public ResultActions rescan(JwtRequestPostProcessor token, UUID fileId) throws Exception {
         return mvc.perform(MockMvcRequestBuilders.post(FILES + "/files/" + fileId + "/rescan").with(token));
+    }
+
+    // ---- dossiers (lot 2b)
+
+    private static String nameBody(String name) {
+        return CrmApi.json(Map.of("name", name));
+    }
+
+    private ResultActions json(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request,
+            JwtRequestPostProcessor token, String body) throws Exception {
+        return mvc.perform(request.with(token).contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    public ResultActions createFolder(JwtRequestPostProcessor token, UUID parentId, String name) throws Exception {
+        return json(MockMvcRequestBuilders.post(FILES + "/folders/" + parentId + "/folders"), token, nameBody(name));
+    }
+
+    /** Cree un sous-dossier (201 attendu) et renvoie son identifiant. */
+    public UUID createFolderOk(JwtRequestPostProcessor token, UUID parentId, String name) throws Exception {
+        String body = createFolder(token, parentId, name).andExpect(status().isCreated()).andReturn().getResponse()
+                .getContentAsString();
+        return UUID.fromString(JsonPath.read(body, "$.id"));
+    }
+
+    public ResultActions createRootFolder(JwtRequestPostProcessor token, String type, UUID workspaceId, String name)
+            throws Exception {
+        return json(MockMvcRequestBuilders.post(FILES + "/workspaces/" + type + "/" + workspaceId + "/folders"),
+                token, nameBody(name));
+    }
+
+    public UUID createRootFolderOk(JwtRequestPostProcessor token, String type, UUID workspaceId, String name)
+            throws Exception {
+        String body = createRootFolder(token, type, workspaceId, name).andExpect(status().isCreated()).andReturn()
+                .getResponse().getContentAsString();
+        return UUID.fromString(JsonPath.read(body, "$.id"));
+    }
+
+    public ResultActions createInternalRootFolder(JwtRequestPostProcessor token, String name) throws Exception {
+        return json(MockMvcRequestBuilders.post(FILES + "/workspaces/internal/folders"), token, nameBody(name));
+    }
+
+    public ResultActions renameFolder(JwtRequestPostProcessor token, UUID folderId, String name) throws Exception {
+        return json(MockMvcRequestBuilders.patch(FILES + "/folders/" + folderId), token, nameBody(name));
+    }
+
+    /** Deplace un dossier ; {@code parentId} nul : a la racine de l'espace. */
+    public ResultActions moveFolder(JwtRequestPostProcessor token, UUID folderId, UUID parentId) throws Exception {
+        java.util.HashMap<String, Object> body = new java.util.HashMap<>();
+        body.put("parentId", parentId);
+        return json(MockMvcRequestBuilders.post(FILES + "/folders/" + folderId + "/move"), token, CrmApi.json(body));
+    }
+
+    public ResultActions deleteFolder(JwtRequestPostProcessor token, UUID folderId) throws Exception {
+        return mvc.perform(MockMvcRequestBuilders.delete(FILES + "/folders/" + folderId).with(token));
+    }
+
+    // ---- fichiers : renommer, deplacer, corbeille (lot 2b)
+
+    public ResultActions renameFile(JwtRequestPostProcessor token, UUID fileId, String name) throws Exception {
+        return json(MockMvcRequestBuilders.patch(FILES + "/files/" + fileId), token, nameBody(name));
+    }
+
+    public ResultActions moveFile(JwtRequestPostProcessor token, UUID fileId, UUID folderId) throws Exception {
+        return json(MockMvcRequestBuilders.post(FILES + "/files/" + fileId + "/move"), token,
+                CrmApi.json(Map.of("folderId", folderId)));
+    }
+
+    public ResultActions deleteFile(JwtRequestPostProcessor token, UUID fileId) throws Exception {
+        return mvc.perform(MockMvcRequestBuilders.delete(FILES + "/files/" + fileId).with(token));
+    }
+
+    public ResultActions restoreFile(JwtRequestPostProcessor token, UUID fileId) throws Exception {
+        return mvc.perform(MockMvcRequestBuilders.post(FILES + "/files/" + fileId + "/restore").with(token));
+    }
+
+    public ResultActions trash(JwtRequestPostProcessor token, String type, UUID workspaceId) throws Exception {
+        return mvc.perform(MockMvcRequestBuilders.get(FILES + "/workspaces/" + type + "/" + workspaceId + "/trash")
+                .with(token));
+    }
+
+    public ResultActions internalTrash(JwtRequestPostProcessor token) throws Exception {
+        return mvc.perform(MockMvcRequestBuilders.get(FILES + "/workspaces/internal/trash").with(token));
+    }
+
+    public ResultActions usage(JwtRequestPostProcessor token) throws Exception {
+        return mvc.perform(MockMvcRequestBuilders.get(FILES + "/usage").with(token));
     }
 
     /** Verifie une reponse d'erreur : statut, type {@code urn:agencysuite:problem:<code>} et media type problem+json. */

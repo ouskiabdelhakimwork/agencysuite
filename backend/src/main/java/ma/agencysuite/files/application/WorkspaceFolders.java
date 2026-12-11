@@ -59,6 +59,25 @@ public class WorkspaceFolders {
      * @throws NotFound si l'espace n'existe pas dans l'agence courante
      */
     public List<Folder> open(FileWorkspaceType type, UUID workspaceId) {
+        ensureOpened(type, workspaceId);
+        boolean sensitiveAllowed = FileAccess.canSeeSensitive();
+        List<Folder> all = readOnly.execute(s -> list(type, workspaceId));
+        return all.stream()
+                .filter(folder -> sensitiveAllowed || !folder.isSensitive())
+                .sorted(Comparator
+                        .comparingInt((Folder folder) -> StandardFolders.rank(type, folder.getSystemKey()))
+                        .thenComparing(Folder::getName, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+    }
+
+    /**
+     * Verifie que l'espace existe dans l'agence courante et cree son arborescence type si elle manque (idempotent, sur
+     * par concurrence). A appeler <b>avant</b> d'ecrire dans la racine de l'espace : un dossier de l'utilisateur ne doit
+     * pas occuper la place d'un dossier type.
+     *
+     * @throws NotFound si l'espace n'existe pas dans l'agence courante
+     */
+    public void ensureOpened(FileWorkspaceType type, UUID workspaceId) {
         TenantContext.requireAgency();
         if (type != FileWorkspaceType.INTERNAL && workspaceId == null) {
             throw new NotFound();
@@ -68,14 +87,6 @@ public class WorkspaceFolders {
             throw new NotFound();
         }
         ensureStandardTree(type, workspaceId);
-        boolean sensitiveAllowed = FileAccess.canSeeSensitive();
-        List<Folder> all = readOnly.execute(s -> list(type, workspaceId));
-        return all.stream()
-                .filter(folder -> sensitiveAllowed || !folder.isSensitive())
-                .sorted(Comparator
-                        .comparingInt((Folder folder) -> StandardFolders.rank(type, folder.getSystemKey()))
-                        .thenComparing(Folder::getName, String.CASE_INSENSITIVE_ORDER))
-                .toList();
     }
 
     private void ensureStandardTree(FileWorkspaceType type, UUID workspaceId) {

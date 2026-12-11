@@ -14,6 +14,12 @@
  * <p>Droits : tout utilisateur de l'agence depose, liste et telecharge ; les dossiers sensibles (Identite) et leur
  * contenu demandent {@code identity.read} et sont introuvables (404) sans elle ; supprimer, restaurer et relancer
  * l'analyse d'un fichier d'autrui demandent {@code files.manage}.
+ *
+ * <p>Lot 2b : dossiers des utilisateurs ({@code FolderManagement}), renommage, deplacement, corbeille et restauration
+ * des fichiers ({@code FileManagement}), usage du quota ({@code FileUsages}) et maintenance periodique de toutes les
+ * agences ({@code FileMaintenance} : envois interrompus, analyses perdues, purge de la corbeille). La maintenance ne
+ * connait les agences qui ont du travail que par la fonction SQL {@code agencies_with_file_maintenance} (V15), qui ne
+ * modifie rien et ne rend que des identifiants ; chaque agence est ensuite traitee dans son propre perimetre.
  */
 @ApplicationModule(displayName = "Files", allowedDependencies = {"shared", "platform"})
 package ma.agencysuite.files;

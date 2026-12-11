@@ -4,6 +4,7 @@ import static ma.agencysuite.TestTokens.agency;
 import static ma.agencysuite.files.FilesApi.expectProblem;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import jakarta.persistence.EntityManager;
@@ -106,6 +107,69 @@ class FilesIsolationTest {
         UUID internalOfA = api.internalFolderId(agency(agencyA), "AGENCY");
 
         expectProblem(api.list(agency(agencyB), internalOfA), 404, "not-found");
+    }
+
+    // ---- lot 2b : gestion, corbeille, dossiers, usage
+
+    @Test
+    void anotherAgencyCannotRenameMoveDeleteOrRestoreAFile() throws Exception {
+        UUID trashedOfA = api.uploadOk(agency(agencyA), folderOfA, "corbeille-de-a.pdf", FileSamples.pdf());
+        api.deleteFile(agency(agencyA), trashedOfA).andExpect(status().isNoContent());
+
+        expectProblem(api.renameFile(agency(agencyB), fileOfA, "pirate.pdf"), 404, "not-found");
+        expectProblem(api.moveFile(agency(agencyB), fileOfA, folderOfA), 404, "not-found");
+        expectProblem(api.deleteFile(agency(agencyB), fileOfA), 404, "not-found");
+        expectProblem(api.restoreFile(agency(agencyB), trashedOfA), 404, "not-found");
+
+        assertThat(filesData.nameOf(fileOfA)).isEqualTo("secret-de-a.pdf");
+        assertThat(filesData.statusOf(trashedOfA)).isNotNull();
+        api.get(agency(agencyA), fileOfA).andExpect(status().isOk());
+        api.restoreFile(agency(agencyA), trashedOfA).andExpect(status().isOk());
+    }
+
+    @Test
+    void anotherAgencyCannotMoveItsOwnFileIntoAFolderOfA() throws Exception {
+        UUID customerOfB = new CrmApi(mvc).createOk(agency(agencyB), CrmApi.individual("Client B " + suffix));
+        UUID folderOfB = api.folderId(agency(agencyB), "customer", customerOfB, "MISC");
+        UUID fileOfB = api.uploadOk(agency(agencyB), folderOfB, "de-b.pdf", FileSamples.pdf());
+
+        expectProblem(api.moveFile(agency(agencyB), fileOfB, folderOfA), 404, "not-found");
+        assertThat(filesData.folderOf(fileOfB)).isEqualTo(folderOfB);
+        assertThat(filesData.countFiles(agencyA)).isEqualTo(1);
+    }
+
+    @Test
+    void anotherAgencyCannotCreateRenameMoveOrDeleteAFolder() throws Exception {
+        UUID userFolderOfA = api.createFolderOk(agency(agencyA), folderOfA, "Dossier de A");
+        UUID customerOfB = new CrmApi(mvc).createOk(agency(agencyB), CrmApi.individual("Client B " + suffix));
+        UUID folderOfB = api.folderId(agency(agencyB), "customer", customerOfB, "MISC");
+        UUID userFolderOfB = api.createFolderOk(agency(agencyB), folderOfB, "Dossier de B");
+
+        expectProblem(api.createFolder(agency(agencyB), folderOfA, "intrus"), 404, "not-found");
+        expectProblem(api.createRootFolder(agency(agencyB), "customer", customerOfA, "intrus"), 404, "not-found");
+        expectProblem(api.renameFolder(agency(agencyB), userFolderOfA, "pirate"), 404, "not-found");
+        expectProblem(api.moveFolder(agency(agencyB), userFolderOfA, folderOfB), 404, "not-found");
+        expectProblem(api.moveFolder(agency(agencyB), userFolderOfB, userFolderOfA), 404, "not-found");
+        expectProblem(api.deleteFolder(agency(agencyB), userFolderOfA), 404, "not-found");
+
+        api.workspace(agency(agencyA), "customer", customerOfA)
+                .andExpect(jsonPath("$[?(@.id=='" + userFolderOfA + "')].name").value("Dossier de A"));
+        assertThat(filesData.countFolders(agencyA)).isEqualTo(5);
+    }
+
+    @Test
+    void anotherAgencyCannotListTheTrashOfASpaceOfA() throws Exception {
+        api.deleteFile(agency(agencyA), fileOfA).andExpect(status().isNoContent());
+
+        expectProblem(api.trash(agency(agencyB), "customer", customerOfA), 404, "not-found");
+        api.internalTrash(agency(agencyB)).andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(0));
+        api.trash(agency(agencyA), "customer", customerOfA).andExpect(jsonPath("$.totalElements").value(1));
+    }
+
+    @Test
+    void theUsageOfOneAgencyNeverCountsTheFilesOfAnother() throws Exception {
+        api.usage(agency(agencyA)).andExpect(jsonPath("$.usedBytes").value(2000));
+        api.usage(agency(agencyB)).andExpect(jsonPath("$.usedBytes").value(0));
     }
 
     // ---- Row Level Security, en SQL direct (le filtre Hibernate ne s'applique pas)

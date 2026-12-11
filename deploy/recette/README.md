@@ -403,6 +403,20 @@ docker compose logs clamav | Select-String "updated|up-to-date"  # freshclam a j
 docker compose exec backend bash -c 'exec 3<>/dev/tcp/clamav/3310; printf "zPING\0" >&3; head -c 4 <&3; echo'   # PONG
 ```
 
+## Taille des corps de requête (Caddy)
+
+Étape 6, lot 2b. `Caddyfile`, site de l'application, directive `request_body` (documentation Caddy 2.11 : `max_size` accepte les tailles de `go-humanize`, rejette tout de suite en **413** une requête dont le `Content-Length` dépasse, et coupe en **413** une lecture qui dépasse) :
+
+| Requête | Limite | Raison |
+| --- | --- | --- |
+| `POST /api/v1/files/folders/<dossier>/files` (dépôt d'un fichier, corps brut) | **26 MiB** (`26MiB` = 27 262 976 octets) | 25 MiB du backend (`agencysuite.files.max-file-size: 25MB` de Spring = 25 × 1024 × 1024 octets) + 1 MiB de marge. Le backend reste juge de la limite exacte (413 `file-too-large`, en `application/problem+json`). |
+| tout le reste | **10 MB** (10 000 000 octets) | inchangé |
+
+- **Unités** : `MB` = 1 000 000 octets, `MiB` = 1 048 576 octets (`go-humanize`). Ne pas écrire `26MB` : ce serait 26 000 000 octets, **moins** que les 26 214 400 octets (25 MiB) que le backend accepte.
+- **Deux matchers exclusifs** (`@file_upload` et `@other_requests not { … }`) : deux `request_body` qui s'appliqueraient au même dépôt laisseraient la plus petite limite gagner (10 MB).
+- **Délais** : rien ne coupe un dépôt lent tant que le client continue d'envoyer. Caddy : `read_body` (durée totale) sans limite par défaut, `read_body_idle` (arrêt entre deux lectures) 1 minute ; `reverse_proxy` : pas de `read_timeout` ni de `write_timeout` par défaut. Essayé sur une pile jetable : un dépôt de 25 MiB envoyé à débit limité (plus d'une minute au total) traverse Caddy et le backend sans coupure (voir le compte rendu du lot 2b).
+- Pour distinguer qui a refusé : le **413 de Caddy** a un corps vide ; celui du backend est un `application/problem+json`.
+
 ## Arrêt, remise à zéro, mise à jour
 
 ```powershell

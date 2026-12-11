@@ -81,6 +81,33 @@ class RetryPolicyTest {
         assertThat(delays.stream().distinct().count()).isGreaterThan(1);
     }
 
+    /**
+     * Duree maximale des delais d'une tache (maintenance des fichiers : analyses perdues) : un delai apres chacun des
+     * {@code maxAttempts - 1} premiers echecs, part aleatoire au maximum.
+     */
+    @Test
+    void theLongestTotalDelayAddsTheDelaysOfAllRetriesWithTheFullJitter() {
+        List<Duration> delays = RetryPolicy.DEFAULT_DELAYS;
+
+        assertThat(RetryPolicy.longestTotalDelay(delays, 0.2, 1)).isEqualTo(Duration.ZERO);
+        assertThat(RetryPolicy.longestTotalDelay(delays, 0.2, 2)).isEqualTo(Duration.ofSeconds(12));
+        // 10 s + 1 min + 5 min + 30 min + 5 x 2 h = 38 170 s ; x 1,2 = 45 804 s
+        assertThat(RetryPolicy.longestTotalDelay(delays, 0.2, 10)).isEqualTo(Duration.ofSeconds(45_804));
+        assertThat(RetryPolicy.longestTotalDelay(delays, 0, 10)).isEqualTo(Duration.ofSeconds(38_170));
+    }
+
+    @Test
+    void theLongestTotalDelayIsAnUpperBoundOfEverySequenceOfActualDelays() {
+        RetryPolicy worst = new RetryPolicy(RetryPolicy.DEFAULT_DELAYS, RetryPolicy.DEFAULT_JITTER, fixed(0.999999));
+        Duration actual = Duration.ZERO;
+        for (int failed = 1; failed < 10; failed++) {
+            actual = actual.plus(worst.delayAfter(failed));
+        }
+
+        assertThat(actual).isLessThanOrEqualTo(RetryPolicy.longestTotalDelay(RetryPolicy.DEFAULT_DELAYS,
+                RetryPolicy.DEFAULT_JITTER, 10));
+    }
+
     @Test
     void refusesInvalidArguments() {
         assertThatThrownBy(() -> RetryPolicy.standard(fixed(0.5)).delayAfter(0))

@@ -4,6 +4,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import ma.agencysuite.files.application.FileManagement;
+import ma.agencysuite.files.application.FileUsages;
 import ma.agencysuite.files.domain.FileStatus;
 import ma.agencysuite.files.domain.Folder;
 import ma.agencysuite.files.domain.StoredFile;
@@ -29,16 +31,43 @@ final class FileResponses {
 
     /**
      * Fiche d'un fichier. Seul {@code CLEAN} est telechargeable. {@code scanSignature} : nom technique de la menace
-     * pour un fichier {@code INFECTED} (nul sinon).
+     * pour un fichier {@code INFECTED} (nul sinon). {@code deletedAt} et {@code deletedBy} : renseignes seulement pour un
+     * fichier de la corbeille.
      */
     record FileResponse(UUID id, UUID folderId, String name, String contentType, long size, FileStatus status,
             @Schema(nullable = true) String scanSignature, @Schema(nullable = true) Instant scannedAt,
-            boolean sensitive, @Schema(nullable = true) String sha256, Instant createdAt, UUID createdBy, long version) {
+            boolean sensitive, @Schema(nullable = true) String sha256, Instant createdAt, UUID createdBy, long version,
+            @Schema(nullable = true) Instant deletedAt, @Schema(nullable = true) UUID deletedBy) {
 
         static FileResponse from(StoredFile file) {
             return new FileResponse(file.getId(), file.getFolderId(), file.getName(), file.getContentType(),
                     file.getSize(), file.getStatus(), file.getScanSignature(), file.getScannedAt(), file.isSensitive(),
-                    file.getSha256(), file.getCreatedAt(), file.getCreatedBy(), file.getVersion());
+                    file.getSha256(), file.getCreatedAt(), file.getCreatedBy(), file.getVersion(), file.getDeletedAt(),
+                    file.getDeletedBy());
+        }
+    }
+
+    /**
+     * Fichier restaure de la corbeille : sa fiche, le <b>dossier ou il a ete remis</b> (pour que l'interface le dise a
+     * l'utilisateur : c'est le dossier d'origine, ou Divers / Identite si celui-ci a ete supprime) et {@code renamed},
+     * vrai si le nom a recu un suffixe {@code " (2)"}... parce que le dossier avait deja un fichier de ce nom.
+     */
+    record RestoredFileResponse(FileResponse file, FolderResponse folder, boolean renamed) {
+
+        static RestoredFileResponse from(FileManagement.Restored restored) {
+            return new RestoredFileResponse(FileResponse.from(restored.file()), FolderResponse.from(restored.folder()),
+                    restored.renamed());
+        }
+    }
+
+    /**
+     * Espace utilise par l'agence et son quota, en octets. {@code usedBytes} compte la corbeille jusqu'a sa purge ;
+     * {@code maxFileBytes} est la taille maximale d'un fichier.
+     */
+    record UsageResponse(long usedBytes, long quotaBytes, long maxFileBytes) {
+
+        static UsageResponse from(FileUsages.Usage usage) {
+            return new UsageResponse(usage.usedBytes(), usage.quotaBytes(), usage.maxFileBytes());
         }
     }
 

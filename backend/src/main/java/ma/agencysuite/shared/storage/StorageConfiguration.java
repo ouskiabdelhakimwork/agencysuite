@@ -44,6 +44,12 @@ class StorageConfiguration {
         return storage;
     }
 
+    /** Contributeur « storage » de {@code /actuator/health} (nom du bean sans le suffixe {@code HealthIndicator}). */
+    @Bean
+    StorageHealthIndicator storageHealthIndicator(ObjectStorage storage) {
+        return new StorageHealthIndicator(storage);
+    }
+
     /** Stockage S3 de ces proprietes : un client avec reessais (lectures) et un sans reessai (envois). */
     static S3ObjectStorage create(StorageProperties properties) {
         properties.requireConfigured();

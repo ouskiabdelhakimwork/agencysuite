@@ -6,7 +6,10 @@ import java.nio.charset.CharacterCodingException;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
 import ma.agencysuite.files.application.FilesException.InvalidFileName;
 
 /**
@@ -103,6 +106,40 @@ public final class FileNames {
             i += Character.charCount(codePoint);
         }
         return nfc;
+    }
+
+    /**
+     * Nom a donner a un fichier qu'on remet dans un dossier ou {@code existing} contient deja des noms : {@code name} tel
+     * quel s'il est libre, sinon {@code name} avec le suffixe {@code " (2)"}, {@code " (3)"}... avant l'extension
+     * (par exemple {@code rapport.pdf} puis {@code rapport (2).pdf}). La comparaison ignore la casse (un poste
+     * Windows ou macOS confondrait {@code A.pdf} et {@code a.pdf}). Le resultat reste dans la limite de
+     * {@value #MAX_LENGTH} caracteres : c'est le nom sans extension qui est raccourci.
+     */
+    public static String uniqueName(String name, Collection<String> existing) {
+        Set<String> taken = new HashSet<>();
+        for (String other : existing) {
+            taken.add(other.toLowerCase(Locale.ROOT));
+        }
+        if (!taken.contains(name.toLowerCase(Locale.ROOT))) {
+            return name;
+        }
+        int dot = name.lastIndexOf('.');
+        String extension = dot > 0 && dot < name.length() - 1 ? name.substring(dot) : "";
+        String base = extension.isEmpty() ? name : name.substring(0, dot);
+        // Une extension demesuree (pathologique) ne laisse pas de place pour le suffixe : elle n'est alors plus separee
+        if (extension.codePointCount(0, extension.length()) > MAX_LENGTH - 16) {
+            base = name;
+            extension = "";
+        }
+        for (int number = 2; ; number++) {
+            String suffix = " (" + number + ")";
+            int room = MAX_LENGTH - suffix.length() - extension.codePointCount(0, extension.length());
+            int keep = Math.min(room, base.codePointCount(0, base.length()));
+            String candidate = base.substring(0, base.offsetByCodePoints(0, keep)) + suffix + extension;
+            if (!taken.contains(candidate.toLowerCase(Locale.ROOT))) {
+                return candidate;
+            }
+        }
     }
 
     /** Extension en minuscules (apres le dernier point), vide si le nom n'en a pas. */

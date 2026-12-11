@@ -100,7 +100,7 @@ public final class FakeClamdServer implements AutoCloseable {
     }
 
     /** Réponse à {@code zPING} : {@code Raw} pour répondre ce texte, {@code Silent} pour ne rien répondre. */
-    FakeClamdServer pingBehaving(Behavior ping) {
+    public FakeClamdServer pingBehaving(Behavior ping) {
         this.ping = ping;
         return this;
     }

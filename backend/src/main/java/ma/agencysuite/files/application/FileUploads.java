@@ -14,6 +14,7 @@ import java.util.UUID;
 import ma.agencysuite.files.FileWorkspaceType;
 import ma.agencysuite.files.application.ContentTypeDetector.Detection;
 import ma.agencysuite.files.application.FilesException.LengthRequired;
+import ma.agencysuite.files.application.FilesException.NotFound;
 import ma.agencysuite.files.application.FilesException.QuotaExceeded;
 import ma.agencysuite.files.application.FilesException.TooLarge;
 import ma.agencysuite.files.domain.FileStatus;
@@ -137,7 +138,16 @@ public class FileUploads {
         }
         String contentType = FileTypePolicy.check(detection.mediaType(), name);
 
-        Reservation reservation = required.execute(s -> reserve(folderId, name, contentType, contentLength));
+        Reservation reservation;
+        try {
+            reservation = required.execute(s -> reserve(folderId, name, contentType, contentLength));
+        } catch (DataIntegrityViolationException e) {
+            if (FilesConstraints.isFolderReference(e)) {
+                // Le dossier a ete supprime entre la verification et l'ecriture de la fiche
+                throw new NotFound();
+            }
+            throw e;
+        }
         UUID fileId = reservation.file().getId();
         try {
             String sha256 = sendToStorage(reservation.file(), detection.head(), counted);

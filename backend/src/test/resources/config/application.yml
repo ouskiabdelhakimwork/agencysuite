@@ -4,6 +4,13 @@ spring:
     # Migrations de test (tables sondes) en plus des migrations de l'application
     locations: classpath:db/migration,classpath:db/test-migration
 
+management:
+  endpoint:
+    health:
+      # Les tests de sante lisent l'etat de chaque composant (clamav, storage) ; en production le detail n'est PAS
+      # montre (valeur par defaut "never"), et /actuator est de toute facon ferme par Caddy en recette.
+      show-components: always
+
 agencysuite:
   security:
     # Emetteurs figes pour les tests (independants d'un eventuel deploy/.env local), repris par
@@ -34,6 +41,10 @@ agencysuite:
     # Executeur de la file de taches coupe : aucun fil en arriere-plan pendant les tests, qui appellent
     # l'execution a la main (TaskRunner). Independant d'un eventuel deploy/.env local.
     worker-enabled: false
+  files:
+    # Maintenance periodique des fichiers coupee : aucun fil en arriere-plan pendant les tests, qui la lancent a la main
+    # (FileMaintenance#runOnce). Independant d'un eventuel deploy/.env local.
+    maintenance-enabled: false
   antivirus:
     # Jamais contacte par defaut (le client ne se connecte qu'a l'analyse) ; les tests d'antivirus utilisent un
     # faux clamd ou un conteneur ClamAV et construisent leur propre client.

@@ -6,7 +6,10 @@ import ma.agencysuite.files.application.FilesException.NotRescannable;
 import ma.agencysuite.files.domain.FileStatus;
 import ma.agencysuite.files.domain.StoredFile;
 import ma.agencysuite.files.infrastructure.FilesProperties;
+import ma.agencysuite.shared.audit.AuditableEvent;
 import ma.agencysuite.shared.tasks.TaskQueue;
+import ma.agencysuite.shared.tenant.TenantContext;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,14 +29,18 @@ public class FileScans {
     /** Type de la tache d'analyse dans la file ({@code shared.tasks}). */
     public static final String TASK_TYPE = "FILE_SCAN";
 
+    static final String FILE_RESCAN_REQUESTED = "FILE_RESCAN_REQUESTED";
+
     private final TaskQueue queue;
     private final FilesProperties properties;
     private final FileAccess access;
+    private final ApplicationEventPublisher events;
 
-    FileScans(TaskQueue queue, FilesProperties properties, FileAccess access) {
+    FileScans(TaskQueue queue, FilesProperties properties, FileAccess access, ApplicationEventPublisher events) {
         this.queue = queue;
         this.properties = properties;
         this.access = access;
+        this.events = events;
     }
 
     /** Enregistre la tache d'analyse du fichier, dans la transaction en cours (obligatoire). */
@@ -59,6 +66,8 @@ public class FileScans {
         }
         file.requeueScan();
         schedule(file);
+        events.publishEvent(new AuditableEvent(TenantContext.requireAgency(), FILE_RESCAN_REQUESTED,
+                FileUploads.AUDIT_ENTITY, file.getId().toString(), Map.of()));
         return file;
     }
 }

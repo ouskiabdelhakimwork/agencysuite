@@ -38,9 +38,9 @@ public final class FakeClamd {
         return server().port();
     }
 
-    /** Fixe la reponse du faux antivirus aux prochaines analyses. */
+    /** Fixe la reponse du faux antivirus aux prochaines analyses ; il repond a {@code PING} (sante, lot 2b). */
     public static void behaving(Behavior behavior) {
-        server().behaving(behavior);
+        server().behaving(behavior).pingBehaving(new Behavior.Raw("PONG", true));
     }
 
     /** Antivirus sain : repond {@code OK}. */
@@ -53,8 +53,9 @@ public final class FakeClamd {
         behaving(new Behavior.Found(signature));
     }
 
-    /** Antivirus indisponible : coupe la connexion sans repondre. */
+    /** Antivirus indisponible : coupe la connexion sans repondre, aux analyses comme a {@code PING}. */
     public static void down() {
         behaving(new Behavior.CutBeforeReply());
+        server().pingBehaving(new Behavior.CutBeforeReply());
     }
 }

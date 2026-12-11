@@ -72,6 +72,50 @@ class FileNamesTest {
                 .hasMessageNotContaining("passager");
     }
 
+    // ---- nom a la restauration (lot 2b)
+
+    @Test
+    void aFreeNameIsKeptAsIs() {
+        assertThat(FileNames.uniqueName("rapport.pdf", java.util.List.of())).isEqualTo("rapport.pdf");
+        assertThat(FileNames.uniqueName("rapport.pdf", java.util.List.of("autre.pdf", "rapport.docx")))
+                .isEqualTo("rapport.pdf");
+    }
+
+    @Test
+    void aTakenNameGetsTheFirstFreeNumberedSuffixBeforeTheExtension() {
+        assertThat(FileNames.uniqueName("rapport.pdf", java.util.List.of("rapport.pdf")))
+                .isEqualTo("rapport (2).pdf");
+        assertThat(FileNames.uniqueName("rapport.pdf", java.util.List.of("rapport.pdf", "rapport (2).pdf")))
+                .isEqualTo("rapport (3).pdf");
+        // Un trou dans la numerotation est comble
+        assertThat(FileNames.uniqueName("rapport.pdf", java.util.List.of("rapport.pdf", "rapport (3).pdf")))
+                .isEqualTo("rapport (2).pdf");
+    }
+
+    @Test
+    void theConflictIgnoresTheCaseAndKeepsTheOriginalCaseOfTheName() {
+        assertThat(FileNames.uniqueName("Rapport.PDF", java.util.List.of("rapport.pdf"))).isEqualTo("Rapport (2).PDF");
+    }
+
+    @Test
+    void aNameWithoutExtensionOrWithOnlyALeadingDotGetsTheSuffixAtTheEnd() {
+        assertThat(FileNames.uniqueName("notes", java.util.List.of("notes"))).isEqualTo("notes (2)");
+        assertThat(FileNames.uniqueName(".cache", java.util.List.of(".cache"))).isEqualTo(".cache (2)");
+        assertThat(FileNames.uniqueName("a.tar.gz", java.util.List.of("a.tar.gz"))).isEqualTo("a.tar (2).gz");
+    }
+
+    @Test
+    void theSuffixedNameStaysWithinTheMaximumLengthByShorteningTheBase() {
+        String base = "n".repeat(FileNames.MAX_LENGTH - 4);
+        String name = base + ".pdf";
+
+        String unique = FileNames.uniqueName(name, java.util.List.of(name));
+
+        assertThat(unique.codePointCount(0, unique.length())).isEqualTo(FileNames.MAX_LENGTH);
+        assertThat(unique).endsWith(" (2).pdf");
+        assertThat(FileNames.normalize(unique)).isEqualTo(unique);
+    }
+
     @Test
     void theExtensionIsTheLowercasedTextAfterTheLastDot() {
         assertThat(FileNames.extension("Photo.JPG")).isEqualTo("jpg");

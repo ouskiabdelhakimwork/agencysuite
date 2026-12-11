@@ -1,6 +1,7 @@
 package ma.agencysuite.shared.tasks;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -36,6 +37,25 @@ public class TaskQueue {
         this.tasks = tasks;
         this.properties = properties;
         this.clock = clock;
+    }
+
+    /**
+     * Durée maximale, <b>au pire</b>, d'une tâche enregistrée avec {@code maxAttempts} tentatives, de son enregistrement à
+     * son échec définitif : les délais de reprise ({@link RetryPolicy}, part aléatoire au maximum), plus pour chaque
+     * tentative un bail entier ({@code agencysuite.tasks.lease}, cas d'une instance arrêtée en cours de route) et un
+     * intervalle de prise en charge. Au-delà de cette durée, une tâche est forcément terminée ({@code DONE} ou
+     * {@code FAILED}) : un enregistrement qu'elle devait faire aboutir et qui n'a pas abouti est perdu (maintenance des
+     * fichiers : analyses perdues).
+     *
+     * @throws IllegalArgumentException si {@code maxAttempts} est hors de 1 à 100
+     */
+    public Duration maxDuration(int maxAttempts) {
+        if (maxAttempts < TaskProperties.MIN_ATTEMPTS || maxAttempts > TaskProperties.MAX_ATTEMPTS) {
+            throw new IllegalArgumentException("Le nombre de tentatives doit etre de " + TaskProperties.MIN_ATTEMPTS
+                    + " a " + TaskProperties.MAX_ATTEMPTS);
+        }
+        return RetryPolicy.longestTotalDelay(RetryPolicy.DEFAULT_DELAYS, RetryPolicy.DEFAULT_JITTER, maxAttempts)
+                .plus(properties.lease().plus(properties.pollInterval()).multipliedBy(maxAttempts));
     }
 
     /**

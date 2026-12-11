@@ -18,4 +18,8 @@ public interface FileStorageUsageRepository extends JpaRepository<FileStorageUsa
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from FileStorageUsage u")
     Optional<FileStorageUsage> lockForUpdate();
+
+    /** Ligne de l'agence courante, sans verrou (lecture seule : {@code GET /files/usage}). Vide si rien n'a ete depose. */
+    @Query("select u from FileStorageUsage u")
+    Optional<FileStorageUsage> current();
 }

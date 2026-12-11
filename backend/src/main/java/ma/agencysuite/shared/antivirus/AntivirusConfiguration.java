@@ -17,4 +17,13 @@ class AntivirusConfiguration {
     VirusScanner virusScanner(AntivirusProperties properties) {
         return new ClamdScanner(properties);
     }
+
+    /**
+     * Contributeur « clamav » de {@code /actuator/health} (nom du bean sans le suffixe {@code HealthIndicator}) :
+     * {@code DEGRADED} quand clamd ne repond pas, jamais {@code DOWN} (voir {@link AntivirusHealthIndicator}).
+     */
+    @Bean(destroyMethod = "close")
+    AntivirusHealthIndicator clamavHealthIndicator(VirusScanner scanner) {
+        return new AntivirusHealthIndicator(scanner);
+    }
 }

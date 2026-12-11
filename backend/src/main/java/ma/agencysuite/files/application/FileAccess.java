@@ -2,6 +2,7 @@ package ma.agencysuite.files.application;
 
 import java.util.UUID;
 import ma.agencysuite.files.FileWorkspaceGuard;
+import ma.agencysuite.files.FileWorkspaceType;
 import ma.agencysuite.files.application.FilesException.NotFound;
 import ma.agencysuite.files.application.FilesException.PermissionRequired;
 import ma.agencysuite.files.application.FilesException.WorkspaceArchived;
@@ -70,11 +71,45 @@ class FileAccess {
     }
 
     /**
+     * Fichier de la <b>corbeille</b> visible de l'agence courante, sinon 404 : un fichier qui n'est pas supprime est
+     * introuvable ici (on ne restaure que ce qui est a la corbeille), et un fichier sensible l'est aussi sans
+     * {@code identity.read}.
+     */
+    StoredFile trashedFile(UUID fileId) {
+        TenantContext.requireAgency();
+        return files.findById(fileId)
+                .filter(StoredFile::isDeleted)
+                .filter(file -> !file.isSensitive() || canSeeSensitive())
+                .orElseThrow(NotFound::new);
+    }
+
+    /** Dossier d'un fichier (la cle etrangere composee garantit qu'il existe, dans la meme agence). */
+    Folder folderOf(StoredFile file) {
+        return folders.findById(file.getFolderId())
+                .orElseThrow(() -> new IllegalStateException("Dossier du fichier introuvable"));
+    }
+
+    /** Refuse (404) un espace client ou voyageur inconnu de l'agence courante ; l'espace interne existe toujours. */
+    void requireExistingWorkspace(FileWorkspaceType type, UUID workspaceId) {
+        TenantContext.requireAgency();
+        if (type != FileWorkspaceType.INTERNAL && workspaceId == null
+                || guards.status(type, workspaceId) == FileWorkspaceGuard.Status.UNKNOWN) {
+            throw new NotFound();
+        }
+    }
+
+    /**
      * Refuse l'ecriture dans l'espace du dossier si sa fiche est archivee (409) ou introuvable (404) : depot,
-     * renommage et deplacement. Lecture et telechargement restent permis.
+     * renommage, deplacement, suppression, restauration et modification des dossiers. Lecture et telechargement restent
+     * permis.
      */
     void requireWritable(Folder folder) {
-        FileWorkspaceGuard.Status status = guards.status(folder.getWorkspaceType(), folder.getWorkspaceId());
+        requireWritableWorkspace(folder.getWorkspaceType(), folder.getWorkspaceId());
+    }
+
+    /** Comme {@link #requireWritable(Folder)}, pour un espace connu par son type et son identifiant. */
+    void requireWritableWorkspace(FileWorkspaceType type, UUID workspaceId) {
+        FileWorkspaceGuard.Status status = guards.status(type, workspaceId);
         switch (status) {
             case ACTIVE -> { }
             case ARCHIVED -> throw new WorkspaceArchived();

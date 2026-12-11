@@ -40,6 +40,21 @@ final class RetryPolicy {
     }
 
     /**
+     * Somme, au pire, des delais d'attente d'une tache enregistree avec {@code maxAttempts} tentatives : un delai apres
+     * chacun des {@code maxAttempts - 1} premiers echecs (le dernier echec est definitif, sans delai), chacun avec la part
+     * aleatoire au maximum. Avec les delais par defaut et 10 tentatives : 10 h 36 min de delais de base, soit un peu plus
+     * de 12 h avec la part aleatoire.
+     */
+    static Duration longestTotalDelay(List<Duration> delays, double jitter, int maxAttempts) {
+        Duration total = Duration.ZERO;
+        for (int failed = 1; failed < maxAttempts; failed++) {
+            Duration base = delays.get(Math.min(failed, delays.size()) - 1);
+            total = total.plusMillis(Math.round(base.toMillis() * (1 + jitter)));
+        }
+        return total;
+    }
+
+    /**
      * Délai à attendre après {@code failedAttempts} échecs (1 pour le premier échec).
      *
      * @throws IllegalArgumentException si {@code failedAttempts} n'est pas positif

@@ -53,6 +53,13 @@ management:
       probes:
         # Sondes liveness/readiness pour Kubernetes
         enabled: true
+      status:
+        # Ordre d'agregation des etats (ordre par defaut de Spring Boot, ecrit ici pour qu'il soit visible). Un etat
+        # absent de cette liste est IGNORE par l'agregateur (SimpleStatusAggregator : filter(contains)) : c'est le cas
+        # voulu de DEGRADED, que rend l'indicateur ClamAV quand l'antivirus est arrete (etape 6, lot 2b) : l'etat
+        # global reste UP, les fichiers attendent en quarantaine. Ne JAMAIS y ajouter degraded. La sonde readiness
+        # (celle de Compose en recette) n'inclut que readinessState : ni ClamAV ni le stockage.
+        order: down,out-of-service,up,unknown
 
 springdoc:
   paths-to-match: /api/**
@@ -128,3 +135,15 @@ agencysuite:
     # 5 min, 30 min, puis 2 h), 10 tentatives couvrent une indisponibilite de l'antivirus d'environ 11 heures.
     max-file-size: 25MB
     scan-max-attempts: 10
+    # Lot 2b : corbeille et maintenance periodique (toutes agences). trash-retention : conservation d'un fichier supprime
+    # avant effacement definitif (de 2 a 365 jours). upload-abandoned-after : age d'une fiche UPLOADING au-dela duquel
+    # l'envoi est declare interrompu (de 10 minutes a 7 jours ; largement plus que la duree d'un envoi). scan-lost-margin :
+    # marge ajoutee a la duree maximale d'une tache d'analyse pour declarer une analyse perdue. maintenance-enabled :
+    # coupe la boucle planifiee (tests). maintenance-interval : delai entre deux passages (1 minute a 24 heures).
+    # maintenance-batch-size : fichiers traites par travail et par agence a chaque passage (le reste au suivant).
+    trash-retention: 30d
+    upload-abandoned-after: 1h
+    scan-lost-margin: 1h
+    maintenance-enabled: true
+    maintenance-interval: 15m
+    maintenance-batch-size: 50

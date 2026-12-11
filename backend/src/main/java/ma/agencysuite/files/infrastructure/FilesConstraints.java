@@ -19,7 +19,32 @@ public final class FilesConstraints {
     /** Une seule ligne de compteur d'espace par agence. */
     public static final String USAGE_PER_AGENCY = "uk_file_storage_usage_agency";
 
+    /** Un dossier a pour parent un dossier de la meme agence (cle etrangere composee). */
+    public static final String FOLDER_PARENT = "fk_folder_parent_same_agency";
+
+    /** Un fichier est dans un dossier de la meme agence (cle etrangere composee). */
+    public static final String FILE_FOLDER = "fk_stored_file_folder_same_agency";
+
     private FilesConstraints() {
+    }
+
+    /**
+     * Vrai si l'erreur est la violation de {@value #SIBLING_NAME} : un dossier de meme nom existe deja parmi les freres
+     * (creation, renommage ou deplacement). Pour un dossier d'utilisateur uniquement : la creation de l'arborescence type
+     * se sert de {@link #isSystemFolderAlreadyCreated}.
+     */
+    public static boolean isSiblingNameTaken(DataIntegrityViolationException error) {
+        return violates(error, SIBLING_NAME);
+    }
+
+    /**
+     * Vrai si l'erreur est la violation de {@value #FOLDER_PARENT} ou de {@value #FILE_FOLDER}, deux cles etrangeres
+     * entre un dossier et ce qui s'y rattache : l'ecriture d'un fichier ou d'un sous-dossier vers un dossier qui vient
+     * d'etre supprime (suppression simultanee : le dossier est introuvable), ou la suppression d'un dossier dans lequel un
+     * fichier ou un sous-dossier vient d'arriver (le dossier n'est plus vide).
+     */
+    public static boolean isFolderReference(DataIntegrityViolationException error) {
+        return violates(error, FOLDER_PARENT) || violates(error, FILE_FOLDER);
     }
 
     /**

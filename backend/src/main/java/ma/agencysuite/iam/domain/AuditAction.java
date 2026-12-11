@@ -57,5 +57,38 @@ public enum AuditAction {
      * Fichier declare infecte par l'antivirus (module files, via AuditableEvent, acteur systeme ; entityType FILE ;
      * details : signature, nom technique de la menace).
      */
-    FILE_INFECTED
+    FILE_INFECTED,
+    /** Fichier renomme (module files, via AuditableEvent ; entityType FILE ; details vides ; jamais le nom). */
+    FILE_RENAMED,
+    /**
+     * Fichier deplace (module files, via AuditableEvent ; entityType FILE ; details : from et to, identifiants des
+     * dossiers ; sensitive, vrai si le fichier est devenu sensible en entrant dans un dossier sensible).
+     */
+    FILE_MOVED,
+    /** Fichier mis a la corbeille (module files, via AuditableEvent ; entityType FILE ; details vides ; jamais le nom). */
+    FILE_DELETED,
+    /**
+     * Fichier sorti de la corbeille (module files, via AuditableEvent ; entityType FILE ; details : folder, identifiant
+     * du dossier ou le fichier a ete remis, et renamed, vrai si un suffixe a ete ajoute a son nom).
+     */
+    FILE_RESTORED,
+    /**
+     * Fichier efface definitivement apres sa duree en corbeille (module files, via AuditableEvent, acteur systeme ;
+     * entityType FILE ; details : contentType, code du type detecte).
+     */
+    FILE_PURGED,
+    /** Relance d'une analyse antivirus demandee (module files, via AuditableEvent ; entityType FILE ; details vides). */
+    FILE_RESCAN_REQUESTED,
+    /** Dossier cree (module files, via AuditableEvent ; entityType FOLDER ; details : workspaceType, parent). */
+    FOLDER_CREATED,
+    /** Dossier renomme (module files, via AuditableEvent ; entityType FOLDER ; details vides ; jamais le nom). */
+    FOLDER_RENAMED,
+    /** Dossier deplace (module files, via AuditableEvent ; entityType FOLDER ; details : from et to, identifiants). */
+    FOLDER_MOVED,
+    /**
+     * Dossier supprime (module files, via AuditableEvent ; entityType FOLDER ; details : workspaceType et
+     * trashedFilesReassigned, nombre de fichiers de la corbeille rattaches au dossier Divers ou Identite, avec
+     * reassignedTo, identifiant de ce dossier, s'il y en avait).
+     */
+    FOLDER_DELETED
 }

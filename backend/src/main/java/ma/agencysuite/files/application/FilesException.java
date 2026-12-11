@@ -107,6 +107,71 @@ public abstract class FilesException extends RuntimeException {
         }
     }
 
+    // ---- dossiers (lot 2b)
+
+    /** Nom de dossier refuse (memes regles qu'un nom de fichier) : 400 invalid-folder-name. */
+    public static class InvalidFolderName extends FilesException {
+        public InvalidFolderName() {
+            super("Nom de dossier refuse");
+        }
+    }
+
+    /** Un dossier de ce nom existe deja parmi les freres (contrainte {@code uk_folder_sibling_name}) : 409 folder-name-taken. */
+    public static class FolderNameTaken extends FilesException {
+        public FolderNameTaken() {
+            super("Nom de dossier deja utilise");
+        }
+    }
+
+    /** Nom identique a la cle d'un dossier type de l'espace, a la racine : 409 folder-name-reserved. */
+    public static class ReservedFolderName extends FilesException {
+        public ReservedFolderName() {
+            super("Nom de dossier reserve a un dossier type");
+        }
+    }
+
+    /** Dossier type : ni renomme, ni deplace, ni supprime : 409 system-folder-locked. */
+    public static class SystemFolderLocked extends FilesException {
+        public SystemFolderLocked() {
+            super("Dossier type intouchable");
+        }
+    }
+
+    /** Dossier qui contient encore un sous-dossier ou un fichier hors corbeille : 409 folder-not-empty. */
+    public static class FolderNotEmpty extends FilesException {
+        public FolderNotEmpty() {
+            super("Dossier non vide");
+        }
+    }
+
+    /** Profondeur maximale des dossiers depassee : 409 folder-too-deep. */
+    public static class FolderTooDeep extends FilesException {
+        public FolderTooDeep() {
+            super("Profondeur maximale des dossiers depassee");
+        }
+    }
+
+    /** Un dossier ne peut pas devenir son propre descendant : 409 folder-cycle. */
+    public static class FolderCycle extends FilesException {
+        public FolderCycle() {
+            super("Un dossier ne peut pas etre deplace dans lui-meme ni dans un de ses descendants");
+        }
+    }
+
+    /** Un dossier ou un fichier sensible ne sort pas de l'arborescence sensible : 409 sensitive-move-refused. */
+    public static class SensitiveMoveRefused extends FilesException {
+        public SensitiveMoveRefused() {
+            super("Un element sensible ne sort pas de l'arborescence sensible");
+        }
+    }
+
+    /** Deplacement vers un autre espace (client, voyageur, interne) : 409 move-other-workspace. */
+    public static class MoveToOtherWorkspace extends FilesException {
+        public MoveToOtherWorkspace() {
+            super("Deplacement vers un autre espace refuse");
+        }
+    }
+
     /** Action reservee a l'auteur du fichier ou a {@code files.manage} : 403 permission-denied. */
     public static class PermissionRequired extends FilesException {
         private final PermissionCode permission;

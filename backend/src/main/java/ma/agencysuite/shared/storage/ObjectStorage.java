@@ -35,4 +35,11 @@ public interface ObjectStorage {
     void delete(String key);
 
     boolean exists(String key);
+
+    /**
+     * Vrai si le stockage repond et que le compartiment est accessible (indicateur de sante, etape 6 lot 2b). Ne leve
+     * <b>jamais</b> d'exception : toute erreur ou tout delai (quelques secondes) donne {@code false}. Ne journalise ni
+     * secret ni cle d'objet.
+     */
+    boolean isAvailable();
 }

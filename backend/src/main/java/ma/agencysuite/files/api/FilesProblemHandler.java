@@ -85,6 +85,51 @@ class FilesProblemHandler {
         return problem(HttpStatus.CONFLICT, "file-not-rescannable", locale);
     }
 
+    @ExceptionHandler(FilesException.InvalidFolderName.class)
+    ResponseEntity<ProblemDetail> invalidFolderName(FilesException.InvalidFolderName e, Locale locale) {
+        return problem(HttpStatus.BAD_REQUEST, "invalid-folder-name", locale);
+    }
+
+    @ExceptionHandler(FilesException.FolderNameTaken.class)
+    ResponseEntity<ProblemDetail> folderNameTaken(FilesException.FolderNameTaken e, Locale locale) {
+        return problem(HttpStatus.CONFLICT, "folder-name-taken", locale);
+    }
+
+    @ExceptionHandler(FilesException.ReservedFolderName.class)
+    ResponseEntity<ProblemDetail> reservedFolderName(FilesException.ReservedFolderName e, Locale locale) {
+        return problem(HttpStatus.CONFLICT, "folder-name-reserved", locale);
+    }
+
+    @ExceptionHandler(FilesException.SystemFolderLocked.class)
+    ResponseEntity<ProblemDetail> systemFolderLocked(FilesException.SystemFolderLocked e, Locale locale) {
+        return problem(HttpStatus.CONFLICT, "system-folder-locked", locale);
+    }
+
+    @ExceptionHandler(FilesException.FolderNotEmpty.class)
+    ResponseEntity<ProblemDetail> folderNotEmpty(FilesException.FolderNotEmpty e, Locale locale) {
+        return problem(HttpStatus.CONFLICT, "folder-not-empty", locale);
+    }
+
+    @ExceptionHandler(FilesException.FolderTooDeep.class)
+    ResponseEntity<ProblemDetail> folderTooDeep(FilesException.FolderTooDeep e, Locale locale) {
+        return problem(HttpStatus.CONFLICT, "folder-too-deep", locale);
+    }
+
+    @ExceptionHandler(FilesException.FolderCycle.class)
+    ResponseEntity<ProblemDetail> folderCycle(FilesException.FolderCycle e, Locale locale) {
+        return problem(HttpStatus.CONFLICT, "folder-cycle", locale);
+    }
+
+    @ExceptionHandler(FilesException.SensitiveMoveRefused.class)
+    ResponseEntity<ProblemDetail> sensitiveMoveRefused(FilesException.SensitiveMoveRefused e, Locale locale) {
+        return problem(HttpStatus.CONFLICT, "sensitive-move-refused", locale);
+    }
+
+    @ExceptionHandler(FilesException.MoveToOtherWorkspace.class)
+    ResponseEntity<ProblemDetail> moveToOtherWorkspace(FilesException.MoveToOtherWorkspace e, Locale locale) {
+        return problem(HttpStatus.CONFLICT, "move-other-workspace", locale);
+    }
+
     /** Meme forme que la garde @RequiresPermission (module iam) : code permission-denied et permission. */
     @ExceptionHandler(FilesException.PermissionRequired.class)
     ResponseEntity<ProblemDetail> permissionRequired(FilesException.PermissionRequired e, Locale locale) {

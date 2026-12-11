@@ -48,8 +48,35 @@
 		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://{$AUTH_DOMAIN}{$PUBLIC_PORT_SUFFIX}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
 	}
 
-	# A ajuster quand l'espace de fichiers arrivera.
-	request_body {
+	# Taille des corps de requete (documentation Caddy 2.11, directive request_body : "max_size is the maximum size in
+	# bytes allowed for the request body. It accepts all size values supported by go-humanize. If the request's
+	# Content-Length is larger than this, the request is rejected with HTTP status 413 right away, before any later
+	# handlers run. Otherwise, reads of more bytes will return an error with HTTP status 413"). Unites go-humanize :
+	# "MB" = 1 000 000 octets, "MiB" = 1 048 576 octets.
+	#
+	# - Depot d'un fichier (POST /api/v1/files/folders/<dossier>/files, corps brut) : 26 MiB = les 25 MiB du backend
+	#   (agencysuite.files.max-file-size, "25MB" de Spring = 25 x 1024 x 1024 octets) + 1 MiB de marge. Le backend reste
+	#   seul juge de la limite exacte (413 file-too-large) ; Caddy coupe seulement ce qui depasse largement.
+	# - Partout ailleurs : 10 MB, comme avant. Les deux directives ont des matchers exclusifs : un depot n'est jamais
+	#   soumis aux deux (le plus petit des deux limites gagnerait). Un GET sur la meme adresse (liste des fichiers) n'a pas
+	#   de corps : il tombe dans "@other_requests" sans effet.
+	#
+	# Delais : aucun ne coupe un depot lent. Cote Caddy, read_body (delai total de lecture du corps) est sans limite par
+	# defaut, read_body_idle (arret entre deux lectures) est de 1 minute (documentation des options globales, "timeouts"),
+	# et reverse_proxy n'a ni read_timeout ni write_timeout par defaut (documentation reverse_proxy, transport http :
+	# "Default: No timeout") ; dial_timeout (3 s) ne concerne que l'etablissement de la connexion au backend.
+	@file_upload {
+		method POST
+		path /api/v1/files/folders/*/files
+	}
+	@other_requests not {
+		method POST
+		path /api/v1/files/folders/*/files
+	}
+	request_body @file_upload {
+		max_size 26MiB
+	}
+	request_body @other_requests {
 		max_size 10MB
 	}
 
