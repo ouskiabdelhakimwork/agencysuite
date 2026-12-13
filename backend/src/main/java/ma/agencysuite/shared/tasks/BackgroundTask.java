@@ -73,6 +73,15 @@ class BackgroundTask extends AgencyScopedEntity {
         return status == TaskStatus.RUNNING && worker.equals(lockedBy);
     }
 
+    /**
+     * Rendue sans avoir été lancée (prise en trop, voir {@code TaskRunner}) : de nouveau {@code PENDING}, bail levé,
+     * {@code run_after} inchangé donc prête tout de suite. Aucune tentative n'est comptée par cette méthode.
+     */
+    void giveBack() {
+        status = TaskStatus.PENDING;
+        releaseLease();
+    }
+
     /** Succès : {@code DONE}, bail levé, date de fin. */
     void markDone(Instant now) {
         status = TaskStatus.DONE;

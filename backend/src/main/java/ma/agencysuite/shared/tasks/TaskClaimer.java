@@ -32,7 +32,8 @@ interface TaskClaimer {
 
     /**
      * Prend jusqu'à {@code limit} tâches prêtes et les passe en {@code RUNNING} sous bail (jusqu'à
-     * {@code leaseUntil}, pour {@code workerId}). Deux exécuteurs en parallèle ne prennent jamais la même tâche.
+     * {@code leaseUntil}, pour {@code workerId}). Deux exécuteurs en parallèle ne prennent jamais la même tâche. La
+     * liste rendue ne dépasse jamais {@code limit} (garanti par la migration V16 ; l'exécuteur se défend quand même).
      * Une tâche en cours dont le bail a expiré est reprise (la tentative perdue compte) ou, si c'était la dernière,
      * passe en {@code FAILED}.
      */

@@ -3,6 +3,7 @@ package ma.agencysuite.shared.tasks;
 import jakarta.annotation.PreDestroy;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -44,7 +45,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * l'exception. Jamais la charge utile, jamais le message d'une exception (il peut contenir une donnée personnelle).
  *
  * <p><b>Parallélisme</b> : au plus {@code concurrency} tâches à la fois sur cette instance ({@link #pollAndSubmit()},
- * threads virtuels) ; {@link #runNow(int)} exécute en série dans le fil appelant (tests, exécution à la main).
+ * threads virtuels), <b>même si la prise en charge en rend trop</b> : l'excédent est rendu (voir
+ * {@link #pollAndSubmit()}). {@link #runNow(int)} exécute en série dans le fil appelant (tests, exécution à la main).
  */
 @Component
 class TaskRunner {
@@ -101,7 +103,12 @@ class TaskRunner {
      * Prend en charge jusqu'à autant de tâches qu'il reste de places (parmi {@code concurrency}) et les lance en
      * arrière-plan ; rend aussitôt. Sans effet une fois l'arrêt demandé.
      *
-     * @return le nombre de tâches prises en charge
+     * <p><b>Défense</b> : jamais plus de {@code concurrency} tâches à la fois, même si la prise en charge en rend
+     * plus que demandé (défaut corrigé par la migration V16). Une place est prise sans attendre ({@code tryAcquire}) ;
+     * une tâche sans place est <b>rendue</b> ({@link #giveBack}) au lieu d'attendre sous bail, ce qui lui ferait perdre
+     * une tentative si le bail expirait avant son tour. Un avertissement donne les nombres (jamais de donnée).
+     *
+     * @return le nombre de tâches lancées (les tâches rendues ne comptent pas)
      */
     int pollAndSubmit() {
         if (closing) {
@@ -113,8 +120,13 @@ class TaskRunner {
         }
         Instant now = clock.instant();
         List<ClaimedTask> claimed = claimer.claim(free, now, now.plus(properties.lease()), workerId);
+        warnIfTooMany(free, claimed.size());
+        List<ClaimedTask> surplus = new ArrayList<>();
         for (ClaimedTask task : claimed) {
-            slots.acquireUninterruptibly();
+            if (!slots.tryAcquire()) {
+                surplus.add(task);
+                continue;
+            }
             try {
                 executor.execute(() -> {
                     try {
@@ -128,21 +140,53 @@ class TaskRunner {
                 slots.release();
             }
         }
-        return claimed.size();
+        giveBack(surplus);
+        return claimed.size() - surplus.size();
     }
 
     /**
-     * Prend en charge jusqu'à {@code limit} tâches et les exécute l'une après l'autre dans le fil appelant.
+     * Prend en charge jusqu'à {@code limit} tâches et les exécute l'une après l'autre dans le fil appelant. Si la
+     * prise en charge en rend plus que {@code limit}, l'excédent est rendu sans être exécuté (comme pour
+     * {@link #pollAndSubmit()}).
      *
-     * @return le nombre de tâches prises en charge
+     * @return le nombre de tâches exécutées
      */
     int runNow(int limit) {
         Instant now = clock.instant();
         List<ClaimedTask> claimed = claimer.claim(limit, now, now.plus(properties.lease()), workerId);
-        for (ClaimedTask task : claimed) {
+        warnIfTooMany(limit, claimed.size());
+        int toRun = Math.min(limit, claimed.size());
+        for (ClaimedTask task : claimed.subList(0, toRun)) {
             execute(task);
         }
-        return claimed.size();
+        giveBack(claimed.subList(toRun, claimed.size()));
+        return toRun;
+    }
+
+    private void warnIfTooMany(int requested, int returned) {
+        if (returned > requested) {
+            LOG.warn("File de taches : la prise en charge a rendu {} tache(s) pour {} demandee(s) ; l'exces est rendu",
+                    returned, requested);
+        }
+    }
+
+    /**
+     * Rend les tâches prises en trop : de nouveau {@code PENDING} et prêtes tout de suite, sans tentative comptée.
+     * Chacune est relue et modifiée <b>dans le périmètre de sa propre agence</b>, comme à la fin d'une exécution
+     * (aucun périmètre plateforme, aucune nouvelle fonction SQL). Si cela échoue (base indisponible), la tâche reste
+     * {@code RUNNING} et sera reprise à l'expiration du bail, comme une instance morte.
+     */
+    private void giveBack(List<ClaimedTask> surplus) {
+        for (ClaimedTask task : surplus) {
+            try {
+                TenantContext.runAsAgency(task.agencyId(), () -> ActorContext.runAs(Actor.SYSTEM,
+                        () -> transaction.executeWithoutResult(status -> tasks.findById(task.id())
+                                .filter(found -> found.isRunningFor(workerId)).ifPresent(BackgroundTask::giveBack))));
+            } catch (RuntimeException e) {
+                LOG.error("Tache en trop non rendue (erreur du systeme) : type={}, tache={}, agence={}, exception={}",
+                        task.type(), task.id(), task.agencyId(), e.getClass().getSimpleName());
+            }
+        }
     }
 
     /** Supprime les tâches {@code DONE} plus anciennes que la durée de conservation, au plus une fois par intervalle. */

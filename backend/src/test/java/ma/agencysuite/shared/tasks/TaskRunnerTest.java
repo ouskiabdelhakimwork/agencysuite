@@ -606,6 +606,84 @@ class TaskRunnerTest {
         assertThat(maxRunning.get()).isEqualTo(2);
     }
 
+    /**
+     * Défense de l'exécuteur (correctif V16) : même si la prise en charge rend PLUS de tâches que de places (ici trois de
+     * plus que demandé, comme le faisait la V13 avec des statistiques périmées), jamais plus de {@code concurrency}
+     * tâches à la fois ; l'excédent est rendu (de nouveau prêt, aucune tentative perdue), journalisé par des nombres.
+     */
+    @Test
+    void aClaimThatReturnsMoreTasksThanFreeSlotsNeverRunsMoreThanConcurrencyAndTheExcessIsGivenBack(
+            CapturedOutput output) {
+        List<UUID> tasks = new ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            tasks.add(enqueue(agencyA, "SLOW_EXCESS", Map.of("n", i)));
+        }
+        CountDownLatch release = new CountDownLatch(1);
+        AtomicInteger running = new AtomicInteger();
+        AtomicInteger maxRunning = new AtomicInteger();
+        AtomicInteger finished = new AtomicInteger();
+        TaskHandler handler = handler("SLOW_EXCESS", context -> {
+            maxRunning.accumulateAndGet(running.incrementAndGet(), Math::max);
+            awaitLatch(release);
+            running.decrementAndGet();
+            finished.incrementAndGet();
+        });
+        TaskRunner runner = runner(overClaiming(3), 2, handler);
+
+        assertThat(runner.pollAndSubmit()).isEqualTo(2);                       // deux lancees ; les trois autres rendues
+        await().atMost(10, TimeUnit.SECONDS).until(() -> running.get() == 2);
+
+        assertThat(tasks).extracting(task -> row(task).status()).containsExactlyInAnyOrder("RUNNING", "RUNNING",
+                "PENDING", "PENDING", "PENDING");
+        assertThat(tasks).extracting(task -> row(task).attempts()).containsOnly(0);   // aucune tentative perdue
+        assertThat(output.getAll()).contains("a rendu 5 tache(s) pour 2 demandee(s)");   // des nombres seulement
+
+        release.countDown();
+        await().atMost(20, TimeUnit.SECONDS).until(() -> {
+            runner.pollAndSubmit();
+            return finished.get() == 5;
+        });
+        assertThat(maxRunning.get()).isEqualTo(2);
+        await().atMost(10, TimeUnit.SECONDS).until(() -> tasks.stream().allMatch(task -> "DONE".equals(row(task).status())));
+        assertThat(tasks).extracting(task -> row(task).attempts()).containsOnly(0);
+    }
+
+    @Test
+    void runNowExecutesAtMostTheRequestedNumberWhenTheClaimReturnsMoreAndGivesTheExcessBack() {
+        List<UUID> tasks = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            tasks.add(enqueue(agencyA, "EXCESS_NOW", Map.of("n", i)));
+        }
+        AtomicInteger executed = new AtomicInteger();
+        TaskRunner runner = runner(overClaiming(2), 4, handler("EXCESS_NOW", context -> executed.incrementAndGet()));
+
+        assertThat(runner.runNow(2)).isEqualTo(2);
+
+        assertThat(executed.get()).isEqualTo(2);
+        assertThat(tasks).extracting(task -> row(task).status()).containsExactlyInAnyOrder("DONE", "DONE", "PENDING",
+                "PENDING");
+        assertThat(tasks).extracting(task -> row(task).lockedBy()).containsOnlyNulls();
+        assertThat(tasks).extracting(task -> row(task).lockedUntil()).containsOnlyNulls();
+    }
+
+    @Test
+    void anExcessTaskIsGivenBackInTheScopeOfItsOwnAgency() {
+        // L'excedent est relu et rendu dans le perimetre de SON agence (aucun perimetre plateforme) : hors de ce
+        // perimetre la RLS ne montrerait pas la tache et elle resterait RUNNING, ce que ce test detecterait
+        UUID inA = enqueue(agencyA, "EXCESS_SCOPE", Map.of("n", 1));
+        UUID inB = enqueue(agencyB, "EXCESS_SCOPE", Map.of("n", 2));
+        AtomicInteger executed = new AtomicInteger();
+        TaskRunner runner = runner(overClaiming(5), 1, handler("EXCESS_SCOPE", context -> executed.incrementAndGet()));
+
+        assertThat(runner.runNow(1)).isEqualTo(1);
+
+        assertThat(executed.get()).isEqualTo(1);
+        assertThat(List.of(row(inA).status(), row(inB).status())).containsExactlyInAnyOrder("DONE", "PENDING");
+        UUID given = "PENDING".equals(row(inA).status()) ? inA : inB;
+        assertThat(row(given).attempts()).isZero();
+        assertThat(row(given).lockedBy()).isNull();
+    }
+
     @Test
     void aGracefulShutdownLetsRunningTasksFinishAndTakesNoNewOne() {
         UUID first = enqueue(agencyA, "SLOW_SHORT", Map.of("n", 1));
@@ -655,7 +733,30 @@ class TaskRunnerTest {
         return runner(4, handlers);
     }
 
+    /**
+     * Fausse prise en charge qui rend {@code extra} tâches de plus que demandé (comportement de la V13 avec des
+     * statistiques périmées, avant V16) : elle demande plus à la vraie fonction, qui passe donc plus de tâches en
+     * {@code RUNNING} que l'exécuteur n'en a demandé.
+     */
+    private TaskClaimer overClaiming(int extra) {
+        return new TaskClaimer() {
+            @Override
+            public List<ClaimedTask> claim(int limit, Instant now, Instant leaseUntil, String workerId) {
+                return claimer.claim(limit + extra, now, leaseUntil, workerId);
+            }
+
+            @Override
+            public int purgeFinished(Instant before) {
+                return claimer.purgeFinished(before);
+            }
+        };
+    }
+
     private TaskRunner runner(int concurrency, TaskHandler... handlers) {
+        return runner(claimer, concurrency, handlers);
+    }
+
+    private TaskRunner runner(TaskClaimer taskClaimer, int concurrency, TaskHandler... handlers) {
         TaskProperties properties = new TaskProperties(false, Duration.ofSeconds(2), concurrency,
                 Duration.ofMinutes(5), 5, Duration.ofDays(7), Duration.ofHours(1), Duration.ofSeconds(10));
         RandomGenerator half = new RandomGenerator() {
@@ -669,7 +770,7 @@ class TaskRunnerTest {
                 return 0.5;                                                     // facteur exactement 1 : delais exacts
             }
         };
-        TaskRunner runner = new TaskRunner(claimer, repository, transactionManager, List.of(handlers), properties,
+        TaskRunner runner = new TaskRunner(taskClaimer, repository, transactionManager, List.of(handlers), properties,
                 clock, RetryPolicy.standard(half), TaskRunner.newWorkerId());
         runners.add(runner);
         return runner;

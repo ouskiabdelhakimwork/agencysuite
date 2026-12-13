@@ -11,7 +11,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Prise en charge par les fonctions SQL {@code claim_background_tasks} et {@code purge_background_tasks}
- * (migration V13), appelées par requête native Hibernate.
+ * (migration V13 ; {@code claim_background_tasks} est remplacée par la V16, qui garantit que la liste rendue ne dépasse
+ * jamais la limite), appelées par requête native Hibernate.
  *
  * <p><b>Aucun périmètre n'est ouvert</b> : ni plateforme (qui donnerait lecture et écriture sur toutes les tables de
  * toutes les agences), ni agence. La session s'ouvre « sans agence » (rien n'est visible par la RLS) ; seules les
