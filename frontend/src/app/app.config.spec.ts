@@ -1,3 +1,5 @@
+import { XhrFactory } from '@angular/common';
+import { HttpBackend, HttpXhrBackend } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import fr from '../../public/i18n/fr.json';
@@ -130,6 +132,40 @@ describe('appConfig (real translation loader, interceptors and OIDC library)', (
     expect(localStorage.getItem('access_token')).toBeNull();
     noCircularDependency();
     http.verify();
+  });
+
+  it('sends every request through XHR, the only backend that reports upload progress', () => {
+    // Remplace le test HTTP du beforeEach : on veut le vrai transport, avec un XMLHttpRequest factice qui ne repond jamais
+    TestBed.resetTestingModule();
+    const requested: string[] = [];
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    TestBed.configureTestingModule({
+      providers: [
+        ...appConfig.providers,
+        {
+          provide: XhrFactory,
+          useValue: {
+            build: () => ({
+              DONE: 4,
+              readyState: 0,
+              upload: { addEventListener: () => undefined, removeEventListener: () => undefined },
+              open: (_method: string, url: string) => requested.push(url),
+              setRequestHeader: () => undefined,
+              send: () => undefined,
+              abort: () => undefined,
+              addEventListener: () => undefined,
+              removeEventListener: () => undefined,
+              getAllResponseHeaders: () => '',
+            }),
+          },
+        },
+      ],
+    });
+
+    expect(TestBed.inject(HttpBackend)).toBeInstanceOf(HttpXhrBackend);
+    // Les premieres requetes du demarrage (traductions, configuration) sont parties par XHR, jamais par fetch
+    expect(requested.length).toBeGreaterThan(0);
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it('still shows the translated shell when the identity provider is unreachable', async () => {

@@ -104,6 +104,15 @@
           >
             {{ 'crm.customers.detail.tabs.requests' | translate }}
           </button>
+          <button
+            type="button"
+            role="tab"
+            class="tab-documents"
+            [attr.aria-selected]="activeTab() === 'documents'"
+            (click)="select('documents')"
+          >
+            {{ 'crm.customers.detail.tabs.documents' | translate }}
+          </button>
         </div>
 
         @switch (activeTab()) {
@@ -236,6 +245,24 @@
           }
           @case ('requests') {
             <app-customer-requests [customer]="c" [canWrite]="canWrite()" />
+          }
+          @case ('documents') {
+            <!-- Chargé à la demande : le composant d'espace n'est téléchargé qu'à l'ouverture de l'onglet. -->
+            @defer (on immediate) {
+              <app-documents-space
+                [type]="'customer'"
+                [workspaceId]="c.id"
+                [archived]="c.archived"
+              />
+            } @placeholder {
+              <span
+                class="spinner"
+                role="status"
+                [attr.aria-label]="'common.loading' | translate"
+              ></span>
+            } @error {
+              <p class="load-error" role="alert">{{ 'documents.loadError' | translate }}</p>
+            }
           }
         }
       }

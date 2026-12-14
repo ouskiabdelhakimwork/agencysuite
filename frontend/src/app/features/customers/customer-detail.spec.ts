@@ -256,7 +256,7 @@ describe('CustomerDetail', () => {
       expect(text('.value-phone')).toBe('+212522000000');
       expect(text('.value-country')).toBe('Maroc');
       expect(text('.value-source')).toBe('Recommandation');
-      expect(tabs()).toEqual(['Informations', 'Contacts', 'Voyageurs', 'Demandes']);
+      expect(tabs()).toEqual(['Informations', 'Contacts', 'Voyageurs', 'Demandes', 'Documents']);
       expect(el.querySelector('.archived-banner')).toBeNull();
       expect(el.querySelector('button.edit')).not.toBeNull();
       expect(el.querySelector('button.archive')).not.toBeNull();
@@ -268,7 +268,7 @@ describe('CustomerDetail', () => {
       expect(text('.customer-type')).toBe('Particulier');
       expect(el.querySelector('.value-ice')).toBeNull();
       expect(el.querySelector('.value-if')).toBeNull();
-      expect(tabs()).toEqual(['Informations', 'Voyageurs', 'Demandes']);
+      expect(tabs()).toEqual(['Informations', 'Voyageurs', 'Demandes', 'Documents']);
       expect(text('.header-owner app-owner-name')).toBe('Ali Sales');
     });
 
@@ -965,6 +965,139 @@ describe('CustomerDetail', () => {
       http.expectOne((r) => r.url === '/api/v1/requests').flush(requestsPage([requestItem(R1)]));
       await settle();
       expect(el.querySelectorAll('table.requests tbody tr').length).toBe(1);
+    });
+  });
+
+  describe('Documents tab', () => {
+    const FILES = '/api/v1/files';
+    const FOLDERS_URL = `${FILES}/workspaces/customer/${C1}/folders`;
+    const F_CONTRACTS = '0190a1b2-0000-7000-8000-0000000000f2';
+    const FOLDERS = [
+      {
+        id: F_CONTRACTS,
+        parentId: null,
+        name: 'CONTRACTS',
+        systemKey: 'CONTRACTS',
+        sensitive: false,
+        version: 0,
+      },
+      {
+        id: '0190a1b2-0000-7000-8000-0000000000f4',
+        parentId: null,
+        name: 'MISC',
+        systemKey: 'MISC',
+        sensitive: false,
+        version: 0,
+      },
+    ];
+    const USAGE = { usedBytes: 1024, quotaBytes: 1024 * 1024, maxFileBytes: 1024 * 1024 };
+
+    /** Repond aux deux appels de l'ouverture d'un espace (dossiers, espace utilise). */
+    async function answerSpace(): Promise<void> {
+      http.expectOne(FOLDERS_URL).flush(FOLDERS);
+      http.expectOne(`${FILES}/usage`).flush(USAGE);
+      await settle();
+    }
+
+    it('adds the tab, closed at first: no file request is made before it is opened', async () => {
+      await render(`/customers/${C1}`, { customer: COMPANY });
+
+      expect(tabs().at(-1)).toBe('Documents');
+      expect(el.querySelector('app-documents-space')).toBeNull();
+      http.expectNone((r) => r.url.startsWith(FILES));
+    });
+
+    it('opens the space of the customer in the tab and keeps the tab in the URL', async () => {
+      await render(`/customers/${C1}`, { customer: COMPANY });
+
+      click('.tab-documents');
+      await settle();
+      await answerSpace();
+
+      expect(el.querySelector('.tab-documents')?.getAttribute('aria-selected')).toBe('true');
+      expect(el.querySelector('app-documents-space')).not.toBeNull();
+      expect(text('.crumb-current')).toBe(fr.documents.workspace.customer);
+      expect(
+        Array.from(el.querySelectorAll('.folder-link .folder-name')).map((e) =>
+          e.textContent?.trim(),
+        ),
+      ).toEqual([fr.documents.systemFolder.CONTRACTS, fr.documents.systemFolder.MISC]);
+      expect(TestBed.inject(Router).url).toBe(`/customers/${C1}?tab=documents`);
+    });
+
+    it('opens the tab at once from ?tab=documents, and the folder from ?folder=', async () => {
+      await render(`/customers/${C1}?tab=documents&folder=${F_CONTRACTS}`, { customer: COMPANY });
+      await answerSpace();
+      http
+        .expectOne((r) => r.method === 'GET' && r.url === `${FILES}/folders/${F_CONTRACTS}/files`)
+        .flush({ items: [], page: 0, size: 25, totalElements: 0, totalPages: 0 });
+      await settle();
+
+      expect(el.querySelector('.tab-documents')?.getAttribute('aria-selected')).toBe('true');
+      expect(text('.crumb-current')).toBe(fr.documents.systemFolder.CONTRACTS);
+      expect(text('.empty-folder')).toBe(fr.documents.empty.folder);
+    });
+
+    it('does not read the customer again when only the folder changes', async () => {
+      await render(`/customers/${C1}?tab=documents`, { customer: COMPANY });
+      await answerSpace();
+
+      click(`a.folder-link[data-folder="${F_CONTRACTS}"]`);
+      await settle();
+      http
+        .expectOne((r) => r.method === 'GET' && r.url === `${FILES}/folders/${F_CONTRACTS}/files`)
+        .flush({ items: [], page: 0, size: 25, totalElements: 0, totalPages: 0 });
+      await settle();
+
+      expect(TestBed.inject(Router).url).toBe(
+        `/customers/${C1}?tab=documents&folder=${F_CONTRACTS}`,
+      );
+      // http.verify() (afterEach) : aucun second GET /customers/{id} ni /team
+      expect(text('.crumb-current')).toBe(fr.documents.systemFolder.CONTRACTS);
+    });
+
+    it('removes the tab and the folder from the URL when the tab is left', async () => {
+      await render(`/customers/${C1}?tab=documents&folder=${F_CONTRACTS}`, { customer: COMPANY });
+      await answerSpace();
+      http
+        .expectOne((r) => r.method === 'GET' && r.url === `${FILES}/folders/${F_CONTRACTS}/files`)
+        .flush({ items: [], page: 0, size: 25, totalElements: 0, totalPages: 0 });
+      await settle();
+
+      click('.tab-info');
+      await settle();
+
+      expect(TestBed.inject(Router).url).toBe(`/customers/${C1}`);
+      expect(el.querySelector('app-documents-space')).toBeNull();
+      expect(text('.value-ice')).toBe('001234567000089');
+    });
+
+    it('makes the space read-only for an archived customer', async () => {
+      await render(`/customers/${C1}?tab=documents&folder=${F_CONTRACTS}`, {
+        customer: { ...COMPANY, archived: true, archivedAt: '2026-11-21T08:00:00Z' },
+      });
+      await answerSpace();
+      http
+        .expectOne((r) => r.method === 'GET' && r.url === `${FILES}/folders/${F_CONTRACTS}/files`)
+        .flush({ items: [], page: 0, size: 25, totalElements: 0, totalPages: 0 });
+      await settle();
+
+      expect(el.querySelector('.archived-banner')).not.toBeNull();
+      expect(el.querySelector('button.upload')).toBeNull();
+    });
+
+    it('is open to a user without crm.write: the documents are for the whole agency', async () => {
+      await render(`/customers/${C1}?tab=documents&folder=${F_CONTRACTS}`, {
+        customer: COMPANY,
+        permissions: [],
+      });
+      await answerSpace();
+      http
+        .expectOne((r) => r.method === 'GET' && r.url === `${FILES}/folders/${F_CONTRACTS}/files`)
+        .flush({ items: [], page: 0, size: 25, totalElements: 0, totalPages: 0 });
+      await settle();
+
+      expect(el.querySelector('button.upload')).not.toBeNull();
     });
   });
 });

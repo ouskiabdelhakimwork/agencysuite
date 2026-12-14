@@ -70,135 +70,178 @@
           <app-notice [notice]="n" (closed)="dismissNotice()" />
         }
 
-        @if (editing()) {
-          <ng-container *ngTemplateOutlet="editForm" />
-        } @else {
-          <dl class="grid info">
-            <div>
-              <dt>{{ 'crm.travelers.fields.lastName' | translate }}</dt>
-              <dd>
-                <bdi>{{ t.lastName }}</bdi>
-              </dd>
-            </div>
-            <div>
-              <dt>{{ 'crm.travelers.fields.firstName' | translate }}</dt>
-              <dd>
-                <bdi>{{ t.firstName }}</bdi>
-              </dd>
-            </div>
-            <div>
-              <dt>{{ 'crm.travelers.fields.lastNameAr' | translate }}</dt>
-              <dd class="value-last-name-ar">
-                <bdi dir="rtl" lang="ar">{{ t.lastNameAr || '—' }}</bdi>
-              </dd>
-            </div>
-            <div>
-              <dt>{{ 'crm.travelers.fields.firstNameAr' | translate }}</dt>
-              <dd class="value-first-name-ar">
-                <bdi dir="rtl" lang="ar">{{ t.firstNameAr || '—' }}</bdi>
-              </dd>
-            </div>
-            <div>
-              <dt>{{ 'crm.travelers.fields.gender' | translate }}</dt>
-              <dd class="value-gender">
-                @if (t.gender) {
-                  {{ genderKey(t.gender) | translate }}
-                } @else {
-                  —
-                }
-              </dd>
-            </div>
-            <div>
-              <dt>{{ 'crm.travelers.fields.birthDate' | translate }}</dt>
-              <dd class="value-birth-date">
-                @if (t.birthDate) {
-                  <bdi>{{ t.birthDate | date: 'mediumDate' : undefined : lang() }}</bdi>
-                } @else if (t.birthDateHidden) {
-                  {{ 'crm.hidden' | translate }}
-                } @else {
-                  —
-                }
-              </dd>
-            </div>
-            <div>
-              <dt>{{ 'crm.travelers.fields.birthPlace' | translate }}</dt>
-              <dd class="value-birth-place">
-                @if (t.birthPlace) {
-                  <bdi>{{ t.birthPlace }}</bdi>
-                } @else if (t.birthPlaceHidden) {
-                  {{ 'crm.hidden' | translate }}
-                } @else {
-                  —
-                }
-              </dd>
-            </div>
-            <div>
-              <dt>{{ 'crm.travelers.fields.nationality' | translate }}</dt>
-              <dd class="value-nationality">{{ countryLabel(t.nationality) || '—' }}</dd>
-            </div>
-            <div>
-              <dt>{{ 'common.fields.email' | translate }}</dt>
-              <dd class="value-email">
-                <bdi dir="ltr">{{ t.email || '—' }}</bdi>
-              </dd>
-            </div>
-            <div>
-              <dt>{{ 'common.fields.phone' | translate }}</dt>
-              <dd class="value-phone">
-                <bdi dir="ltr">{{ t.phone || '—' }}</bdi>
-              </dd>
-            </div>
-            <div>
-              <dt>{{ 'crm.travelers.fields.dietary' | translate }}</dt>
-              <dd>
-                <bdi>{{ t.dietary || '—' }}</bdi>
-              </dd>
-            </div>
-            <div>
-              <dt>{{ 'crm.travelers.fields.emergencyContactName' | translate }}</dt>
-              <dd>
-                <bdi>{{ t.emergencyContactName || '—' }}</bdi>
-              </dd>
-            </div>
-            <div>
-              <dt>{{ 'crm.travelers.fields.emergencyContactPhone' | translate }}</dt>
-              <dd>
-                <bdi dir="ltr">{{ t.emergencyContactPhone || '—' }}</bdi>
-              </dd>
-            </div>
-            <div>
-              <dt>{{ 'common.fields.createdAt' | translate }}</dt>
-              <dd>
-                <bdi>{{ t.createdAt | date: dateFormat : undefined : lang() }}</bdi>
-              </dd>
-            </div>
-            <div>
-              <dt>{{ 'common.fields.updatedAt' | translate }}</dt>
-              <dd>
-                <bdi>{{ t.updatedAt | date: dateFormat : undefined : lang() }}</bdi>
-              </dd>
-            </div>
-            <div class="wide">
-              <dt>{{ 'common.fields.notes' | translate }}</dt>
-              <dd>
-                <bdi>{{ t.notes || '—' }}</bdi>
-              </dd>
-            </div>
-          </dl>
-          @if (canWrite()) {
-            <div class="buttons">
-              <button type="button" class="primary edit" (click)="startEdit()">
-                {{ 'common.actions.edit' | translate }}
-              </button>
-            </div>
+        <div class="tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            class="tab-info"
+            [attr.aria-selected]="activeTab() === 'info'"
+            (click)="select('info')"
+          >
+            {{ 'crm.travelers.detail.tabs.info' | translate }}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="tab-documents"
+            [attr.aria-selected]="activeTab() === 'documents'"
+            (click)="select('documents')"
+          >
+            {{ 'crm.travelers.detail.tabs.documents' | translate }}
+          </button>
+        </div>
+
+        @switch (activeTab()) {
+          @case ('info') {
+            @if (editing()) {
+              <ng-container *ngTemplateOutlet="editForm" />
+            } @else {
+              <dl class="grid info">
+                <div>
+                  <dt>{{ 'crm.travelers.fields.lastName' | translate }}</dt>
+                  <dd>
+                    <bdi>{{ t.lastName }}</bdi>
+                  </dd>
+                </div>
+                <div>
+                  <dt>{{ 'crm.travelers.fields.firstName' | translate }}</dt>
+                  <dd>
+                    <bdi>{{ t.firstName }}</bdi>
+                  </dd>
+                </div>
+                <div>
+                  <dt>{{ 'crm.travelers.fields.lastNameAr' | translate }}</dt>
+                  <dd class="value-last-name-ar">
+                    <bdi dir="rtl" lang="ar">{{ t.lastNameAr || '—' }}</bdi>
+                  </dd>
+                </div>
+                <div>
+                  <dt>{{ 'crm.travelers.fields.firstNameAr' | translate }}</dt>
+                  <dd class="value-first-name-ar">
+                    <bdi dir="rtl" lang="ar">{{ t.firstNameAr || '—' }}</bdi>
+                  </dd>
+                </div>
+                <div>
+                  <dt>{{ 'crm.travelers.fields.gender' | translate }}</dt>
+                  <dd class="value-gender">
+                    @if (t.gender) {
+                      {{ genderKey(t.gender) | translate }}
+                    } @else {
+                      —
+                    }
+                  </dd>
+                </div>
+                <div>
+                  <dt>{{ 'crm.travelers.fields.birthDate' | translate }}</dt>
+                  <dd class="value-birth-date">
+                    @if (t.birthDate) {
+                      <bdi>{{ t.birthDate | date: 'mediumDate' : undefined : lang() }}</bdi>
+                    } @else if (t.birthDateHidden) {
+                      {{ 'crm.hidden' | translate }}
+                    } @else {
+                      —
+                    }
+                  </dd>
+                </div>
+                <div>
+                  <dt>{{ 'crm.travelers.fields.birthPlace' | translate }}</dt>
+                  <dd class="value-birth-place">
+                    @if (t.birthPlace) {
+                      <bdi>{{ t.birthPlace }}</bdi>
+                    } @else if (t.birthPlaceHidden) {
+                      {{ 'crm.hidden' | translate }}
+                    } @else {
+                      —
+                    }
+                  </dd>
+                </div>
+                <div>
+                  <dt>{{ 'crm.travelers.fields.nationality' | translate }}</dt>
+                  <dd class="value-nationality">{{ countryLabel(t.nationality) || '—' }}</dd>
+                </div>
+                <div>
+                  <dt>{{ 'common.fields.email' | translate }}</dt>
+                  <dd class="value-email">
+                    <bdi dir="ltr">{{ t.email || '—' }}</bdi>
+                  </dd>
+                </div>
+                <div>
+                  <dt>{{ 'common.fields.phone' | translate }}</dt>
+                  <dd class="value-phone">
+                    <bdi dir="ltr">{{ t.phone || '—' }}</bdi>
+                  </dd>
+                </div>
+                <div>
+                  <dt>{{ 'crm.travelers.fields.dietary' | translate }}</dt>
+                  <dd>
+                    <bdi>{{ t.dietary || '—' }}</bdi>
+                  </dd>
+                </div>
+                <div>
+                  <dt>{{ 'crm.travelers.fields.emergencyContactName' | translate }}</dt>
+                  <dd>
+                    <bdi>{{ t.emergencyContactName || '—' }}</bdi>
+                  </dd>
+                </div>
+                <div>
+                  <dt>{{ 'crm.travelers.fields.emergencyContactPhone' | translate }}</dt>
+                  <dd>
+                    <bdi dir="ltr">{{ t.emergencyContactPhone || '—' }}</bdi>
+                  </dd>
+                </div>
+                <div>
+                  <dt>{{ 'common.fields.createdAt' | translate }}</dt>
+                  <dd>
+                    <bdi>{{ t.createdAt | date: dateFormat : undefined : lang() }}</bdi>
+                  </dd>
+                </div>
+                <div>
+                  <dt>{{ 'common.fields.updatedAt' | translate }}</dt>
+                  <dd>
+                    <bdi>{{ t.updatedAt | date: dateFormat : undefined : lang() }}</bdi>
+                  </dd>
+                </div>
+                <div class="wide">
+                  <dt>{{ 'common.fields.notes' | translate }}</dt>
+                  <dd>
+                    <bdi>{{ t.notes || '—' }}</bdi>
+                  </dd>
+                </div>
+              </dl>
+              @if (canWrite()) {
+                <div class="buttons">
+                  <button type="button" class="primary edit" (click)="startEdit()">
+                    {{ 'common.actions.edit' | translate }}
+                  </button>
+                </div>
+              }
+            }
+
+            <app-traveler-customers
+              [traveler]="t"
+              [canWrite]="canWrite()"
+              (updated)="customersChanged($event)"
+            />
+          }
+          @case ('documents') {
+            <!-- Chargé à la demande : le composant d'espace n'est téléchargé qu'à l'ouverture de l'onglet. -->
+            @defer (on immediate) {
+              <app-documents-space
+                [type]="'traveler'"
+                [workspaceId]="t.id"
+                [archived]="t.archived"
+              />
+            } @placeholder {
+              <span
+                class="spinner"
+                role="status"
+                [attr.aria-label]="'common.loading' | translate"
+              ></span>
+            } @error {
+              <p class="load-error" role="alert">{{ 'documents.loadError' | translate }}</p>
+            }
           }
         }
-
-        <app-traveler-customers
-          [traveler]="t"
-          [canWrite]="canWrite()"
-          (updated)="customersChanged($event)"
-        />
       }
     }
   }

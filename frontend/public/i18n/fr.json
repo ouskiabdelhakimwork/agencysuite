@@ -15,6 +15,7 @@
       "customers": "Fiches clients, contacts et historique des demandes.",
       "travelers": "Voyageurs et clients auxquels ils sont rattachés.",
       "suppliers": "Fournisseurs, prestations et tarifs.",
+      "documents": "Documents internes de l'agence : modèles et fichiers communs.",
       "adminUsers": "Inviter des utilisateurs et gérer leurs rôles.",
       "adminAudit": "Consulter les actions enregistrées dans l'agence."
     }
@@ -33,7 +34,8 @@
     "customers": "Clients",
     "travelers": "Voyageurs",
     "suppliers": "Fournisseurs",
-    "requests": "Demandes"
+    "requests": "Demandes",
+    "documents": "Documents"
   },
   "module": {
     "TRAVEL": {
@@ -201,7 +203,14 @@
     "owner": {
       "unknown": "Utilisateur inconnu"
     },
-    "unknownValue": "Inconnu"
+    "unknownValue": "Inconnu",
+    "units": {
+      "B": "o",
+      "KB": "Ko",
+      "MB": "Mo",
+      "GB": "Go",
+      "TB": "To"
+    }
   },
   "admin": {
     "users": {
@@ -395,7 +404,8 @@
           "info": "Informations",
           "contacts": "Contacts",
           "travelers": "Voyageurs",
-          "requests": "Demandes"
+          "requests": "Demandes",
+          "documents": "Documents"
         },
         "confirmArchive": {
           "title": "Archiver ce client ?",
@@ -468,6 +478,10 @@
         "restoredDone": "Voyageur restauré.",
         "willLink": "Le voyageur sera rattaché au client :",
         "prefilled": "Nom et prénom repris du client, coupés au premier espace : vérifiez-les avant d'enregistrer.",
+        "tabs": {
+          "info": "Informations",
+          "documents": "Documents"
+        },
         "confirmArchive": {
           "title": "Archiver ce voyageur ?",
           "message": "Il n'apparaîtra plus dans la liste des voyageurs actifs. Ses rattachements sont conservés et vous pourrez le restaurer."
@@ -604,6 +618,93 @@
         "noPerson": "Au moins une personne : adulte ou enfant.",
         "people": "Nombre entier de 0 à 999."
       }
+    }
+  },
+  "documents": {
+    "title": "Documents",
+    "path": "Emplacement",
+    "folders": "Dossiers",
+    "loadError": "Impossible de charger les documents.",
+    "filesLoadError": "Impossible de charger les fichiers de ce dossier.",
+    "refresh": "Actualiser",
+    "rootHint": "Ouvrez un dossier pour y déposer des fichiers.",
+    "archivedHint": "Cette fiche est archivée : vous pouvez consulter et télécharger ses fichiers, mais plus en déposer.",
+    "announce": "{{name}} : {{status}}.",
+    "infectedNote": "Ce fichier a été supprimé par sécurité.",
+    "workspace": {
+      "customer": "Documents du client",
+      "traveler": "Documents du voyageur",
+      "internal": "Documents de l'agence"
+    },
+    "systemFolder": {
+      "IDENTITY": "Identité",
+      "CONTRACTS": "Contrats",
+      "INVOICES": "Factures",
+      "MISC": "Divers",
+      "VISAS": "Visas",
+      "AGENCY": "Agence",
+      "TEMPLATES": "Modèles"
+    },
+    "status": {
+      "UPLOADING": "En cours d'envoi",
+      "PENDING": "En analyse",
+      "CLEAN": "Prêt",
+      "INFECTED": "Infecté",
+      "SCAN_FAILED": "Analyse impossible"
+    },
+    "columns": {
+      "name": "Nom",
+      "size": "Taille",
+      "date": "Date",
+      "author": "Auteur",
+      "status": "État"
+    },
+    "empty": {
+      "root": "Aucun dossier à afficher.",
+      "folder": "Ce dossier est vide.",
+      "files": "Aucun fichier dans ce dossier."
+    },
+    "notFound": {
+      "workspace": "Cet espace de documents est introuvable.",
+      "folder": "Ce dossier est introuvable : retour à la racine."
+    },
+    "usage": {
+      "title": "Espace utilisé",
+      "usedOf": "utilisés sur",
+      "trash": "La corbeille compte dans l'espace utilisé jusqu'à sa purge (30 jours).",
+      "almostFull": "Espace presque plein."
+    },
+    "upload": {
+      "button": "Déposer",
+      "hint": "ou glissez-déposez vos fichiers ici",
+      "title": "Envois",
+      "queued": "En attente",
+      "progress": "Progression de l'envoi",
+      "finishing": "Enregistrement…",
+      "cancelled": "Envoi annulé"
+    },
+    "autoRefresh": {
+      "stopped": "La mise à jour automatique est arrêtée."
+    },
+    "download": {
+      "action": "Télécharger",
+      "failed": "Le téléchargement a échoué : aucun fichier n'a été enregistré.",
+      "incomplete": "Le fichier reçu est incomplet : il n'a pas été enregistré."
+    },
+    "rescan": {
+      "action": "Relancer l'analyse",
+      "requested": "Analyse relancée."
+    },
+    "errors": {
+      "extension": "Type de fichier non accepté. Types acceptés : PDF, JPEG, PNG, HEIC, Word (.docx), Excel (.xlsx), texte (.txt) et CSV.",
+      "tooLarge": "Fichier trop gros : {{max}} au plus.",
+      "quota": "Espace insuffisant : il reste {{remaining}}.",
+      "network": "Connexion interrompue : le fichier n'a pas été envoyé."
+    },
+    "reasons": {
+      "NOT_ALLOWED": "Ce type de fichier n'est pas accepté.",
+      "MACROS": "Les documents contenant des macros sont refusés.",
+      "EXTENSION_MISMATCH": "L'extension du nom ne correspond pas au contenu du fichier."
     }
   },
   "suppliers": {

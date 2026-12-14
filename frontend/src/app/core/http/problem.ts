@@ -37,6 +37,29 @@ export function problemProperty(error: unknown, name: string): unknown {
 }
 
 /**
+ * Erreur d'un appel en `responseType: 'blob'` : Angular y met le corps JSON du probleme dans un Blob.
+ * Rend la meme erreur avec le corps lu (utilisable par problemCode, problemDetail...), ou l'erreur
+ * d'origine si le corps n'est pas un probleme JSON. Ne rejette jamais.
+ */
+export async function readBlobProblem(error: unknown): Promise<unknown> {
+  if (!(error instanceof HttpErrorResponse) || !(error.error instanceof Blob)) {
+    return error;
+  }
+  try {
+    const body: unknown = JSON.parse(await error.error.text());
+    return new HttpErrorResponse({
+      error: body,
+      headers: error.headers,
+      status: error.status,
+      statusText: error.statusText,
+      url: error.url ?? undefined,
+    });
+  } catch {
+    return error;
+  }
+}
+
+/**
  * Message traduit par le serveur (champ `detail`, selon Accept-Language), seulement pour un
  * probleme du backend. Sinon null : l'appelant affiche un message generique traduit, jamais
  * un message technique brut.

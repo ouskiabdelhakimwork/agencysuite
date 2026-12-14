@@ -66,7 +66,7 @@ describe('Home', () => {
       expect(el.querySelector('p.agency bdi.agency-name')?.textContent?.trim()).toBe('Agence Test');
     });
 
-    it('links to the four screens every agency user can see, without any permission', async () => {
+    it('links to the five screens every agency user can see, without any permission', async () => {
       const el = await render(PROFILE);
 
       expect(shortcuts(el)).toEqual([
@@ -74,6 +74,7 @@ describe('Home', () => {
         { id: 'customers', href: '/customers', title: fr.nav.customers },
         { id: 'travelers', href: '/travelers', title: fr.nav.travelers },
         { id: 'suppliers', href: '/suppliers', title: fr.nav.suppliers },
+        { id: 'documents', href: '/documents', title: fr.nav.documents },
       ]);
     });
 
@@ -85,6 +86,7 @@ describe('Home', () => {
         '/customers',
         '/travelers',
         '/suppliers',
+        '/documents',
         '/administration/utilisateurs',
         '/administration/journal',
       ]);
@@ -98,6 +100,7 @@ describe('Home', () => {
         'customers',
         'travelers',
         'suppliers',
+        'documents',
         'audit',
       ]);
     });
@@ -112,7 +115,7 @@ describe('Home', () => {
     it('shows no figure: a fake dashboard is out of scope, only real shortcuts', async () => {
       const el = await render(PROFILE);
 
-      expect(el.querySelectorAll('.shortcut-text').length).toBe(4);
+      expect(el.querySelectorAll('.shortcut-text').length).toBe(5);
       expect(el.querySelector('button')).toBeNull();
     });
   });

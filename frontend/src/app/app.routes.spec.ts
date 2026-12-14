@@ -147,6 +147,8 @@ describe('routes', () => {
 
   it.each([
     '/suppliers',
+    '/documents',
+    '/documents?folder=0190a1b2-0000-7000-8000-0000000000f1',
     '/products/0190a1b2-0000-7000-8000-0000000000b1',
     '/requests',
     '/requests?view=list',

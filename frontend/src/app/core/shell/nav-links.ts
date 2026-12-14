@@ -5,7 +5,7 @@
  */
 
 /**
- * Ecrans du socle (CRM et fournisseurs), visibles par tout utilisateur d'agence, avant les
+ * Ecrans du socle (CRM, fournisseurs et documents), visibles par tout utilisateur d'agence, avant les
  * modules. Les demandes d'abord : point d'entree de l'activite commerciale.
  */
 export const CRM_LINKS = [
@@ -32,6 +32,13 @@ export const CRM_LINKS = [
     path: '/suppliers',
     key: 'nav.suppliers',
     description: 'home.shortcut.suppliers',
+  },
+  // Documents internes de l'agence : socle (pas de module), visible de tous.
+  {
+    id: 'documents',
+    path: '/documents',
+    key: 'nav.documents',
+    description: 'home.shortcut.documents',
   },
 ] as const;
 

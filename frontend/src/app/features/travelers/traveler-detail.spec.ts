@@ -650,4 +650,135 @@ describe('TravelerDetail', () => {
       expect(text('app-notice .notice-text')).toBe(fr.crm.travelers.customers.unlinked);
     });
   });
+
+  describe('tabs and Documents', () => {
+    const FILES = '/api/v1/files';
+    const FOLDERS_URL = `${FILES}/workspaces/traveler/${T1}/folders`;
+    const F_VISAS = '0190a1b2-0000-7000-8000-0000000000f2';
+    const FOLDERS = [
+      {
+        id: F_VISAS,
+        parentId: null,
+        name: 'VISAS',
+        systemKey: 'VISAS',
+        sensitive: false,
+        version: 0,
+      },
+      {
+        id: '0190a1b2-0000-7000-8000-0000000000f4',
+        parentId: null,
+        name: 'MISC',
+        systemKey: 'MISC',
+        sensitive: false,
+        version: 0,
+      },
+    ];
+    const USAGE = { usedBytes: 1024, quotaBytes: 1024 * 1024, maxFileBytes: 1024 * 1024 };
+    const EMPTY = { items: [], page: 0, size: 25, totalElements: 0, totalPages: 0 };
+
+    const tabs = () =>
+      Array.from(el.querySelectorAll('.tabs [role="tab"]')).map((t) => t.textContent?.trim());
+
+    /** Ouverture de l'espace : l'annuaire de l'equipe (auteurs des fichiers), les dossiers, l'espace utilise. */
+    async function answerSpace(): Promise<void> {
+      http.match('/api/v1/team').forEach((request) => request.flush([]));
+      http.expectOne(FOLDERS_URL).flush(FOLDERS);
+      http.expectOne(`${FILES}/usage`).flush(USAGE);
+      await settle();
+    }
+
+    it('shows Information and Documents tabs, the information first with the linked customers', async () => {
+      await render(`/travelers/${T1}`, { traveler: TRAVELER });
+
+      expect(tabs()).toEqual([
+        fr.crm.travelers.detail.tabs.info,
+        fr.crm.travelers.detail.tabs.documents,
+      ]);
+      expect(el.querySelector('.tab-info')?.getAttribute('aria-selected')).toBe('true');
+      expect(el.querySelector('dl.info')).not.toBeNull();
+      expect(el.querySelector('.traveler-customers')).not.toBeNull();
+      expect(el.querySelector('app-documents-space')).toBeNull();
+      http.expectNone((r) => r.url.startsWith(FILES));
+    });
+
+    it('opens the space of the traveler in the Documents tab and keeps the tab in the URL', async () => {
+      await render(`/travelers/${T1}`, { traveler: TRAVELER });
+
+      click('.tab-documents');
+      await settle();
+      await answerSpace();
+
+      expect(text('.crumb-current')).toBe(fr.documents.workspace.traveler);
+      expect(
+        Array.from(el.querySelectorAll('.folder-link .folder-name')).map((e) =>
+          e.textContent?.trim(),
+        ),
+      ).toEqual([fr.documents.systemFolder.VISAS, fr.documents.systemFolder.MISC]);
+      expect(el.querySelector('dl.info')).toBeNull();
+      expect(TestBed.inject(Router).url).toBe(`/travelers/${T1}?tab=documents`);
+    });
+
+    it('opens the tab and the folder from the URL', async () => {
+      await render(`/travelers/${T1}?tab=documents&folder=${F_VISAS}`, { traveler: TRAVELER });
+      await answerSpace();
+      http
+        .expectOne((r) => r.method === 'GET' && r.url === `${FILES}/folders/${F_VISAS}/files`)
+        .flush(EMPTY);
+      await settle();
+
+      expect(text('.crumb-current')).toBe(fr.documents.systemFolder.VISAS);
+    });
+
+    it('does not read the traveler again when only the folder or the tab changes', async () => {
+      await render(`/travelers/${T1}?tab=documents`, { traveler: TRAVELER });
+      await answerSpace();
+
+      click(`a.folder-link[data-folder="${F_VISAS}"]`);
+      await settle();
+      http
+        .expectOne((r) => r.method === 'GET' && r.url === `${FILES}/folders/${F_VISAS}/files`)
+        .flush(EMPTY);
+      await settle();
+      click('.tab-info');
+      await settle();
+
+      // http.verify() (afterEach) : aucun second GET /travelers/{id}
+      expect(TestBed.inject(Router).url).toBe(`/travelers/${T1}`);
+      expect(el.querySelector('dl.info')).not.toBeNull();
+    });
+
+    it('keeps the form of a traveler in edition when the user visits the Documents tab and comes back', async () => {
+      await render(`/travelers/${T1}`, { traveler: TRAVELER });
+      click('button.edit');
+      await settle();
+      type('input[name="lastName"]', 'Bennani-Alaoui');
+
+      click('.tab-documents');
+      await settle();
+      await answerSpace();
+      click('.tab-info');
+      await settle();
+
+      expect(field('input[name="lastName"]').value).toBe('Bennani-Alaoui');
+    });
+
+    it('has no Documents tab on the creation form', async () => {
+      await render('/travelers/new', {});
+
+      expect(el.querySelector('.tabs')).toBeNull();
+    });
+
+    it('makes the space read-only for an archived traveler', async () => {
+      await render(`/travelers/${T1}?tab=documents&folder=${F_VISAS}`, {
+        traveler: { ...TRAVELER, archived: true, archivedAt: '2026-11-21T08:00:00Z' },
+      });
+      await answerSpace();
+      http
+        .expectOne((r) => r.method === 'GET' && r.url === `${FILES}/folders/${F_VISAS}/files`)
+        .flush(EMPTY);
+      await settle();
+
+      expect(el.querySelector('button.upload')).toBeNull();
+    });
+  });
 });

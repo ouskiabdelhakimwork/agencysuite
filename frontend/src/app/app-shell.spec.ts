@@ -232,6 +232,7 @@ describe('App shell', () => {
         'customers',
         'travelers',
         'suppliers',
+        'documents',
         fr.nav.modules,
         'MICE',
         fr.nav.admin,

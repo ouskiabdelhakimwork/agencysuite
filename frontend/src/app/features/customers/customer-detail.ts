@@ -37,6 +37,7 @@ import {
   serverFormError,
   successNotice,
 } from '../crm-shared';
+import { DocumentsSpace } from '../documents/documents-space';
 import { CustomerContacts } from './customer-contacts';
 import { CustomerRequests } from './customer-requests';
 import { CustomerTravelers } from './customer-travelers';
@@ -61,11 +62,15 @@ const DEFAULT_COUNTRY = 'MA';
 const DEFAULT_LOCALE = 'fr';
 
 type DetailState = 'loading' | 'ready' | 'not-found' | 'error';
-type Tab = 'info' | 'contacts' | 'travelers' | 'requests';
+type Tab = 'info' | 'contacts' | 'travelers' | 'requests' | 'documents';
+
+/** Valeur du parametre d'URL `tab` qui ouvre l'onglet Documents (le dossier ouvert est le parametre `folder`). */
+const DOCUMENTS_TAB = 'documents';
 
 /**
  * Fiche client (`/customers/:id`) et creation (`/customers/new`) : onglets Informations,
- * Contacts (entreprises), Voyageurs et Demandes ; alerte de doublon probable, conflit de version sans
+ * Contacts (entreprises), Voyageurs, Demandes et Documents (`?tab=documents`, espace de fichiers du
+ * client, charge a la demande) ; alerte de doublon probable, conflit de version sans
  * perte de saisie, archivage et restauration. Les boutons d'ecriture sont masques sans
  * crm.write (confort : le serveur controle chaque appel).
  */
@@ -85,6 +90,7 @@ type Tab = 'info' | 'contacts' | 'travelers' | 'requests';
     CustomerContacts,
     CustomerTravelers,
     CustomerRequests,
+    DocumentsSpace,
   ],
   templateUrl: './customer-detail.html',
   styleUrls: ['../admin-page.scss', '../crm-page.scss'],
@@ -190,8 +196,21 @@ export class CustomerDetail {
     return SUPPORTED_LANGUAGES.find((l) => l.code === code)?.label ?? null;
   }
 
+  /**
+   * Change d'onglet. L'onglet Documents est dans l'URL (`?tab=documents`) pour survivre a un rechargement ;
+   * en le quittant, `tab` et `folder` sont retires. Les autres onglets n'ont pas d'adresse.
+   */
   protected select(tab: Tab): void {
+    const previous = this.tab();
     this.tab.set(tab);
+    if (tab === 'documents' || previous === 'documents') {
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { tab: tab === 'documents' ? DOCUMENTS_TAB : null, folder: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    }
   }
 
   // --- Chargement --------------------------------------------------------------------------
@@ -202,7 +221,11 @@ export class CustomerDetail {
 
   private async open(id: string | null): Promise<void> {
     this.editing.set(false);
-    this.tab.set('info');
+    this.tab.set(
+      id !== null && this.route.snapshot.queryParamMap.get('tab') === DOCUMENTS_TAB
+        ? 'documents'
+        : 'info',
+    );
     this.notice.set(null);
     this.formError.set(null);
     this.duplicates.set(null);

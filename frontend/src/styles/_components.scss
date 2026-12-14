@@ -237,6 +237,48 @@ td.actions {
   }
 }
 
+// --- Jauge et progression (<progress class="meter">) ------------------------------------------------
+// Piste neutre, remplissage --accent-soft ; .alert : remplissage --danger (espace presque plein). Paires
+// de couleurs verifiees (3:1, composant d'interface) dans core/design/contrast-pairs.ts. Le texte de la
+// valeur est toujours ecrit a cote : la couleur n'est jamais seule a porter l'information.
+.meter {
+  appearance: none;
+  display: block;
+  inline-size: 100%;
+  block-size: 0.5rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--neutral-bg);
+  color: var(--accent-soft);
+  overflow: hidden;
+
+  &::-webkit-progress-bar {
+    background: var(--neutral-bg);
+  }
+
+  &::-webkit-progress-value {
+    background: var(--accent-soft);
+    border-radius: var(--radius-pill);
+  }
+
+  &::-moz-progress-bar {
+    background: var(--accent-soft);
+    border-radius: var(--radius-pill);
+  }
+
+  &.alert {
+    color: var(--danger);
+
+    &::-webkit-progress-value {
+      background: var(--danger);
+    }
+
+    &::-moz-progress-bar {
+      background: var(--danger);
+    }
+  }
+}
+
 // --- Champs ---------------------------------------------------------------------------------
 :where(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea) {
   min-block-size: var(--control-height);

@@ -98,4 +98,16 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
     usage: 'bordure des champs et des boutons secondaires posés sur la page',
     minimum: 3,
   },
+  {
+    foreground: 'accent-soft',
+    background: 'neutral-bg',
+    usage: "remplissage d'une jauge ou d'une barre de progression sur sa piste",
+    minimum: 3,
+  },
+  {
+    foreground: 'danger',
+    background: 'neutral-bg',
+    usage: "remplissage d'alerte (espace utilisé au-delà de 90 %) sur sa piste",
+    minimum: 3,
+  },
 ];

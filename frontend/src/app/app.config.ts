@@ -1,4 +1,4 @@
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import {
   ApplicationConfig,
   inject,
@@ -23,9 +23,17 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
+    // XHR et non fetch : depuis Angular 22, le backend par defaut est FetchBackend, qui ne rapporte
+    // aucune progression d'envoi (typings @angular/common/http 22.3, withFetch : « The Fetch API
+    // doesn't support progress report on uploads » ; withXhr : « Use this feature if you want to
+    // report progress on uploads as the Xhr API supports it »). Necessaire a la barre de progression
+    // des envois de fichiers (ecrans Documents) ; tous les appels de l'application passent par XHR.
     // Intercepteurs fonctionnels seulement : l'intercepteur de la bibliotheque OIDC, enregistre
     // en HTTP_INTERCEPTORS par provideOAuthClient, n'est pas actif (pas de withInterceptorsFromDi).
-    provideHttpClient(withInterceptors([acceptLanguageInterceptor, authTokenInterceptor])),
+    provideHttpClient(
+      withXhr(),
+      withInterceptors([acceptLanguageInterceptor, authTokenInterceptor]),
+    ),
     // Sans configuration : aucun envoi automatique du jeton (authTokenInterceptor s'en charge).
     provideOAuthClient(),
     // Traductions chargees depuis public/i18n/<langue>.json

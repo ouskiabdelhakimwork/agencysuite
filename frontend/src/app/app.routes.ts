@@ -117,6 +117,14 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/products/product-detail').then((m) => m.ProductDetail),
       },
+      // Documents internes de l'agence : socle, tout utilisateur d'agence. Les documents d'un client ou
+      // d'un voyageur sont dans l'onglet « Documents » de leur fiche (meme composant d'espace).
+      {
+        path: 'documents',
+        data: { crumbs: ['nav.documents'] },
+        loadComponent: () =>
+          import('./features/documents/documents-page').then((m) => m.DocumentsPage),
+      },
       // Administration : confort d'affichage, le serveur controle chaque appel (@RequiresPermission).
       {
         path: 'administration/utilisateurs',

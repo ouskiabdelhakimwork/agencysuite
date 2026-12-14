@@ -222,7 +222,7 @@ describe('App', () => {
     }));
   }
 
-  it('shows Requests first, then Customers, Travelers and Suppliers to every agency user, without any permission', async () => {
+  it('shows Requests first, then Customers, Travelers, Suppliers and Documents to every agency user, without any permission', async () => {
     const fixture = TestBed.createComponent(App);
     expect(crmLinks(await settle(fixture))).toEqual([]);
 
@@ -233,6 +233,7 @@ describe('App', () => {
       { id: 'customers', href: '/customers', text: fr.nav.customers },
       { id: 'travelers', href: '/travelers', text: fr.nav.travelers },
       { id: 'suppliers', href: '/suppliers', text: fr.nav.suppliers },
+      { id: 'documents', href: '/documents', text: fr.nav.documents },
     ]);
   });
 

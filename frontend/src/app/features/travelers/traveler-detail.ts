@@ -11,7 +11,7 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Observable, combineLatest, firstValueFrom, map } from 'rxjs';
+import { Observable, combineLatest, distinctUntilChanged, firstValueFrom, map } from 'rxjs';
 import { DuplicateCandidate, blankToNull, duplicateCandidates, isUuid } from '../../core/api/crm';
 import { CustomersApi } from '../../core/api/customers-api';
 import {
@@ -42,6 +42,7 @@ import {
   serverFormError,
   successNotice,
 } from '../crm-shared';
+import { DocumentsSpace } from '../documents/documents-space';
 import { TravelerCustomers } from './traveler-customers';
 
 /** Limites alignees sur CreateTravelerRequest et UpdateTravelerRequest. */
@@ -93,11 +94,16 @@ export function splitCustomerName(name: string): { lastName: string; firstName: 
 }
 
 type DetailState = 'loading' | 'ready' | 'not-found' | 'error';
+type Tab = 'info' | 'documents';
+
+/** Valeur du parametre d'URL `tab` qui ouvre l'onglet Documents (le dossier ouvert est le parametre `folder`). */
+const DOCUMENTS_TAB = 'documents';
 
 /**
  * Fiche voyageur (`/travelers/:id`) et creation (`/travelers/new`, prerempli par
- * `?customerId=` depuis un client). Champs arabes en RTL quelle que soit la langue. Date et lieu
- * de naissance : affiches et modifiables avec identity.read ; sinon « Masque » ou « — », champs
+ * `?customerId=` depuis un client). Onglets Informations et Documents (`?tab=documents`, espace de
+ * fichiers du voyageur, charge a la demande). Champs arabes en RTL quelle que soit la langue. Date et
+ * lieu de naissance : affiches et modifiables avec identity.read ; sinon « Masque » ou « — », champs
  * desactives et jamais envoyes.
  */
 @Component({
@@ -113,6 +119,7 @@ type DetailState = 'loading' | 'ready' | 'not-found' | 'error';
     FieldError,
     NoticeBanner,
     TravelerCustomers,
+    DocumentsSpace,
   ],
   templateUrl: './traveler-detail.html',
   styleUrls: ['../admin-page.scss', '../crm-page.scss'],
@@ -142,6 +149,7 @@ export class TravelerDetail {
   protected readonly notice = signal<Notice | null>(null);
   protected readonly duplicates = signal<readonly DuplicateCandidate[] | null>(null);
   protected readonly confirmingArchive = signal(false);
+  protected readonly tab = signal<Tab>('info');
   /** Creation depuis un client : client rattache automatiquement. */
   protected readonly fromCustomer = signal<TravelerCustomer | null>(null);
   /** Nom et prenom proposes d'apres le client : a verifier. */
@@ -169,13 +177,35 @@ export class TravelerDetail {
     notes: ['', Validators.maxLength(TRAVELER_LIMITS.notes)],
   });
 
+  /** Les creations n'ont qu'un formulaire : l'onglet Documents n'existe que pour une fiche enregistree. */
+  protected readonly activeTab = computed<Tab>(() => (this.creating() ? 'info' : this.tab()));
+
   constructor() {
     combineLatest([this.route.paramMap, this.route.queryParamMap])
       .pipe(
         map(([params, query]) => ({ id: params.get('id'), customerId: query.get('customerId') })),
+        // Les parametres `tab` et `folder` changent a chaque navigation dans les documents : la fiche ne se recharge pas
+        distinctUntilChanged((a, b) => a.id === b.id && a.customerId === b.customerId),
         takeUntilDestroyed(),
       )
       .subscribe(({ id, customerId }) => void this.open(id, customerId));
+  }
+
+  /**
+   * Change d'onglet. L'onglet Documents est dans l'URL (`?tab=documents`) pour survivre a un rechargement ;
+   * en le quittant, `tab` et `folder` sont retires.
+   */
+  protected select(tab: Tab): void {
+    const previous = this.tab();
+    this.tab.set(tab);
+    if (tab === 'documents' || previous === 'documents') {
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { tab: tab === 'documents' ? DOCUMENTS_TAB : null, folder: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    }
   }
 
   protected genderKey(gender: string | null | undefined): string {
@@ -201,9 +231,13 @@ export class TravelerDetail {
     this.fromCustomer.set(null);
     this.prefilledNames.set(false);
     if (id === null) {
+      this.tab.set('info');
       await this.openCreate(customerId);
       return;
     }
+    this.tab.set(
+      this.route.snapshot.queryParamMap.get('tab') === DOCUMENTS_TAB ? 'documents' : 'info',
+    );
     this.creating.set(false);
     if (!isUuid(id)) {
       this.state.set('not-found');

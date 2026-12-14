@@ -15,6 +15,7 @@
       "customers": "Customer records, contacts and request history.",
       "travelers": "Travelers and the customers they belong to.",
       "suppliers": "Suppliers, services and rates.",
+      "documents": "Agency documents: templates and shared files.",
       "adminUsers": "Invite users and manage their roles.",
       "adminAudit": "Review the actions recorded in the agency."
     }
@@ -33,7 +34,8 @@
     "customers": "Customers",
     "travelers": "Travelers",
     "suppliers": "Suppliers",
-    "requests": "Requests"
+    "requests": "Requests",
+    "documents": "Documents"
   },
   "module": {
     "TRAVEL": {
@@ -201,7 +203,14 @@
     "owner": {
       "unknown": "Unknown user"
     },
-    "unknownValue": "Unknown"
+    "unknownValue": "Unknown",
+    "units": {
+      "B": "B",
+      "KB": "KB",
+      "MB": "MB",
+      "GB": "GB",
+      "TB": "TB"
+    }
   },
   "admin": {
     "users": {
@@ -395,7 +404,8 @@
           "info": "Information",
           "contacts": "Contacts",
           "travelers": "Travelers",
-          "requests": "Requests"
+          "requests": "Requests",
+          "documents": "Documents"
         },
         "confirmArchive": {
           "title": "Archive this customer?",
@@ -468,6 +478,10 @@
         "restoredDone": "Traveler restored.",
         "willLink": "The traveler will be linked to the customer:",
         "prefilled": "Last and first names taken from the customer, split at the first space: check them before saving.",
+        "tabs": {
+          "info": "Information",
+          "documents": "Documents"
+        },
         "confirmArchive": {
           "title": "Archive this traveler?",
           "message": "It will no longer appear in the list of active travelers. Its links are kept and you can restore it."
@@ -604,6 +618,93 @@
         "noPerson": "At least one person: adult or child.",
         "people": "Whole number from 0 to 999."
       }
+    }
+  },
+  "documents": {
+    "title": "Documents",
+    "path": "Location",
+    "folders": "Folders",
+    "loadError": "Unable to load the documents.",
+    "filesLoadError": "Unable to load the files of this folder.",
+    "refresh": "Refresh",
+    "rootHint": "Open a folder to upload files into it.",
+    "archivedHint": "This record is archived: you can view and download its files, but not upload new ones.",
+    "announce": "{{name}}: {{status}}.",
+    "infectedNote": "This file was deleted for security reasons.",
+    "workspace": {
+      "customer": "Customer documents",
+      "traveler": "Traveler documents",
+      "internal": "Agency documents"
+    },
+    "systemFolder": {
+      "IDENTITY": "Identity",
+      "CONTRACTS": "Contracts",
+      "INVOICES": "Invoices",
+      "MISC": "Miscellaneous",
+      "VISAS": "Visas",
+      "AGENCY": "Agency",
+      "TEMPLATES": "Templates"
+    },
+    "status": {
+      "UPLOADING": "Uploading",
+      "PENDING": "Being scanned",
+      "CLEAN": "Ready",
+      "INFECTED": "Infected",
+      "SCAN_FAILED": "Scan failed"
+    },
+    "columns": {
+      "name": "Name",
+      "size": "Size",
+      "date": "Date",
+      "author": "Author",
+      "status": "Status"
+    },
+    "empty": {
+      "root": "No folder to show.",
+      "folder": "This folder is empty.",
+      "files": "No files in this folder."
+    },
+    "notFound": {
+      "workspace": "This document space cannot be found.",
+      "folder": "This folder cannot be found: back to the top level."
+    },
+    "usage": {
+      "title": "Space used",
+      "usedOf": "used of",
+      "trash": "The trash counts toward the space used until it is purged (30 days).",
+      "almostFull": "Space almost full."
+    },
+    "upload": {
+      "button": "Upload",
+      "hint": "or drag and drop your files here",
+      "title": "Uploads",
+      "queued": "Waiting",
+      "progress": "Upload progress",
+      "finishing": "Saving…",
+      "cancelled": "Upload cancelled"
+    },
+    "autoRefresh": {
+      "stopped": "Automatic updating has stopped."
+    },
+    "download": {
+      "action": "Download",
+      "failed": "The download failed: no file was saved.",
+      "incomplete": "The received file is incomplete: it was not saved."
+    },
+    "rescan": {
+      "action": "Scan again",
+      "requested": "Scan restarted."
+    },
+    "errors": {
+      "extension": "File type not accepted. Accepted types: PDF, JPEG, PNG, HEIC, Word (.docx), Excel (.xlsx), text (.txt) and CSV.",
+      "tooLarge": "File too large: {{max}} at most.",
+      "quota": "Not enough space: {{remaining}} left.",
+      "network": "Connection interrupted: the file was not uploaded."
+    },
+    "reasons": {
+      "NOT_ALLOWED": "This file type is not accepted.",
+      "MACROS": "Documents containing macros are refused.",
+      "EXTENSION_MISMATCH": "The file extension does not match the content of the file."
     }
   },
   "suppliers": {
