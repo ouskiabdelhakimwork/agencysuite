@@ -332,7 +332,21 @@
       "SUPPLIER_RESTORED": "Fournisseur restauré",
       "PRODUCT_ARCHIVED": "Prestation archivée",
       "PRODUCT_RESTORED": "Prestation restaurée",
-      "REQUEST_STATUS_CHANGED": "Statut d'une demande modifié"
+      "REQUEST_STATUS_CHANGED": "Statut d'une demande modifié",
+      "AGENCY_KEYS_DESTROYED": "Clés de chiffrement de l'agence détruites",
+      "FILE_UPLOADED": "Fichier déposé",
+      "FILE_DOWNLOADED": "Fichier téléchargé",
+      "FILE_INFECTED": "Fichier infecté détecté",
+      "FILE_RENAMED": "Fichier renommé",
+      "FILE_MOVED": "Fichier déplacé",
+      "FILE_DELETED": "Fichier mis à la corbeille",
+      "FILE_RESTORED": "Fichier restauré",
+      "FILE_PURGED": "Fichier effacé définitivement",
+      "FILE_RESCAN_REQUESTED": "Nouvelle analyse demandée",
+      "FOLDER_CREATED": "Dossier créé",
+      "FOLDER_RENAMED": "Dossier renommé",
+      "FOLDER_MOVED": "Dossier déplacé",
+      "FOLDER_DELETED": "Dossier supprimé"
     },
     "otherAction": "Autre action",
     "actor": {
@@ -705,6 +719,84 @@
       "NOT_ALLOWED": "Ce type de fichier n'est pas accepté.",
       "MACROS": "Les documents contenant des macros sont refusés.",
       "EXTENSION_MISMATCH": "L'extension du nom ne correspond pas au contenu du fichier."
+    },
+    "folder": {
+      "new": "Nouveau dossier",
+      "newSub": "Nouveau sous-dossier",
+      "fields": {
+        "name": "Nom du dossier"
+      },
+      "create": {
+        "title": "Nouveau dossier",
+        "confirm": "Créer",
+        "done": "Dossier créé."
+      },
+      "rename": {
+        "action": "Renommer le dossier",
+        "title": "Renommer le dossier",
+        "done": "Dossier renommé."
+      },
+      "move": {
+        "action": "Déplacer le dossier",
+        "title": "Déplacer le dossier",
+        "done": "Dossier déplacé."
+      },
+      "delete": {
+        "action": "Supprimer le dossier",
+        "title": "Supprimer ce dossier ?",
+        "message": "Seul un dossier vide peut être supprimé. Ses fichiers encore à la corbeille sont rattachés au dossier Divers.",
+        "confirm": "Supprimer",
+        "done": "Dossier supprimé."
+      }
+    },
+    "file": {
+      "fields": {
+        "name": "Nom du fichier"
+      },
+      "rename": {
+        "action": "Renommer",
+        "title": "Renommer le fichier",
+        "done": "Fichier renommé."
+      },
+      "move": {
+        "action": "Déplacer",
+        "title": "Déplacer le fichier",
+        "done": "Fichier déplacé."
+      },
+      "trash": {
+        "action": "Mettre à la corbeille",
+        "title": "Mettre ce fichier à la corbeille ?",
+        "message": "Il disparaît des dossiers mais reste 30 jours dans la corbeille : vous pouvez le restaurer jusque-là.",
+        "confirm": "Mettre à la corbeille",
+        "done": "Fichier mis à la corbeille."
+      }
+    },
+    "nameDialog": {
+      "extensionHint": "L'extension ne change pas."
+    },
+    "picker": {
+      "empty": "Aucun sous-dossier ici.",
+      "here": "Déplacer ici",
+      "alreadyHere": "C'est l'emplacement actuel.",
+      "chooseFolder": "Ouvrez un dossier pour y déplacer le fichier."
+    },
+    "trash": {
+      "open": "Corbeille",
+      "back": "Retour aux dossiers",
+      "title": "Corbeille",
+      "note": "Les fichiers de la corbeille sont effacés définitivement au bout de 30 jours ; jusque-là ils comptent dans l'espace utilisé.",
+      "empty": "La corbeille est vide.",
+      "loadError": "Impossible de charger la corbeille.",
+      "deletedOn": "Supprimé le",
+      "deletedBy": "Supprimé par",
+      "restored": "Fichier remis dans le dossier « {{folder}} ».",
+      "restoredRenamed": "Fichier remis dans le dossier « {{folder}} ». Un fichier portait déjà ce nom : il a été renommé."
+    },
+    "leave": {
+      "title": "Envoi en cours",
+      "message": "Si vous quittez cet écran, les envois en cours seront annulés.",
+      "confirm": "Quitter et annuler les envois",
+      "stay": "Rester ici"
     }
   },
   "suppliers": {

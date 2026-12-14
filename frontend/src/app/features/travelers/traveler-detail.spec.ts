@@ -15,6 +15,7 @@ import { TravelerResponse } from '../../core/api/travelers-api';
 import { CurrentUserService } from '../../core/auth/current-user.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { registerAppLocales } from '../../core/i18n/locale-data';
+import { leaveWithUploads } from '../documents/leave-guard';
 import { TravelerDetail, splitCustomerName } from './traveler-detail';
 
 const BASE = '/api/v1/travelers';
@@ -164,7 +165,8 @@ describe('TravelerDetail', () => {
         provideRouter([
           { path: 'travelers', component: Stub },
           { path: 'travelers/new', component: TravelerDetail },
-          { path: 'travelers/:id', component: TravelerDetail },
+          // Meme garde de sortie que la vraie route (app.routes.ts)
+          { path: 'travelers/:id', component: TravelerDetail, canDeactivate: [leaveWithUploads] },
           { path: 'customers/:id', component: Stub },
         ]),
       ],
@@ -779,6 +781,66 @@ describe('TravelerDetail', () => {
       await settle();
 
       expect(el.querySelector('button.upload')).toBeNull();
+    });
+
+    describe('with an upload in progress', () => {
+      const FOLDER_FILES = `${FILES}/folders/${F_VISAS}/files`;
+
+      /** Ouvre l'onglet Documents dans le dossier Visas et y depose un fichier : l'envoi reste sans reponse. */
+      async function startUpload(): Promise<TestRequest> {
+        await render(`/travelers/${T1}?tab=documents&folder=${F_VISAS}`, { traveler: TRAVELER });
+        await answerSpace();
+        http.expectOne((r) => r.method === 'GET' && r.url === FOLDER_FILES).flush(EMPTY);
+        await settle();
+        const input = el.querySelector<HTMLInputElement>('input.file-input')!;
+        Object.defineProperty(input, 'files', {
+          value: [new File(['x'.repeat(8)], 'visa.pdf')],
+          configurable: true,
+        });
+        input.dispatchEvent(new Event('change'));
+        await settle();
+        return http.expectOne((r) => r.method === 'POST' && r.url === FOLDER_FILES);
+      }
+
+      it('asks before leaving the tab, stays when the user stays, and cancels the upload when the user leaves', async () => {
+        const upload = await startUpload();
+
+        click('.tab-info');
+        await settle();
+        expect(text('app-confirm-dialog .title')).toBe(fr.documents.leave.title);
+        click('app-confirm-dialog button.cancel');
+        await settle();
+        expect(el.querySelector('.tab-documents')?.getAttribute('aria-selected')).toBe('true');
+        expect(upload.cancelled).toBe(false);
+
+        click('.tab-info');
+        await settle();
+        click('app-confirm-dialog button.confirm');
+        await settle();
+        expect(upload.cancelled).toBe(true);
+        expect(el.querySelector('.tab-info')?.getAttribute('aria-selected')).toBe('true');
+        expect(TestBed.inject(Router).url).toBe(`/travelers/${T1}`);
+      });
+
+      it('asks before leaving the record by a navigation of the router', async () => {
+        const upload = await startUpload();
+
+        // Pendant que la navigation attend la reponse de l'utilisateur, le routeur est occupe : pas de whenStable()
+        const tick = async () => {
+          await sleep(0);
+          harness.detectChanges();
+          await sleep(0);
+          harness.detectChanges();
+        };
+        const navigation = TestBed.inject(Router).navigateByUrl('/travelers');
+        await tick();
+        expect(text('app-confirm-dialog .title')).toBe(fr.documents.leave.title);
+        click('app-confirm-dialog button.confirm');
+        await tick();
+
+        expect(await navigation).toBe(true);
+        expect(upload.cancelled).toBe(true);
+      });
     });
   });
 });

@@ -1,5 +1,6 @@
 import { Component, ElementRef, afterNextRender, inject, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { FileName } from './file-name';
 
 /** Style du bouton de confirmation : danger (archiver, supprimer...) ou primaire (action positive). */
 export type ConfirmTone = 'danger' | 'primary';
@@ -11,7 +12,7 @@ export type ConfirmTone = 'danger' | 'primary';
  */
 @Component({
   selector: 'app-confirm-dialog',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, FileName],
   template: `
     <div class="backdrop" (click)="cancelled.emit()"></div>
     <div
@@ -24,13 +25,17 @@ export type ConfirmTone = 'danger' | 'primary';
       <h2 id="confirm-title" class="title">{{ titleKey() | translate }}</h2>
       @if (subject(); as s) {
         <p class="subject">
-          <bdi>{{ s }}</bdi>
+          @if (subjectIsFile()) {
+            <app-file-name [name]="s" />
+          } @else {
+            <bdi>{{ s }}</bdi>
+          }
         </p>
       }
       <p class="message">{{ messageKey() | translate }}</p>
       <div class="buttons">
         <button type="button" class="cancel" (click)="cancelled.emit()">
-          {{ 'common.cancel' | translate }}
+          {{ cancelKey() | translate }}
         </button>
         <button
           type="button"
@@ -68,7 +73,11 @@ export class ConfirmDialog {
   readonly titleKey = input.required<string>();
   readonly messageKey = input.required<string>();
   readonly confirmKey = input.required<string>();
+  /** Libelle du bouton qui ferme sans agir : « Annuler » par defaut, plus precis quand « Annuler » preterait a confusion. */
+  readonly cancelKey = input('common.cancel');
   readonly subject = input<string | null>(null);
+  /** Le sujet est un nom de fichier : nom et extension affiches a part (voir FileName). */
+  readonly subjectIsFile = input(false);
   readonly tone = input<ConfirmTone>('danger');
 
   readonly confirmed = output<void>();

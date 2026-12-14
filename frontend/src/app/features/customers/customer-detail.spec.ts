@@ -16,6 +16,7 @@ import { TravelerItem } from '../../core/api/travelers-api';
 import { CurrentUserService } from '../../core/auth/current-user.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { registerAppLocales } from '../../core/i18n/locale-data';
+import { leaveWithUploads } from '../documents/leave-guard';
 import { CustomerDetail } from './customer-detail';
 
 const BASE = '/api/v1/customers';
@@ -181,7 +182,8 @@ describe('CustomerDetail', () => {
         provideRouter([
           { path: 'customers', component: Stub },
           { path: 'customers/new', component: CustomerDetail },
-          { path: 'customers/:id', component: CustomerDetail },
+          // Meme garde de sortie que la vraie route (app.routes.ts)
+          { path: 'customers/:id', component: CustomerDetail, canDeactivate: [leaveWithUploads] },
           { path: 'travelers/new', component: Stub },
           { path: 'travelers/:id', component: Stub },
           { path: 'requests/new', component: Stub },
@@ -1098,6 +1100,99 @@ describe('CustomerDetail', () => {
       await settle();
 
       expect(el.querySelector('button.upload')).not.toBeNull();
+    });
+
+    describe('with an upload in progress', () => {
+      const FOLDER_FILES = `${FILES}/folders/${F_CONTRACTS}/files`;
+      const EMPTY_PAGE = { items: [], page: 0, size: 25, totalElements: 0, totalPages: 0 };
+
+      /** Ouvre l'onglet Documents dans le dossier Contrats et y depose un fichier : l'envoi reste sans reponse. */
+      async function startUpload(): Promise<TestRequest> {
+        await render(`/customers/${C1}?tab=documents&folder=${F_CONTRACTS}`, { customer: COMPANY });
+        await answerSpace();
+        http.expectOne((r) => r.method === 'GET' && r.url === FOLDER_FILES).flush(EMPTY_PAGE);
+        await settle();
+        const input = el.querySelector<HTMLInputElement>('input.file-input')!;
+        Object.defineProperty(input, 'files', {
+          value: [new File(['x'.repeat(8)], 'contrat.pdf')],
+          configurable: true,
+        });
+        input.dispatchEvent(new Event('change'));
+        await settle();
+        return http.expectOne((r) => r.method === 'POST' && r.url === FOLDER_FILES);
+      }
+
+      it('asks before leaving the tab and stays on it, the upload going on, when the user stays', async () => {
+        const upload = await startUpload();
+
+        click('.tab-info');
+        await settle();
+
+        expect(text('app-confirm-dialog .title')).toBe(fr.documents.leave.title);
+        click('app-confirm-dialog button.cancel');
+        await settle();
+        expect(el.querySelector('.tab-documents')?.getAttribute('aria-selected')).toBe('true');
+        expect(el.querySelector('app-documents-space')).not.toBeNull();
+        expect(TestBed.inject(Router).url).toBe(
+          `/customers/${C1}?tab=documents&folder=${F_CONTRACTS}`,
+        );
+        expect(upload.cancelled).toBe(false);
+
+        harness.fixture.destroy();
+        http.match(() => true);
+      });
+
+      it('leaves the tab and cancels the upload when the user confirms', async () => {
+        const upload = await startUpload();
+
+        click('.tab-info');
+        await settle();
+        click('app-confirm-dialog button.confirm');
+        await settle();
+
+        expect(upload.cancelled).toBe(true);
+        expect(el.querySelector('.tab-info')?.getAttribute('aria-selected')).toBe('true');
+        expect(el.querySelector('app-documents-space')).toBeNull();
+        expect(TestBed.inject(Router).url).toBe(`/customers/${C1}`);
+      });
+
+      it('asks before leaving the record by a navigation of the router, and cancels on confirmation', async () => {
+        const upload = await startUpload();
+
+        // Pendant que la navigation attend la reponse de l'utilisateur, le routeur est occupe : pas de whenStable()
+        const tick = async () => {
+          await sleep(0);
+          harness.detectChanges();
+          await sleep(0);
+          harness.detectChanges();
+        };
+        const navigation = TestBed.inject(Router).navigateByUrl('/customers');
+        await tick();
+        expect(text('app-confirm-dialog .title')).toBe(fr.documents.leave.title);
+        expect(TestBed.inject(Router).url).toContain(`/customers/${C1}`);
+        click('app-confirm-dialog button.confirm');
+        await tick();
+
+        expect(await navigation).toBe(true);
+        expect(TestBed.inject(Router).url).toBe('/customers');
+        expect(upload.cancelled).toBe(true);
+      });
+
+      it('changes tab and leaves the record without any question when nothing is being uploaded', async () => {
+        await render(`/customers/${C1}?tab=documents&folder=${F_CONTRACTS}`, {
+          customer: COMPANY,
+        });
+        await answerSpace();
+        http.expectOne((r) => r.method === 'GET' && r.url === FOLDER_FILES).flush(EMPTY_PAGE);
+        await settle();
+
+        click('.tab-info');
+        await settle();
+        expect(el.querySelector('app-confirm-dialog')).toBeNull();
+        expect(el.querySelector('.tab-info')?.getAttribute('aria-selected')).toBe('true');
+
+        expect(await TestBed.inject(Router).navigateByUrl('/customers')).toBe(true);
+      });
     });
   });
 });

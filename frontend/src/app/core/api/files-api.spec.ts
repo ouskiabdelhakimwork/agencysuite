@@ -23,6 +23,7 @@ import {
 const BASE = '/api/v1/files';
 const CUSTOMER = '0190a1b2-0000-7000-8000-0000000000c1';
 const FOLDER = '0190a1b2-0000-7000-8000-0000000000f1';
+const FOLDER_2 = '0190a1b2-0000-7000-8000-0000000000f2';
 const FILE_ID = '0190a1b2-0000-7000-8000-0000000000a1';
 
 const CREATED: FileResponse = {
@@ -144,6 +145,111 @@ describe('FilesApi', () => {
     expect(req.request.responseType).toBe('blob');
     req.flush(new Blob(['contenu'], { type: 'application/pdf' }));
     expect((await done).size).toBe(7);
+  });
+
+  describe('folders: create, rename, move, delete', () => {
+    it('creates a folder at the root of each kind of space', () => {
+      void firstValueFrom(api.createFolder({ type: 'customer', id: CUSTOMER }, 'Visas 2027'));
+      const customer = http.expectOne(`${BASE}/workspaces/customer/${CUSTOMER}/folders`);
+      expect(customer.request.method).toBe('POST');
+      expect(customer.request.body).toEqual({ name: 'Visas 2027' });
+
+      void firstValueFrom(api.createFolder({ type: 'internal', id: null }, 'مستندات'));
+      const internal = http.expectOne(`${BASE}/workspaces/internal/folders`);
+      expect(internal.request.method).toBe('POST');
+      expect(internal.request.body).toEqual({ name: 'مستندات' });
+    });
+
+    it('creates a subfolder, renames, moves to a folder or to the root, and deletes', () => {
+      void firstValueFrom(api.createSubfolder(FOLDER, 'Photos'));
+      const created = http.expectOne(`${BASE}/folders/${FOLDER}/folders`);
+      expect(created.request.method).toBe('POST');
+      expect(created.request.body).toEqual({ name: 'Photos' });
+
+      void firstValueFrom(api.renameFolder(FOLDER, 'Images'));
+      const renamed = http.expectOne(`${BASE}/folders/${FOLDER}`);
+      expect(renamed.request.method).toBe('PATCH');
+      expect(renamed.request.body).toEqual({ name: 'Images' });
+
+      void firstValueFrom(api.moveFolder(FOLDER, FOLDER_2));
+      const moved = http.expectOne(`${BASE}/folders/${FOLDER}/move`);
+      expect(moved.request.method).toBe('POST');
+      expect(moved.request.body).toEqual({ parentId: FOLDER_2 });
+
+      // Racine de l'espace : parentId nul (jamais absent ni vide)
+      void firstValueFrom(api.moveFolder(FOLDER, null));
+      expect(http.expectOne(`${BASE}/folders/${FOLDER}/move`).request.body).toEqual({
+        parentId: null,
+      });
+
+      void firstValueFrom(api.deleteFolder(FOLDER));
+      const deleted = http.expectOne(`${BASE}/folders/${FOLDER}`);
+      expect(deleted.request.method).toBe('DELETE');
+    });
+  });
+
+  describe('files: rename, move, trash, restore', () => {
+    it('renames with PATCH and the new name in the body, never in the URL', () => {
+      void firstValueFrom(api.renameFile(FILE_ID, 'عقد الرحلة.pdf'));
+      const req = http.expectOne(`${BASE}/files/${FILE_ID}`);
+      expect(req.request.method).toBe('PATCH');
+      expect(req.request.body).toEqual({ name: 'عقد الرحلة.pdf' });
+      expect(req.request.urlWithParams).not.toContain('pdf');
+    });
+
+    it('moves with POST and the target folder in the body', () => {
+      void firstValueFrom(api.moveFile(FILE_ID, FOLDER_2));
+      const req = http.expectOne(`${BASE}/files/${FILE_ID}/move`);
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toEqual({ folderId: FOLDER_2 });
+    });
+
+    it('puts a file in the trash with DELETE', () => {
+      void firstValueFrom(api.deleteFile(FILE_ID));
+      const req = http.expectOne(`${BASE}/files/${FILE_ID}`);
+      expect(req.request.method).toBe('DELETE');
+    });
+
+    it('restores a file and returns the folder it went back to', async () => {
+      const done = firstValueFrom(api.restoreFile(FILE_ID));
+      const req = http.expectOne(`${BASE}/files/${FILE_ID}/restore`);
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toBeNull();
+      const body = {
+        file: CREATED,
+        folder: {
+          id: FOLDER,
+          parentId: null,
+          name: 'MISC',
+          systemKey: 'MISC',
+          sensitive: false,
+          version: 0,
+        },
+        renamed: true,
+      };
+      req.flush(body);
+      expect(await done).toEqual(body);
+    });
+
+    it('reads the trash of each kind of space, 25 per page from page 0', () => {
+      void firstValueFrom(api.trash({ type: 'customer', id: CUSTOMER }));
+      const customer = http.expectOne(
+        (r) => r.url === `${BASE}/workspaces/customer/${CUSTOMER}/trash`,
+      );
+      expect(customer.request.method).toBe('GET');
+      expect(customer.request.params.toString()).toBe('page=0&size=25');
+      customer.flush({});
+
+      void firstValueFrom(api.trash({ type: 'traveler', id: CUSTOMER }, { page: 3, size: 10 }));
+      const traveler = http.expectOne(
+        (r) => r.url === `${BASE}/workspaces/traveler/${CUSTOMER}/trash`,
+      );
+      expect(traveler.request.params.toString()).toBe('page=3&size=10');
+      traveler.flush({});
+
+      void firstValueFrom(api.trash({ type: 'internal', id: null }));
+      http.expectOne((r) => r.url === `${BASE}/workspaces/internal/trash`).flush({});
+    });
   });
 
   describe('upload', () => {

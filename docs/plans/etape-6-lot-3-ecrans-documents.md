@@ -94,3 +94,22 @@ Jauge « X utilisés sur Y » (`/files/usage`), corbeille comprise, dans l'en-t�
 `revue/etape6-lot3-compte-rendu.md` et `revue/etape6-lot3.diff`, avec : captures, nouveaux termes arabes, comportement de la CSP au téléchargement, écarts par rapport au plan, ce qui manque côté API s'il y a lieu.
 
 Commit proposé, sans ligne d'attribution : `feat(frontend): documents screens for customers, travelers and the agency (US-1001)`.
+
+## 12. Additif du 14/12/2026 (lot 3b)
+
+Deux décisions prises le 14/12/2026, à appliquer dans le lot 3b (gestion, corbeille et traductions du journal). Frontend seulement, comme le reste du lot.
+
+### 12.1 Envoi en cours : avertir avant de quitter
+
+- **Navigation dans l'application** : un garde de sortie (`CanDeactivate`) sur l'écran Documents. Il demande une confirmation par la boîte de dialogue de l'application (pas `confirm()` du navigateur). Si l'utilisateur confirme, les envois en cours sont **annulés proprement** (requête interrompue, pas de ligne laissée « en cours »).
+- **Fermeture ou rechargement de l'onglet** : un écouteur `beforeunload`, **actif uniquement pendant un envoi** et retiré ensuite. Le texte affiché est celui du navigateur : on ne le personnalise pas.
+- **Rien ne s'affiche** s'il n'y a pas d'envoi en cours, ni quand seule l'analyse est en attente (fichier « En analyse » : le serveur continue sans le navigateur).
+- **Tests** : garde avec et sans envoi en cours ; écouteur ajouté au début d'un envoi et retiré à la fin (réussite, erreur, annulation).
+
+### 12.2 Extension affichée à part
+
+- Partout où un nom de fichier apparaît (liste, panneau d'envois, corbeille, dialogue de déplacement, messages), le **nom sans extension** va dans un `<bdi>` et l'**extension** dans un élément séparé en `dir="ltr"` (petite étiquette). Un nom arabe ne doit plus s'afficher « pdf.عقد ».
+- Le **nom complet** reste dans `aria-label` et dans l'infobulle.
+- Un fichier **sans extension** s'affiche avec son nom seul (pas d'étiquette vide).
+- **Renommer** : le champ ne modifie que le nom sans extension ; l'extension reste affichée à côté, fixe. Le serveur refuse de toute façon une extension qui ne correspond pas au contenu. Toute raison de faire autrement est signalée dans le compte rendu.
+- **Tests** avec des noms arabes, latins, mixtes, sans extension et à double point (« contrat.v2.pdf » : nom « contrat.v2 », extension « pdf »).

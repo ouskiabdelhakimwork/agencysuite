@@ -1,5 +1,5 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -38,6 +38,7 @@ import {
   successNotice,
 } from '../crm-shared';
 import { DocumentsSpace } from '../documents/documents-space';
+import { LeavesWithUploads, proceedIfMayLeave } from '../documents/leave-guard';
 import { CustomerContacts } from './customer-contacts';
 import { CustomerRequests } from './customer-requests';
 import { CustomerTravelers } from './customer-travelers';
@@ -95,7 +96,10 @@ const DOCUMENTS_TAB = 'documents';
   templateUrl: './customer-detail.html',
   styleUrls: ['../admin-page.scss', '../crm-page.scss'],
 })
-export class CustomerDetail {
+export class CustomerDetail implements LeavesWithUploads {
+  /** L'espace de documents, tant que l'onglet Documents est affiche. */
+  private readonly documents = viewChild(DocumentsSpace);
+
   private readonly api = inject(CustomersApi);
   private readonly currentUser = inject(CurrentUserService);
   private readonly language = inject(LanguageService);
@@ -201,6 +205,20 @@ export class CustomerDetail {
    * en le quittant, `tab` et `folder` sont retires. Les autres onglets n'ont pas d'adresse.
    */
   protected select(tab: Tab): void {
+    if (this.tab() === 'documents' && tab !== 'documents') {
+      // Un envoi en cours : confirmation avant de quitter l'onglet (les envois sont alors annules)
+      proceedIfMayLeave(this.documents(), () => this.switchTab(tab));
+      return;
+    }
+    this.switchTab(tab);
+  }
+
+  /** Garde de sortie de la route : quitter la fiche avec un envoi en cours demande confirmation. */
+  confirmLeave(): boolean | Promise<boolean> {
+    return this.documents()?.confirmLeave() ?? true;
+  }
+
+  private switchTab(tab: Tab): void {
     const previous = this.tab();
     this.tab.set(tab);
     if (tab === 'documents' || previous === 'documents') {

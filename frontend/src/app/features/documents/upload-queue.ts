@@ -128,6 +128,28 @@ export class UploadQueue implements OnDestroy {
     this.pump();
   }
 
+  /**
+   * Annule tous les envois en attente ou en cours (l'utilisateur a confirme qu'il quitte l'ecran) : chaque
+   * requete en cours est interrompue, aucune ligne ne reste « en cours ».
+   */
+  cancelAll(): void {
+    // Les envois en attente d'abord : annuler un envoi en cours ferait demarrer le suivant, qui serait
+    // aussitot interrompu apres avoir envoye une partie du fichier
+    for (const item of this.itemList()) {
+      if (item.state === 'queued') {
+        this.files.delete(item.id);
+      }
+    }
+    this.itemList.update((items) =>
+      items.map((item): UploadItem =>
+        item.state === 'queued' ? { ...item, state: 'cancelled' } : item,
+      ),
+    );
+    for (const id of [...this.running.keys()]) {
+      this.cancel(id);
+    }
+  }
+
   /** Retire une ligne terminee du panneau. */
   dismiss(id: number): void {
     const item = this.find(id);

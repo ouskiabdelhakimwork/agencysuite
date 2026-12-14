@@ -3,6 +3,7 @@ import { authGuard } from './core/auth/auth.guard';
 import { requiresPermission } from './core/auth/requires-permission.guard';
 import { MODULE_CODES, modulePath } from './core/modules/module-code';
 import { requiresModule } from './core/modules/requires-module.guard';
+import { leaveWithUploads } from './features/documents/leave-guard';
 
 /** Une route par module activable, dans l'ordre du catalogue. */
 const moduleRoutes: Routes = MODULE_CODES.map((code) => ({
@@ -73,6 +74,8 @@ export const routes: Routes = [
       },
       {
         path: 'customers/:id',
+        // L'onglet Documents de la fiche peut avoir un envoi en cours : on ne le quitte pas sans confirmer
+        canDeactivate: [leaveWithUploads],
         loadComponent: () =>
           import('./features/customers/customer-detail').then((m) => m.CustomerDetail),
       },
@@ -90,6 +93,8 @@ export const routes: Routes = [
       },
       {
         path: 'travelers/:id',
+        // L'onglet Documents de la fiche peut avoir un envoi en cours : on ne le quitte pas sans confirmer
+        canDeactivate: [leaveWithUploads],
         loadComponent: () =>
           import('./features/travelers/traveler-detail').then((m) => m.TravelerDetail),
       },
@@ -122,6 +127,8 @@ export const routes: Routes = [
       {
         path: 'documents',
         data: { crumbs: ['nav.documents'] },
+        // Un envoi en cours : on ne quitte pas l'ecran sans confirmer (les envois sont alors annules)
+        canDeactivate: [leaveWithUploads],
         loadComponent: () =>
           import('./features/documents/documents-page').then((m) => m.DocumentsPage),
       },

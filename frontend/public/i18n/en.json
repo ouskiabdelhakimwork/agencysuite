@@ -332,7 +332,21 @@
       "SUPPLIER_RESTORED": "Supplier restored",
       "PRODUCT_ARCHIVED": "Service archived",
       "PRODUCT_RESTORED": "Service restored",
-      "REQUEST_STATUS_CHANGED": "Request status changed"
+      "REQUEST_STATUS_CHANGED": "Request status changed",
+      "AGENCY_KEYS_DESTROYED": "Agency encryption keys destroyed",
+      "FILE_UPLOADED": "File uploaded",
+      "FILE_DOWNLOADED": "File downloaded",
+      "FILE_INFECTED": "Infected file detected",
+      "FILE_RENAMED": "File renamed",
+      "FILE_MOVED": "File moved",
+      "FILE_DELETED": "File moved to the trash",
+      "FILE_RESTORED": "File restored",
+      "FILE_PURGED": "File permanently deleted",
+      "FILE_RESCAN_REQUESTED": "New scan requested",
+      "FOLDER_CREATED": "Folder created",
+      "FOLDER_RENAMED": "Folder renamed",
+      "FOLDER_MOVED": "Folder moved",
+      "FOLDER_DELETED": "Folder deleted"
     },
     "otherAction": "Other action",
     "actor": {
@@ -705,6 +719,84 @@
       "NOT_ALLOWED": "This file type is not accepted.",
       "MACROS": "Documents containing macros are refused.",
       "EXTENSION_MISMATCH": "The file extension does not match the content of the file."
+    },
+    "folder": {
+      "new": "New folder",
+      "newSub": "New subfolder",
+      "fields": {
+        "name": "Folder name"
+      },
+      "create": {
+        "title": "New folder",
+        "confirm": "Create",
+        "done": "Folder created."
+      },
+      "rename": {
+        "action": "Rename folder",
+        "title": "Rename folder",
+        "done": "Folder renamed."
+      },
+      "move": {
+        "action": "Move folder",
+        "title": "Move folder",
+        "done": "Folder moved."
+      },
+      "delete": {
+        "action": "Delete folder",
+        "title": "Delete this folder?",
+        "message": "Only an empty folder can be deleted. Its files still in the trash are moved to the Miscellaneous folder.",
+        "confirm": "Delete",
+        "done": "Folder deleted."
+      }
+    },
+    "file": {
+      "fields": {
+        "name": "File name"
+      },
+      "rename": {
+        "action": "Rename",
+        "title": "Rename file",
+        "done": "File renamed."
+      },
+      "move": {
+        "action": "Move",
+        "title": "Move file",
+        "done": "File moved."
+      },
+      "trash": {
+        "action": "Move to the trash",
+        "title": "Move this file to the trash?",
+        "message": "It disappears from the folders but stays in the trash for 30 days: you can restore it until then.",
+        "confirm": "Move to the trash",
+        "done": "File moved to the trash."
+      }
+    },
+    "nameDialog": {
+      "extensionHint": "The extension does not change."
+    },
+    "picker": {
+      "empty": "No subfolder here.",
+      "here": "Move here",
+      "alreadyHere": "This is the current location.",
+      "chooseFolder": "Open a folder to move the file into it."
+    },
+    "trash": {
+      "open": "Trash",
+      "back": "Back to folders",
+      "title": "Trash",
+      "note": "Files in the trash are permanently deleted after 30 days; until then they count toward the space used.",
+      "empty": "The trash is empty.",
+      "loadError": "Unable to load the trash.",
+      "deletedOn": "Deleted on",
+      "deletedBy": "Deleted by",
+      "restored": "File put back in the folder “{{folder}}”.",
+      "restoredRenamed": "File put back in the folder “{{folder}}”. A file already had this name: it was renamed."
+    },
+    "leave": {
+      "title": "Upload in progress",
+      "message": "If you leave this screen, the uploads in progress will be cancelled.",
+      "confirm": "Leave and cancel the uploads",
+      "stay": "Stay here"
     }
   },
   "suppliers": {

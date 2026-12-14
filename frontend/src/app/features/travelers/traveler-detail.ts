@@ -1,5 +1,5 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
@@ -43,6 +43,7 @@ import {
   successNotice,
 } from '../crm-shared';
 import { DocumentsSpace } from '../documents/documents-space';
+import { LeavesWithUploads, proceedIfMayLeave } from '../documents/leave-guard';
 import { TravelerCustomers } from './traveler-customers';
 
 /** Limites alignees sur CreateTravelerRequest et UpdateTravelerRequest. */
@@ -124,7 +125,10 @@ const DOCUMENTS_TAB = 'documents';
   templateUrl: './traveler-detail.html',
   styleUrls: ['../admin-page.scss', '../crm-page.scss'],
 })
-export class TravelerDetail {
+export class TravelerDetail implements LeavesWithUploads {
+  /** L'espace de documents, tant que l'onglet Documents est affiche. */
+  private readonly documents = viewChild(DocumentsSpace);
+
   private readonly api = inject(TravelersApi);
   private readonly customersApi = inject(CustomersApi);
   private readonly currentUser = inject(CurrentUserService);
@@ -196,6 +200,20 @@ export class TravelerDetail {
    * en le quittant, `tab` et `folder` sont retires.
    */
   protected select(tab: Tab): void {
+    if (this.tab() === 'documents' && tab !== 'documents') {
+      // Un envoi en cours : confirmation avant de quitter l'onglet (les envois sont alors annules)
+      proceedIfMayLeave(this.documents(), () => this.switchTab(tab));
+      return;
+    }
+    this.switchTab(tab);
+  }
+
+  /** Garde de sortie de la route : quitter la fiche avec un envoi en cours demande confirmation. */
+  confirmLeave(): boolean | Promise<boolean> {
+    return this.documents()?.confirmLeave() ?? true;
+  }
+
+  private switchTab(tab: Tab): void {
     const previous = this.tab();
     this.tab.set(tab);
     if (tab === 'documents' || previous === 'documents') {

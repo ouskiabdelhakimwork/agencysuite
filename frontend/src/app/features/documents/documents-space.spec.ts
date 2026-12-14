@@ -253,6 +253,9 @@ describe('DocumentsSpace', () => {
     (root.querySelector(selector) as HTMLElement).click();
     await settle();
   };
+  /** Nom complet d'un fichier affiche (extension comprise) : porte par le groupe etiquete de FileName. */
+  const fullName = (selector: string, root: ParentNode = el) =>
+    root.querySelector(`${selector} .file-label`)?.getAttribute('aria-label') ?? undefined;
 
   describe('the root of the space', () => {
     it('opens the space of a customer, of a traveler, and the internal space', async () => {
@@ -366,7 +369,7 @@ describe('DocumentsSpace', () => {
       expect(all('.folder-link .folder-name').map((e) => e.textContent?.trim())).toEqual([
         'Séminaire 2026',
       ]);
-      expect(text('td.name')).toBe('divers.pdf');
+      expect(fullName('td.name')).toBe('divers.pdf');
     });
 
     it('goes down and up by the links, the position being the folder parameter of the URL', async () => {
@@ -396,7 +399,7 @@ describe('DocumentsSpace', () => {
       await flushFiles(F_SEMINAR, [file('programme.pdf', { folderId: F_SEMINAR })]);
 
       expect(text('.crumb-current')).toBe('Séminaire 2026');
-      expect(text('td.name')).toBe('programme.pdf');
+      expect(fullName('td.name')).toBe('programme.pdf');
     });
 
     it('never puts the name of a file or of a folder in the URL, in the requests, or in the console', async () => {
@@ -442,7 +445,7 @@ describe('DocumentsSpace', () => {
       next.flush(page([file('b.pdf')], { page: 1, totalElements: 60, totalPages: 3 }));
       await settle();
 
-      expect(text('td.name')).toBe('b.pdf');
+      expect(fullName('td.name')).toBe('b.pdf');
     });
 
     describe('a position that no longer exists', () => {
@@ -508,7 +511,7 @@ describe('DocumentsSpace', () => {
       await click('.load-error .retry');
       await flushFiles(F_CONTRACTS, [file('a.pdf')]);
 
-      expect(text('td.name')).toBe('a.pdf');
+      expect(fullName('td.name')).toBe('a.pdf');
     });
   });
 
@@ -518,7 +521,10 @@ describe('DocumentsSpace', () => {
       await flushFiles(F_CONTRACTS, [file('جواز السفر.pdf', { createdBy: COLLEAGUE })]);
 
       const row = el.querySelector('tbody tr')!;
-      expect(text('td.name bdi', row)).toBe('جواز السفر.pdf');
+      // Nom sans extension isole dans un <bdi>, extension a part (voir « file name and extension » plus bas)
+      expect(text('td.name bdi', row)).toBe('جواز السفر');
+      expect(text('td.name .file-ext', row)).toBe('pdf');
+      expect(fullName('td.name', row)).toBe('جواز السفر.pdf');
       expect(text('td.size', row)).toBe('1,5 Mo');
       expect(text('td.date', row)).toMatch(/13\/12\/2026/);
       expect(text('td.author', row)).toBe('Ali Sales');
@@ -537,7 +543,8 @@ describe('DocumentsSpace', () => {
       await flushFiles(F_CONTRACTS, [file('<b>gras</b>.pdf')]);
 
       expect(el.querySelector('td.name b')).toBeNull();
-      expect(text('td.name')).toBe('<b>gras</b>.pdf');
+      expect(text('td.name .file-stem')).toBe('<b>gras</b>');
+      expect(fullName('td.name')).toBe('<b>gras</b>.pdf');
     });
 
     it.each([
@@ -577,7 +584,7 @@ describe('DocumentsSpace', () => {
 
       const withDownload = all('tbody tr')
         .filter((row) => row.querySelector('button.download'))
-        .map((row) => text('td.name', row));
+        .map((row) => fullName('td.name', row));
       expect(withDownload).toEqual(['prêt.pdf']);
     });
   });
@@ -994,7 +1001,9 @@ describe('DocumentsSpace', () => {
       expect(
         decodeURIComponent(req.request.headers.get('X-File-Name')!.replace("UTF-8''", '')),
       ).toBe('جواز السفر.pdf');
-      expect(text('.upload-item .upload-name')).toBe('جواز السفر.pdf');
+      expect(fullName('.upload-item .upload-name')).toBe('جواز السفر.pdf');
+      expect(text('.upload-item .upload-name .file-stem')).toBe('جواز السفر');
+      expect(text('.upload-item .upload-name .file-ext')).toBe('pdf');
 
       req.event({ type: HttpEventType.UploadProgress, loaded: 40, total: 100 });
       await settle();
@@ -1246,6 +1255,170 @@ describe('DocumentsSpace', () => {
       fixture.destroy();
 
       expect(req.cancelled).toBe(true);
+    });
+
+    describe('leaving the screen with an upload in progress', () => {
+      const dialog = () => el.querySelector('app-confirm-dialog');
+
+      it('lets the user leave at once, with no question, when nothing is being uploaded', async () => {
+        await open_();
+
+        expect(fixture.componentInstance.confirmLeave()).toBe(true);
+        await settle();
+        expect(dialog()).toBeNull();
+      });
+
+      it('does not ask when only the scan is pending: the server goes on without the browser', async () => {
+        vi.useFakeTimers();
+        await open({ url: `/?folder=${F_CONTRACTS}` });
+        await flushFiles(F_CONTRACTS, [file('analyse.pdf', { status: 'PENDING' })]);
+
+        expect(fixture.componentInstance.confirmLeave()).toBe(true);
+        await settle();
+        expect(dialog()).toBeNull();
+        abandon();
+      });
+
+      it('asks in the dialog of the application, and stays on the screen when the user stays', async () => {
+        await open_();
+        await pick(pdf());
+        const req = post();
+
+        const answer = fixture.componentInstance.confirmLeave();
+        await settle();
+
+        expect(answer).toBeInstanceOf(Promise);
+        expect(text('app-confirm-dialog .title')).toBe(fr.documents.leave.title);
+        expect(text('app-confirm-dialog .message')).toBe(fr.documents.leave.message);
+        expect(text('app-confirm-dialog button.cancel')).toBe(fr.documents.leave.stay);
+        expect(text('app-confirm-dialog button.confirm')).toBe(fr.documents.leave.confirm);
+
+        await click('app-confirm-dialog button.cancel');
+
+        await expect(answer).resolves.toBe(false);
+        expect(dialog()).toBeNull();
+        expect(req.cancelled).toBe(false);
+        expect(all('.upload-item')[0].getAttribute('data-state')).toBe('uploading');
+        abandon();
+      });
+
+      it('cancels the uploads in progress when the user confirms: the request is interrupted', async () => {
+        await open_();
+        await pick(pdf('a.pdf'), pdf('b.pdf'), pdf('c.pdf'));
+        const [first, second] = http.match((r) => r.method === 'POST');
+        expect(all('.upload-item').map((i) => i.getAttribute('data-state'))).toEqual([
+          'uploading',
+          'uploading',
+          'queued',
+        ]);
+
+        const answer = fixture.componentInstance.confirmLeave();
+        await settle();
+        await click('app-confirm-dialog button.confirm');
+
+        await expect(answer).resolves.toBe(true);
+        expect(first.cancelled).toBe(true);
+        expect(second.cancelled).toBe(true);
+        // Aucune ligne « en cours » : la troisieme n'est jamais partie
+        expect(all('.upload-item').map((i) => i.getAttribute('data-state'))).toEqual([
+          'cancelled',
+          'cancelled',
+          'cancelled',
+        ]);
+        http.expectNone((r) => r.method === 'POST');
+        expect(fixture.componentInstance.confirmLeave()).toBe(true);
+      });
+
+      it('asks a single question when it is asked twice', async () => {
+        await open_();
+        await pick(pdf());
+        post();
+
+        const first = fixture.componentInstance.confirmLeave();
+        const second = fixture.componentInstance.confirmLeave();
+        await settle();
+
+        expect(second).toBe(first);
+        expect(all('app-confirm-dialog')).toHaveLength(1);
+        abandon();
+      });
+    });
+
+    describe('closing or reloading the tab with an upload in progress', () => {
+      const BEFORE_UNLOAD = 'beforeunload';
+      const unload = () => {
+        const event = new Event(BEFORE_UNLOAD, { cancelable: true });
+        window.dispatchEvent(event);
+        return event;
+      };
+
+      it('does not listen to beforeunload when nothing is being uploaded', async () => {
+        const add = vi.spyOn(window, 'addEventListener');
+        await open_();
+
+        expect(add).not.toHaveBeenCalledWith(BEFORE_UNLOAD, expect.any(Function));
+        expect(unload().defaultPrevented).toBe(false);
+      });
+
+      it('adds the listener when an upload starts, which makes the browser warn, and removes it when it ends', async () => {
+        const add = vi.spyOn(window, 'addEventListener');
+        const remove = vi.spyOn(window, 'removeEventListener');
+        await open_();
+
+        await pick(pdf());
+        const req = post();
+        expect(add).toHaveBeenCalledWith(BEFORE_UNLOAD, expect.any(Function));
+        expect(unload().defaultPrevented).toBe(true);
+
+        req.flush(file('passeport.pdf', { status: 'PENDING' }), {
+          status: 201,
+          statusText: 'Created',
+        });
+        await settle();
+
+        expect(remove).toHaveBeenCalledWith(BEFORE_UNLOAD, expect.any(Function));
+        expect(unload().defaultPrevented).toBe(false);
+        abandon();
+      });
+
+      it('removes the listener when the upload is cancelled, and when it fails', async () => {
+        await open_();
+        await pick(pdf('a.pdf'));
+        post();
+        expect(unload().defaultPrevented).toBe(true);
+        await click('button.cancel-upload');
+        expect(unload().defaultPrevented).toBe(false);
+
+        await pick(pdf('b.pdf'));
+        post().flush(problem(413, 'file-too-large', { maxBytes: 1 }), {
+          status: 413,
+          statusText: 'Content Too Large',
+        });
+        await settle();
+        expect(unload().defaultPrevented).toBe(false);
+      });
+
+      it('does not warn while only the scan is pending', async () => {
+        vi.useFakeTimers();
+        await open({ url: `/?folder=${F_CONTRACTS}` });
+        await flushFiles(F_CONTRACTS, [file('analyse.pdf', { status: 'PENDING' })]);
+
+        expect(unload().defaultPrevented).toBe(false);
+        abandon();
+      });
+
+      it('removes the listener when the screen is destroyed during an upload', async () => {
+        const remove = vi.spyOn(window, 'removeEventListener');
+        await open_();
+        await pick(pdf());
+        post();
+        expect(unload().defaultPrevented).toBe(true);
+
+        fixture.destroy();
+
+        expect(remove).toHaveBeenCalledWith(BEFORE_UNLOAD, expect.any(Function));
+        expect(unload().defaultPrevented).toBe(false);
+      });
     });
 
     it('does not write the name of a file in the console', async () => {

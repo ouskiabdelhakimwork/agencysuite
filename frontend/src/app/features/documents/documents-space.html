@@ -75,253 +75,393 @@
         <app-notice [notice]="n" (closed)="dismissNotice()" />
       }
 
-      <nav class="breadcrumb path" [attr.aria-label]="'documents.path' | translate">
-        <ol>
-          @for (crumb of crumbs(); track crumb.folder?.id ?? 'root'; let last = $last) {
-            <li>
-              @if (last) {
-                <span class="crumb-current" aria-current="page">
-                  @if (crumb.folder; as f) {
-                    <ng-container *ngTemplateOutlet="folderName; context: { $implicit: f }" />
-                  } @else {
-                    {{ 'documents.workspace.' + type() | translate }}
-                  }
-                </span>
-              } @else {
-                <a
-                  class="crumb-link"
-                  [routerLink]="[]"
-                  [queryParams]="{ folder: crumb.folder?.id ?? null }"
-                  queryParamsHandling="merge"
-                >
-                  @if (crumb.folder; as f) {
-                    <ng-container *ngTemplateOutlet="folderName; context: { $implicit: f }" />
-                  } @else {
-                    {{ 'documents.workspace.' + type() | translate }}
-                  }
-                </a>
-              }
-            </li>
-          }
-        </ol>
-      </nav>
+      @if (view() === 'trash') {
+        <div class="folder-actions">
+          <button type="button" class="back-to-folders" (click)="showFolders()">
+            {{ 'documents.trash.back' | translate }}
+          </button>
+        </div>
+        <h2 class="trash-title">{{ 'documents.trash.title' | translate }}</h2>
+        <app-documents-trash
+          [type]="type()"
+          [workspaceId]="workspaceId()"
+          [archived]="archived()"
+        />
+      } @else {
+        <nav class="breadcrumb path" [attr.aria-label]="'documents.path' | translate">
+          <ol>
+            @for (crumb of crumbs(); track crumb.folder?.id ?? 'root'; let last = $last) {
+              <li>
+                @if (last) {
+                  <span class="crumb-current" aria-current="page">
+                    @if (crumb.folder; as f) {
+                      <ng-container *ngTemplateOutlet="folderName; context: { $implicit: f }" />
+                    } @else {
+                      {{ 'documents.workspace.' + type() | translate }}
+                    }
+                  </span>
+                } @else {
+                  <a
+                    class="crumb-link"
+                    [routerLink]="[]"
+                    [queryParams]="{ folder: crumb.folder?.id ?? null }"
+                    queryParamsHandling="merge"
+                  >
+                    @if (crumb.folder; as f) {
+                      <ng-container *ngTemplateOutlet="folderName; context: { $implicit: f }" />
+                    } @else {
+                      {{ 'documents.workspace.' + type() | translate }}
+                    }
+                  </a>
+                }
+              </li>
+            }
+          </ol>
+        </nav>
 
-      @if (children().length > 0) {
-        <ul class="folder-list" [attr.aria-label]="'documents.folders' | translate">
-          @for (f of children(); track f.id) {
-            <li>
-              <a
-                class="folder-link"
-                [routerLink]="[]"
-                [queryParams]="{ folder: f.id }"
-                queryParamsHandling="merge"
-                [attr.data-folder]="f.id"
-              >
-                <ng-container *ngTemplateOutlet="folderIcon" />
-                <span class="folder-name"
-                  ><ng-container *ngTemplateOutlet="folderName; context: { $implicit: f }"
-                /></span>
-              </a>
-            </li>
-          }
-        </ul>
-      }
-
-      @if (currentFolder()) {
-        <div class="toolbar files-toolbar">
-          @if (canWrite()) {
-            <button type="button" class="primary upload" (click)="openPicker()">
-              {{ 'documents.upload.button' | translate }}
-            </button>
-            <input
-              #fileInput
-              type="file"
-              class="file-input"
-              hidden
-              multiple
-              [attr.accept]="accept"
-              (change)="filesPicked($event)"
-            />
-            <span class="upload-hint">{{ 'documents.upload.hint' | translate }}</span>
-          }
-          @if (autoRefreshStopped()) {
-            <span class="refresh-note">{{ 'documents.autoRefresh.stopped' | translate }}</span>
-            <button type="button" class="refresh" (click)="refresh()">
-              {{ 'documents.refresh' | translate }}
+        <!-- Gestion des dossiers : creer partout, renommer / deplacer / supprimer un dossier d'utilisateur (jamais un dossier type). -->
+        <div class="folder-actions">
+          @if (canCreateFolder()) {
+            <button type="button" class="new-folder" (click)="askCreateFolder()">
+              {{
+                (currentFolder() ? 'documents.folder.newSub' : 'documents.folder.new') | translate
+              }}
             </button>
           }
+          @if (canManageFolder()) {
+            <button type="button" class="rename-folder" (click)="askRenameFolder()">
+              {{ 'documents.folder.rename.action' | translate }}
+            </button>
+            <button type="button" class="move-folder" (click)="askMoveFolder()">
+              {{ 'documents.folder.move.action' | translate }}
+            </button>
+            <button type="button" class="delete-folder" (click)="askDeleteFolder()">
+              {{ 'documents.folder.delete.action' | translate }}
+            </button>
+          }
+          <button type="button" class="open-trash view-switch" (click)="showTrash()">
+            {{ 'documents.trash.open' | translate }}
+          </button>
         </div>
 
-        @if (uploads.items().length > 0) {
-          <section class="uploads panel" [attr.aria-label]="'documents.upload.title' | translate">
-            <h3>{{ 'documents.upload.title' | translate }}</h3>
-            <ul>
-              @for (item of uploads.items(); track item.id) {
-                <li class="upload-item" [attr.data-state]="item.state">
-                  <bdi class="upload-name">{{ item.name }}</bdi>
-                  <bdi class="upload-size">{{ item.size | bytes }}</bdi>
-                  @switch (item.state) {
-                    @case ('queued') {
-                      <span class="upload-state">{{ 'documents.upload.queued' | translate }}</span>
-                    }
-                    @case ('uploading') {
-                      <progress
-                        class="meter upload-progress"
-                        max="100"
-                        [value]="progressPercent(item.progress)"
-                        [attr.aria-label]="'documents.upload.progress' | translate"
-                      ></progress>
-                      <span class="upload-state">
-                        @if (item.progress >= 1) {
-                          {{ 'documents.upload.finishing' | translate }}
-                        } @else {
-                          <bdi>{{ progressPercent(item.progress) }}%</bdi>
-                        }
-                      </span>
-                    }
-                    @case ('done') {
-                      @if (liveStatus(item); as status) {
-                        <span class="badge" [class]="statusClass(status)">{{
-                          statusKey(status) | translate
+        @if (children().length > 0) {
+          <ul class="folder-list" [attr.aria-label]="'documents.folders' | translate">
+            @for (f of children(); track f.id) {
+              <li>
+                <a
+                  class="folder-link"
+                  [routerLink]="[]"
+                  [queryParams]="{ folder: f.id }"
+                  queryParamsHandling="merge"
+                  [attr.data-folder]="f.id"
+                >
+                  <ng-container *ngTemplateOutlet="folderIcon" />
+                  <span class="folder-name"
+                    ><ng-container *ngTemplateOutlet="folderName; context: { $implicit: f }"
+                  /></span>
+                </a>
+              </li>
+            }
+          </ul>
+        }
+
+        @if (currentFolder()) {
+          <div class="toolbar files-toolbar">
+            @if (canWrite()) {
+              <button type="button" class="primary upload" (click)="openPicker()">
+                {{ 'documents.upload.button' | translate }}
+              </button>
+              <input
+                #fileInput
+                type="file"
+                class="file-input"
+                hidden
+                multiple
+                [attr.accept]="accept"
+                (change)="filesPicked($event)"
+              />
+              <span class="upload-hint">{{ 'documents.upload.hint' | translate }}</span>
+            }
+            @if (autoRefreshStopped()) {
+              <span class="refresh-note">{{ 'documents.autoRefresh.stopped' | translate }}</span>
+              <button type="button" class="refresh" (click)="refresh()">
+                {{ 'documents.refresh' | translate }}
+              </button>
+            }
+          </div>
+
+          @if (uploads.items().length > 0) {
+            <section class="uploads panel" [attr.aria-label]="'documents.upload.title' | translate">
+              <h3>{{ 'documents.upload.title' | translate }}</h3>
+              <ul>
+                @for (item of uploads.items(); track item.id) {
+                  <li class="upload-item" [attr.data-state]="item.state">
+                    <app-file-name class="upload-name" [name]="item.name" />
+                    <bdi class="upload-size">{{ item.size | bytes }}</bdi>
+                    @switch (item.state) {
+                      @case ('queued') {
+                        <span class="upload-state">{{
+                          'documents.upload.queued' | translate
                         }}</span>
                       }
-                    }
-                    @case ('cancelled') {
-                      <span class="upload-state">{{
-                        'documents.upload.cancelled' | translate
-                      }}</span>
-                    }
-                    @case ('failed') {
-                      @if (uploadMessage(item); as m) {
-                        <span class="upload-error" role="status">
-                          @if (m.detail) {
-                            {{ m.detail }}
+                      @case ('uploading') {
+                        <progress
+                          class="meter upload-progress"
+                          max="100"
+                          [value]="progressPercent(item.progress)"
+                          [attr.aria-label]="'documents.upload.progress' | translate"
+                        ></progress>
+                        <span class="upload-state">
+                          @if (item.progress >= 1) {
+                            {{ 'documents.upload.finishing' | translate }}
                           } @else {
-                            {{ m.key ?? '' | translate: m.params }}
+                            <bdi>{{ progressPercent(item.progress) }}%</bdi>
                           }
                         </span>
                       }
-                    }
-                  }
-                  @if (item.state === 'queued' || item.state === 'uploading') {
-                    <button type="button" class="cancel-upload" (click)="uploads.cancel(item.id)">
-                      {{ 'common.cancel' | translate }}
-                    </button>
-                  } @else {
-                    <button type="button" class="dismiss-upload" (click)="uploads.dismiss(item.id)">
-                      {{ 'common.close' | translate }}
-                    </button>
-                  }
-                </li>
-              }
-            </ul>
-          </section>
-        }
-
-        @switch (filesState()) {
-          @case ('loading') {
-            <span
-              class="spinner"
-              role="status"
-              [attr.aria-label]="'common.loading' | translate"
-            ></span>
-          }
-          @case ('error') {
-            <div class="load-error" role="alert">
-              <span>{{ 'documents.filesLoadError' | translate }}</span>
-              <button type="button" class="retry" (click)="retryFiles()">
-                {{ 'common.retry' | translate }}
-              </button>
-            </div>
-          }
-          @case ('ready') {
-            @if (files(); as page) {
-              @if (page.items.length === 0) {
-                <p class="empty empty-folder">
-                  {{
-                    (children().length === 0 ? 'documents.empty.folder' : 'documents.empty.files')
-                      | translate
-                  }}
-                </p>
-              } @else {
-                <div class="table-wrapper">
-                  <table class="files">
-                    <thead>
-                      <tr>
-                        <th scope="col">{{ 'documents.columns.name' | translate }}</th>
-                        <th scope="col" class="num">{{ 'documents.columns.size' | translate }}</th>
-                        <th scope="col">{{ 'documents.columns.date' | translate }}</th>
-                        <th scope="col">{{ 'documents.columns.author' | translate }}</th>
-                        <th scope="col">{{ 'documents.columns.status' | translate }}</th>
-                        <th scope="col">{{ 'common.list.actions' | translate }}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      @for (file of page.items; track file.id) {
-                        <tr [attr.data-id]="file.id">
-                          <td class="name">
-                            <bdi class="file-name">{{ file.name }}</bdi>
-                          </td>
-                          <td class="num size">
-                            <bdi>{{ file.size | bytes }}</bdi>
-                          </td>
-                          <td class="date">
-                            <bdi>{{ file.createdAt | date: dateFormat : undefined : lang() }}</bdi>
-                          </td>
-                          <td class="author"><app-owner-name [userId]="file.createdBy" /></td>
-                          <td class="status">
-                            <span class="badge" [class]="statusClass(file.status)">{{
-                              statusKey(file.status) | translate
-                            }}</span>
-                            @if (file.status === 'INFECTED') {
-                              <span class="status-note infected-note">{{
-                                'documents.infectedNote' | translate
-                              }}</span>
-                            }
-                          </td>
-                          <td class="actions">
-                            @if (file.status === 'CLEAN') {
-                              <button
-                                type="button"
-                                class="download"
-                                [disabled]="downloading().has(file.id)"
-                                (click)="download(file)"
-                              >
-                                {{ 'documents.download.action' | translate }}
-                                <span class="sr-only"
-                                  ><bdi>{{ file.name }}</bdi></span
-                                >
-                              </button>
-                            }
-                            @if (canRescan(file)) {
-                              <button type="button" class="rescan" (click)="rescan(file)">
-                                {{ 'documents.rescan.action' | translate }}
-                                <span class="sr-only"
-                                  ><bdi>{{ file.name }}</bdi></span
-                                >
-                              </button>
-                            }
-                          </td>
-                        </tr>
+                      @case ('done') {
+                        @if (liveStatus(item); as status) {
+                          <span class="badge" [class]="statusClass(status)">{{
+                            statusKey(status) | translate
+                          }}</span>
+                        }
                       }
-                    </tbody>
-                  </table>
-                </div>
-                <app-pagination
-                  [page]="page.page"
-                  [totalPages]="page.totalPages"
-                  [total]="page.totalElements"
-                  (pageChange)="goTo($event)"
-                />
+                      @case ('cancelled') {
+                        <span class="upload-state">{{
+                          'documents.upload.cancelled' | translate
+                        }}</span>
+                      }
+                      @case ('failed') {
+                        @if (uploadMessage(item); as m) {
+                          <span class="upload-error" role="status">
+                            @if (m.detail) {
+                              {{ m.detail }}
+                            } @else {
+                              {{ m.key ?? '' | translate: m.params }}
+                            }
+                          </span>
+                        }
+                      }
+                    }
+                    @if (item.state === 'queued' || item.state === 'uploading') {
+                      <button type="button" class="cancel-upload" (click)="uploads.cancel(item.id)">
+                        {{ 'common.cancel' | translate }}
+                      </button>
+                    } @else {
+                      <button
+                        type="button"
+                        class="dismiss-upload"
+                        (click)="uploads.dismiss(item.id)"
+                      >
+                        {{ 'common.close' | translate }}
+                      </button>
+                    }
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+
+          @switch (filesState()) {
+            @case ('loading') {
+              <span
+                class="spinner"
+                role="status"
+                [attr.aria-label]="'common.loading' | translate"
+              ></span>
+            }
+            @case ('error') {
+              <div class="load-error" role="alert">
+                <span>{{ 'documents.filesLoadError' | translate }}</span>
+                <button type="button" class="retry" (click)="retryFiles()">
+                  {{ 'common.retry' | translate }}
+                </button>
+              </div>
+            }
+            @case ('ready') {
+              @if (files(); as page) {
+                @if (page.items.length === 0) {
+                  <p class="empty empty-folder">
+                    {{
+                      (children().length === 0 ? 'documents.empty.folder' : 'documents.empty.files')
+                        | translate
+                    }}
+                  </p>
+                } @else {
+                  <div class="table-wrapper">
+                    <table class="files">
+                      <thead>
+                        <tr>
+                          <th scope="col">{{ 'documents.columns.name' | translate }}</th>
+                          <th scope="col" class="num">
+                            {{ 'documents.columns.size' | translate }}
+                          </th>
+                          <th scope="col">{{ 'documents.columns.date' | translate }}</th>
+                          <th scope="col">{{ 'documents.columns.author' | translate }}</th>
+                          <th scope="col">{{ 'documents.columns.status' | translate }}</th>
+                          <th scope="col">{{ 'common.list.actions' | translate }}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (file of page.items; track file.id) {
+                          <tr [attr.data-id]="file.id">
+                            <td class="name">
+                              <app-file-name [name]="file.name" />
+                            </td>
+                            <td class="num size">
+                              <bdi>{{ file.size | bytes }}</bdi>
+                            </td>
+                            <td class="date">
+                              <bdi>{{
+                                file.createdAt | date: dateFormat : undefined : lang()
+                              }}</bdi>
+                            </td>
+                            <td class="author"><app-owner-name [userId]="file.createdBy" /></td>
+                            <td class="status">
+                              <span class="badge" [class]="statusClass(file.status)">{{
+                                statusKey(file.status) | translate
+                              }}</span>
+                              @if (file.status === 'INFECTED') {
+                                <span class="status-note infected-note">{{
+                                  'documents.infectedNote' | translate
+                                }}</span>
+                              }
+                            </td>
+                            <td class="actions">
+                              <div class="row-actions">
+                                @if (file.status === 'CLEAN') {
+                                  <button
+                                    type="button"
+                                    class="download"
+                                    [disabled]="downloading().has(file.id)"
+                                    (click)="download(file)"
+                                  >
+                                    {{ 'documents.download.action' | translate }}
+                                    <span class="sr-only"
+                                      ><bdi>{{ file.name }}</bdi></span
+                                    >
+                                  </button>
+                                }
+                                @if (canRescan(file)) {
+                                  <button type="button" class="rescan" (click)="rescan(file)">
+                                    {{ 'documents.rescan.action' | translate }}
+                                    <span class="sr-only"
+                                      ><bdi>{{ file.name }}</bdi></span
+                                    >
+                                  </button>
+                                }
+                                @if (canWrite()) {
+                                  <button
+                                    type="button"
+                                    class="rename"
+                                    (click)="askRenameFile(file)"
+                                  >
+                                    {{ 'documents.file.rename.action' | translate }}
+                                    <span class="sr-only"
+                                      ><bdi>{{ file.name }}</bdi></span
+                                    >
+                                  </button>
+                                  <button type="button" class="move" (click)="askMoveFile(file)">
+                                    {{ 'documents.file.move.action' | translate }}
+                                    <span class="sr-only"
+                                      ><bdi>{{ file.name }}</bdi></span
+                                    >
+                                  </button>
+                                }
+                                @if (canTrash(file)) {
+                                  <button type="button" class="trash" (click)="askTrashFile(file)">
+                                    {{ 'documents.file.trash.action' | translate }}
+                                    <span class="sr-only"
+                                      ><bdi>{{ file.name }}</bdi></span
+                                    >
+                                  </button>
+                                }
+                              </div>
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                  <app-pagination
+                    [page]="page.page"
+                    [totalPages]="page.totalPages"
+                    [total]="page.totalElements"
+                    (pageChange)="goTo($event)"
+                  />
+                }
               }
             }
           }
+        } @else if (children().length === 0) {
+          <p class="empty empty-root">{{ 'documents.empty.root' | translate }}</p>
+        } @else {
+          <p class="empty root-hint">{{ 'documents.rootHint' | translate }}</p>
         }
-      } @else if (children().length === 0) {
-        <p class="empty empty-root">{{ 'documents.empty.root' | translate }}</p>
-      } @else {
-        <p class="empty root-hint">{{ 'documents.rootHint' | translate }}</p>
       }
     }
   }
 </section>
+
+<!-- Dialogues : hors de la zone de depot (deposer un fichier sur un dialogue ne depose rien). -->
+@if (nameDialog(); as n) {
+  <app-name-dialog
+    [titleKey]="n.titleKey"
+    [labelKey]="n.labelKey"
+    [confirmKey]="n.confirmKey"
+    [initial]="n.initial"
+    [extension]="n.extension"
+    [busy]="dialogBusy()"
+    [error]="dialogError()"
+    (submitted)="submitName($event)"
+    (cancelled)="closeDialog()"
+  />
+}
+@if (pickerDialog(); as p) {
+  <app-folder-picker
+    [titleKey]="p.titleKey"
+    [subject]="p.subject"
+    [subjectIsFile]="p.subjectIsFile"
+    [workspaceType]="type()"
+    [folders]="allFolders()"
+    [excluded]="movingFolderExclusions()"
+    [current]="p.current"
+    [allowRoot]="p.allowRoot"
+    [busy]="dialogBusy()"
+    [error]="dialogError()"
+    (picked)="submitPick($event)"
+    (cancelled)="closeDialog()"
+  />
+}
+@if (dialog(); as d) {
+  @if (d.kind === 'trash-file') {
+    <app-confirm-dialog
+      titleKey="documents.file.trash.title"
+      messageKey="documents.file.trash.message"
+      confirmKey="documents.file.trash.confirm"
+      [subject]="d.file.name"
+      [subjectIsFile]="true"
+      (confirmed)="confirmDialog()"
+      (cancelled)="closeDialog()"
+    />
+  } @else if (d.kind === 'delete-folder') {
+    <app-confirm-dialog
+      titleKey="documents.folder.delete.title"
+      messageKey="documents.folder.delete.message"
+      confirmKey="documents.folder.delete.confirm"
+      [subject]="d.folder.name"
+      (confirmed)="confirmDialog()"
+      (cancelled)="closeDialog()"
+    />
+  }
+}
+@if (leaving()) {
+  <app-confirm-dialog
+    titleKey="documents.leave.title"
+    messageKey="documents.leave.message"
+    confirmKey="documents.leave.confirm"
+    cancelKey="documents.leave.stay"
+    (confirmed)="leave()"
+    (cancelled)="stay()"
+  />
+}

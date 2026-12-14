@@ -7,6 +7,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { routes } from './app.routes';
 import { AuthService, AuthState } from './core/auth/auth.service';
+import { leaveWithUploads } from './features/documents/leave-guard';
 
 /** Table des routes reelle : la garde de connexion passe avant celles des modules. */
 describe('routes', () => {
@@ -176,6 +177,25 @@ describe('routes', () => {
     // Appels de la liste, annules a la destruction de la page par navigate().
     http.match('/api/v1/team');
     http.match((r) => r.url === '/api/v1/customers');
+  });
+
+  it.each(['documents', 'customers/:id', 'travelers/:id'])(
+    'guards the exit of /%s: an upload in progress is never lost without a question',
+    (path) => {
+      const app = routes.find((route) => route.path === '' && route.children);
+      const route = app?.children?.find((child) => child.path === path);
+
+      expect(route?.canDeactivate).toEqual([leaveWithUploads]);
+    },
+  );
+
+  it('does not guard the exit of the other screens', () => {
+    const app = routes.find((route) => route.path === '' && route.children);
+    const guarded = (app?.children ?? [])
+      .filter((child) => child.canDeactivate !== undefined)
+      .map((child) => child.path);
+
+    expect(guarded).toEqual(['customers/:id', 'travelers/:id', 'documents']);
   });
 
   it('opens an enabled module once signed in', async () => {

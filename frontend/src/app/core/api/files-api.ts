@@ -70,6 +70,17 @@ export interface FileResponse {
   readonly deletedBy: string | null;
 }
 
+/**
+ * Fichier remis dans son dossier (record RestoredFileResponse) : `folder` est le dossier ou il est revenu
+ * (son dossier d'origine, ou Divers / Identite si celui-ci a ete supprime) et `renamed` est vrai si son
+ * nom a recu un suffixe « (2) » parce que le dossier avait deja un fichier de ce nom.
+ */
+export interface RestoredFileResponse {
+  readonly file: FileResponse;
+  readonly folder: FolderResponse;
+  readonly renamed: boolean;
+}
+
 /** Espace utilise et quota, en octets (record UsageResponse). `usedBytes` compte la corbeille. */
 export interface UsageResponse {
   readonly usedBytes: number;
@@ -84,6 +95,12 @@ export interface FileListQuery {
   readonly page?: number;
   readonly size?: number;
   readonly sort?: FileSort;
+}
+
+/** Pagination de la corbeille (le serveur la trie : les plus recents d'abord). */
+export interface TrashQuery {
+  readonly page?: number;
+  readonly size?: number;
 }
 
 /** Evenement d'un envoi : progression (octets), puis la fiche du fichier cree (status PENDING). */
@@ -108,6 +125,15 @@ export function fileNameHeader(name: string): string {
   return `UTF-8''${encoded}`;
 }
 
+/** Racine des appels d'un espace : `/workspaces/internal` ou `/workspaces/<type>/<id>`. */
+function workspaceUrl(workspace: Workspace): string {
+  const path =
+    workspace.type === 'internal'
+      ? 'internal'
+      : `${workspace.type}/${encodeURIComponent(workspace.id ?? '')}`;
+  return `${BASE}/workspaces/${path}`;
+}
+
 @Injectable({ providedIn: 'root' })
 export class FilesApi {
   private readonly http = inject(HttpClient);
@@ -117,11 +143,41 @@ export class FilesApi {
    * arborescence type la premiere fois. Sans identity.read, les dossiers sensibles n'y figurent pas.
    */
   folders(workspace: Workspace): Observable<FolderResponse[]> {
-    const path =
-      workspace.type === 'internal'
-        ? 'internal'
-        : `${workspace.type}/${encodeURIComponent(workspace.id ?? '')}`;
-    return this.http.get<FolderResponse[]>(`${BASE}/workspaces/${path}/folders`);
+    return this.http.get<FolderResponse[]>(`${workspaceUrl(workspace)}/folders`);
+  }
+
+  // --- Dossiers : creer, renommer, deplacer, supprimer ----------------------------------------------
+
+  /** Cree un dossier a la racine de l'espace. */
+  createFolder(workspace: Workspace, name: string): Observable<FolderResponse> {
+    return this.http.post<FolderResponse>(`${workspaceUrl(workspace)}/folders`, { name });
+  }
+
+  /** Cree un sous-dossier (profondeur maximale 5, verifiee par le serveur). */
+  createSubfolder(parentId: string, name: string): Observable<FolderResponse> {
+    return this.http.post<FolderResponse>(
+      `${BASE}/folders/${encodeURIComponent(parentId)}/folders`,
+      {
+        name,
+      },
+    );
+  }
+
+  /** Renomme un dossier (jamais un dossier type : 409 system-folder-locked). */
+  renameFolder(id: string, name: string): Observable<FolderResponse> {
+    return this.http.patch<FolderResponse>(`${BASE}/folders/${encodeURIComponent(id)}`, { name });
+  }
+
+  /** Deplace un dossier dans le meme espace ; `parentId` nul : a la racine de l'espace. */
+  moveFolder(id: string, parentId: string | null): Observable<FolderResponse> {
+    return this.http.post<FolderResponse>(`${BASE}/folders/${encodeURIComponent(id)}/move`, {
+      parentId,
+    });
+  }
+
+  /** Supprime un dossier vide (409 folder-not-empty sinon). */
+  deleteFolder(id: string): Observable<void> {
+    return this.http.delete<void>(`${BASE}/folders/${encodeURIComponent(id)}`);
   }
 
   /** Fichiers d'un dossier hors corbeille ; les envois en cours ne sont pas listes. */
@@ -187,5 +243,42 @@ export class FilesApi {
   /** Relance l'analyse d'un fichier SCAN_FAILED (auteur ou files.manage) : il repasse en PENDING. */
   rescan(id: string): Observable<FileResponse> {
     return this.http.post<FileResponse>(`${BASE}/files/${encodeURIComponent(id)}/rescan`, null);
+  }
+
+  // --- Fichiers : renommer, deplacer, corbeille -------------------------------------------------------
+
+  /** Renomme un fichier ; l'extension doit rester coherente avec le contenu (415 sinon). */
+  renameFile(id: string, name: string): Observable<FileResponse> {
+    return this.http.patch<FileResponse>(`${BASE}/files/${encodeURIComponent(id)}`, { name });
+  }
+
+  /** Deplace un fichier dans un autre dossier du meme espace. */
+  moveFile(id: string, folderId: string): Observable<FileResponse> {
+    return this.http.post<FileResponse>(`${BASE}/files/${encodeURIComponent(id)}/move`, {
+      folderId,
+    });
+  }
+
+  /** Met un fichier a la corbeille (auteur ou files.manage). */
+  deleteFile(id: string): Observable<void> {
+    return this.http.delete<void>(`${BASE}/files/${encodeURIComponent(id)}`);
+  }
+
+  /** Sort un fichier de la corbeille (auteur ou files.manage) : la reponse dit ou il est revenu. */
+  restoreFile(id: string): Observable<RestoredFileResponse> {
+    return this.http.post<RestoredFileResponse>(
+      `${BASE}/files/${encodeURIComponent(id)}/restore`,
+      null,
+    );
+  }
+
+  /** Corbeille de l'espace : fichiers supprimes (`deletedAt`, `deletedBy`), les plus recents d'abord. */
+  trash(workspace: Workspace, query: TrashQuery = {}): Observable<PageResponse<FileResponse>> {
+    const params = new HttpParams()
+      .set('page', query.page ?? 0)
+      .set('size', query.size ?? FILES_PAGE_SIZE);
+    return this.http.get<PageResponse<FileResponse>>(`${workspaceUrl(workspace)}/trash`, {
+      params,
+    });
   }
 }

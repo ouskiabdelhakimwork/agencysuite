@@ -57,6 +57,20 @@ describe('AuditApi', () => {
       'PRODUCT_ARCHIVED',
       'PRODUCT_RESTORED',
       'REQUEST_STATUS_CHANGED',
+      'AGENCY_KEYS_DESTROYED',
+      'FILE_UPLOADED',
+      'FILE_DOWNLOADED',
+      'FILE_INFECTED',
+      'FILE_RENAMED',
+      'FILE_MOVED',
+      'FILE_DELETED',
+      'FILE_RESTORED',
+      'FILE_PURGED',
+      'FILE_RESCAN_REQUESTED',
+      'FOLDER_CREATED',
+      'FOLDER_RENAMED',
+      'FOLDER_MOVED',
+      'FOLDER_DELETED',
     ]);
   });
 });

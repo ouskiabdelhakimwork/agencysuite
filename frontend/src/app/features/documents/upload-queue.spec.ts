@@ -235,6 +235,37 @@ describe('UploadQueue', () => {
 
       expect(streams.map((s) => s.unsubscribed)).toEqual([true, true]);
     });
+
+    describe('cancelAll (the user confirmed that they leave)', () => {
+      it('interrupts the uploads in progress and drops the ones still waiting, none of them being sent', () => {
+        queue.enqueue([pdf('a.pdf'), pdf('b.pdf'), pdf('c.pdf'), pdf('d.pdf')], FOLDER, NO_LIMIT);
+        expect(states()).toEqual(['uploading', 'uploading', 'queued', 'queued']);
+
+        queue.cancelAll();
+
+        expect(streams.map((s) => s.unsubscribed)).toEqual([true, true]);
+        expect(states()).toEqual(['cancelled', 'cancelled', 'cancelled', 'cancelled']);
+        // Annuler un envoi en cours ne doit pas faire partir le suivant
+        expect(streams).toHaveLength(2);
+        expect(queue.active()).toBe(false);
+      });
+
+      it('leaves the finished and the failed lines as they are', () => {
+        queue.enqueue([pdf('a.pdf'), pdf('b.pdf'), pdf('c.svg')], FOLDER, NO_LIMIT);
+        streams[0].subject.next({ kind: 'done', file: created('a.pdf', 10) });
+
+        queue.cancelAll();
+
+        expect(states()).toEqual(['done', 'cancelled', 'failed']);
+      });
+
+      it('does nothing when nothing is in progress', () => {
+        queue.cancelAll();
+
+        expect(items()).toEqual([]);
+        expect(queue.active()).toBe(false);
+      });
+    });
   });
 
   describe('errors of the server', () => {
