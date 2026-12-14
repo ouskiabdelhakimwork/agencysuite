@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
@@ -26,18 +25,12 @@ import {
   RequestsApi,
   isRequestSort,
 } from '../../core/api/requests-api';
+import { DateTime } from '../../core/i18n/date-time';
 import { LanguageService } from '../../core/i18n/language.service';
 import { OwnerName } from '../../core/ui/owner-name';
 import { Pagination } from '../../core/ui/pagination';
 import { LoadState, fieldValue } from '../crm-shared';
-import {
-  NEED_DATE_FORMAT,
-  RequestsState,
-  channelKey,
-  needDates,
-  peopleText,
-  statusKey,
-} from './requests-shared';
+import { RequestsState, channelKey, needDates, peopleText, statusKey } from './requests-shared';
 
 /** Libelles des tris. */
 export const REQUEST_SORT_KEYS: Readonly<Record<RequestSort, string>> = {
@@ -53,7 +46,7 @@ export const REQUEST_SORT_KEYS: Readonly<Record<RequestSort, string>> = {
  */
 @Component({
   selector: 'app-request-list',
-  imports: [RouterLink, TranslatePipe, DatePipe, Pagination, OwnerName],
+  imports: [RouterLink, TranslatePipe, DateTime, Pagination, OwnerName],
   templateUrl: './request-list.html',
   styleUrls: ['../admin-page.scss', '../crm-page.scss', './request-status.scss'],
   styles: `
@@ -92,7 +85,6 @@ export class RequestList {
   protected readonly channelKey = channelKey;
   protected readonly peopleText = peopleText;
   protected readonly fieldValue = fieldValue;
-  protected readonly createdFormat = NEED_DATE_FORMAT;
   protected readonly lang = computed(() => this.language.current().code);
 
   protected readonly loadState = signal<LoadState>('loading');

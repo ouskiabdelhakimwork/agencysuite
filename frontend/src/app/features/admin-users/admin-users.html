@@ -222,7 +222,7 @@
                   </td>
                   <td class="last-login">
                     @if (u.lastLoginAt) {
-                      <bdi>{{ u.lastLoginAt | date: dateFormat : undefined : lang() }}</bdi>
+                      <app-date-time [value]="u.lastLoginAt" />
                     } @else {
                       {{ 'admin.users.never' | translate }}
                     }

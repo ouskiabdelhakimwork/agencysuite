@@ -1,4 +1,4 @@
-import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
@@ -31,8 +31,8 @@ import { CurrentUserService } from '../../core/auth/current-user.service';
 import { problemCode } from '../../core/http/problem';
 import { SERVER_ERROR } from '../../core/http/server-errors';
 import { DEFAULT_CURRENCY, currencyOptionsWith } from '../../core/i18n/currencies';
+import { DateTime, formatDateValue } from '../../core/i18n/date-time';
 import { LanguageService } from '../../core/i18n/language.service';
-import { DATE_TIME_FORMAT } from '../../core/i18n/locale-data';
 import {
   AMOUNT_ERROR_KEYS,
   AMOUNT_ERRORS,
@@ -124,7 +124,7 @@ function returnAfterDeparture(control: AbstractControl): ValidationErrors | null
     RouterLink,
     NgTemplateOutlet,
     TranslatePipe,
-    DatePipe,
+    DateTime,
     ConfirmDialog,
     FieldError,
     NoticeBanner,
@@ -148,7 +148,6 @@ export class RequestDetail {
 
   protected readonly channels = REQUEST_CHANNELS;
   protected readonly sources = CUSTOMER_SOURCES;
-  protected readonly dateFormat = DATE_TIME_FORMAT;
   protected readonly dateErrors = DATE_ERRORS;
   protected readonly peopleErrors = PEOPLE_ERRORS;
   protected readonly budgetErrors = AMOUNT_ERROR_KEYS;
@@ -253,6 +252,11 @@ export class RequestDetail {
 
   protected age(r: RequestResponse): string {
     return relativeAge(r.statusChangedAt, Date.now(), this.lang());
+  }
+
+  /** Date et heure exactes du changement de statut, pour l'infobulle (un attribut ne prend qu'une chaine). */
+  protected statusChangedTitle(r: RequestResponse): string {
+    return formatDateValue(r.statusChangedAt, this.lang(), 'dateTime');
   }
 
   // --- Chargement --------------------------------------------------------------------------

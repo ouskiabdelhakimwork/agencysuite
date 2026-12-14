@@ -1,4 +1,3 @@
-import { DatePipe, formatDate } from '@angular/common';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -22,7 +21,8 @@ import {
   rateOverlap,
 } from '../../core/api/rates-api';
 import { currencyOptionsWith } from '../../core/i18n/currencies';
-import { LanguageService } from '../../core/i18n/language.service';
+import { DateTime, formatDateValue } from '../../core/i18n/date-time';
+import { LangCode, LanguageService } from '../../core/i18n/language.service';
 import {
   AMOUNT_ERROR_KEYS,
   Money,
@@ -47,9 +47,6 @@ import { rateBasisKey } from '../suppliers/supplier-shared';
 
 /** Longueur maximale du libelle (CreateRateRequest.label). */
 export const RATE_LABEL_MAX_LENGTH = 100;
-
-/** Format des dates de periode (DatePipe et formatDate, locales enregistrees). */
-const PERIOD_FORMAT = 'mediumDate';
 
 /** Groupe du tableau : une base, ses tarifs par debut de validite. */
 export interface RateGroup {
@@ -85,14 +82,15 @@ export function groupRates(rates: readonly RateResponse[]): RateGroup[] {
  * le serveur (raison traduite), sinon les messages habituels (conflit de version, detail du
  * serveur).
  */
-export function rateError(error: unknown, lang: string, currency: string): CrmMessage {
+export function rateError(error: unknown, lang: LangCode, currency: string): CrmMessage {
   const overlap = rateOverlap(error);
   if (overlap) {
+    // Chaines : parametres d'un message traduit.
     return {
       key: 'suppliers.rates.overlap',
       params: {
-        from: formatDate(overlap.validFrom, PERIOD_FORMAT, lang),
-        to: formatDate(overlap.validTo, PERIOD_FORMAT, lang),
+        from: formatDateValue(overlap.validFrom, lang, 'date'),
+        to: formatDateValue(overlap.validTo, lang, 'date'),
       },
     };
   }
@@ -134,7 +132,7 @@ type Editing = { readonly mode: 'new' } | { readonly mode: 'edit'; readonly rate
  */
 @Component({
   selector: 'app-product-rates',
-  imports: [ReactiveFormsModule, TranslatePipe, DatePipe, ConfirmDialog, FieldError, NoticeBanner],
+  imports: [ReactiveFormsModule, TranslatePipe, DateTime, ConfirmDialog, FieldError, NoticeBanner],
   host: { class: 'embedded' },
   templateUrl: './product-rates.html',
   styleUrls: ['../admin-page.scss', '../crm-page.scss', './product-rates.scss'],
@@ -153,7 +151,6 @@ export class ProductRates {
   protected readonly bases = RATE_BASES;
   protected readonly basisKey = rateBasisKey;
   protected readonly fieldValue = fieldValue;
-  protected readonly periodFormat = PERIOD_FORMAT;
   protected readonly amountErrors = AMOUNT_ERROR_KEYS;
   protected readonly periodErrors = PERIOD_ERRORS;
   protected readonly lang = computed(() => this.language.current().code);
@@ -342,10 +339,10 @@ export class ProductRates {
     await this.change(rate, (p, r) => this.api.restore(p, r), 'suppliers.rates.restoredDone');
   }
 
-  /** Sujet de la confirmation d'archivage : base et periode. */
+  /** Sujet de la confirmation d'archivage : la periode (une chaine, parametre du message du dialogue). */
   protected archiveSubject(rate: RateResponse): string {
     const lang = this.lang();
-    return `${formatDate(rate.validFrom, PERIOD_FORMAT, lang)} – ${formatDate(rate.validTo, PERIOD_FORMAT, lang)}`;
+    return `${formatDateValue(rate.validFrom, lang, 'date')} – ${formatDateValue(rate.validTo, lang, 'date')}`;
   }
 
   protected dismissNotice(): void {

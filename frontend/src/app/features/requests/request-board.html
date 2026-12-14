@@ -96,9 +96,7 @@
                 >
               }
               <span class="card-channel">{{ channelKey(item.channel) | translate }}</span>
-              <span
-                class="card-age"
-                [attr.title]="item.statusChangedAt | date: dateFormat : undefined : lang()"
+              <span class="card-age" [attr.title]="statusChangedTitle(item)"
                 ><bdi>{{ age(item) }}</bdi></span
               >
             </span>

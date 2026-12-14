@@ -48,7 +48,7 @@
                       <bdi>{{ dates(item) || '—' }}</bdi>
                     </td>
                     <td class="created">
-                      <bdi>{{ item.createdAt | date: createdFormat : undefined : lang() }}</bdi>
+                      <app-date-time [value]="item.createdAt" mode="date" />
                     </td>
                   </tr>
                 }

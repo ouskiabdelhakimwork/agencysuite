@@ -1,4 +1,4 @@
-import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -18,8 +18,8 @@ import {
 } from '../../core/api/customers-api';
 import { CurrentUserService } from '../../core/auth/current-user.service';
 import { countryName, countryOptions } from '../../core/i18n/countries';
+import { DateTime } from '../../core/i18n/date-time';
 import { LanguageService, SUPPORTED_LANGUAGES } from '../../core/i18n/language.service';
-import { DATE_TIME_FORMAT } from '../../core/i18n/locale-data';
 import { TeamDirectory } from '../../core/team/team-directory.service';
 import { ConfirmDialog } from '../../core/ui/confirm-dialog';
 import { DuplicateDialog } from '../../core/ui/duplicate-dialog';
@@ -82,7 +82,7 @@ const DOCUMENTS_TAB = 'documents';
     RouterLink,
     NgTemplateOutlet,
     TranslatePipe,
-    DatePipe,
+    DateTime,
     ConfirmDialog,
     DuplicateDialog,
     FieldError,
@@ -111,7 +111,6 @@ export class CustomerDetail implements LeavesWithUploads {
   protected readonly types = CUSTOMER_TYPES;
   protected readonly sources = CUSTOMER_SOURCES;
   protected readonly locales = SUPPORTED_LANGUAGES;
-  protected readonly dateFormat = DATE_TIME_FORMAT;
   protected readonly lang = computed(() => this.language.current().code);
   protected readonly countries = computed(() => countryOptions(this.lang()));
 

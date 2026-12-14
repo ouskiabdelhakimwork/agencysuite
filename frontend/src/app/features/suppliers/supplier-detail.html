@@ -147,13 +147,13 @@
                 <div>
                   <dt>{{ 'common.fields.createdAt' | translate }}</dt>
                   <dd>
-                    <bdi>{{ s.createdAt | date: dateFormat : undefined : lang() }}</bdi>
+                    <app-date-time [value]="s.createdAt" />
                   </dd>
                 </div>
                 <div>
                   <dt>{{ 'common.fields.updatedAt' | translate }}</dt>
                   <dd>
-                    <bdi>{{ s.updatedAt | date: dateFormat : undefined : lang() }}</bdi>
+                    <app-date-time [value]="s.updatedAt" />
                   </dd>
                 </div>
                 <div class="wide">

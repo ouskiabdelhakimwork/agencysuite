@@ -6,7 +6,6 @@ import {
   CdkDropListGroup,
   DragStartDelay,
 } from '@angular/cdk/drag-drop';
-import { DatePipe } from '@angular/common';
 import {
   Component,
   ElementRef,
@@ -30,8 +29,8 @@ import {
   statusTransition,
 } from '../../core/api/requests-api';
 import { problemCode } from '../../core/http/problem';
+import { formatDateValue } from '../../core/i18n/date-time';
 import { LanguageService } from '../../core/i18n/language.service';
-import { DATE_TIME_FORMAT } from '../../core/i18n/locale-data';
 import { Money, formatMoney } from '../../core/money/money';
 import { TeamDirectory } from '../../core/team/team-directory.service';
 import { ConfirmDialog } from '../../core/ui/confirm-dialog';
@@ -101,7 +100,6 @@ function emptyColumn(status: RequestStatus): BoardColumn {
   imports: [
     RouterLink,
     TranslatePipe,
-    DatePipe,
     Dir,
     CdkDropListGroup,
     CdkDropList,
@@ -125,7 +123,6 @@ export class RequestBoard {
   readonly filters = input.required<RequestFilters>();
   readonly canWrite = input(false);
 
-  protected readonly dateFormat = DATE_TIME_FORMAT;
   protected readonly dragDelay = DRAG_START_DELAY;
   protected readonly columnKey = columnKey;
   protected readonly channelKey = channelKey;
@@ -202,6 +199,11 @@ export class RequestBoard {
 
   protected age(item: RequestItem): string {
     return relativeAge(item.statusChangedAt, Date.now(), this.lang());
+  }
+
+  /** Date et heure exactes du changement de statut, pour l'infobulle (un attribut ne prend qu'une chaine). */
+  protected statusChangedTitle(item: RequestItem): string {
+    return formatDateValue(item.statusChangedAt, this.lang(), 'dateTime');
   }
 
   /** Initiales et nom du responsable ; null sans responsable (ou annuaire indisponible). */

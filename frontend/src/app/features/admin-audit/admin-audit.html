@@ -34,7 +34,7 @@
               @for (row of rows(); track row.id) {
                 <tr>
                   <td class="date">
-                    <bdi>{{ row.occurredAt | date: dateFormat : undefined : lang() }}</bdi>
+                    <app-date-time [value]="row.occurredAt" />
                   </td>
                   <td class="actor">
                     @if (isName(row.actor)) {

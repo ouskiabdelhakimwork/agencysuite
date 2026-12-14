@@ -135,7 +135,7 @@
                   <dt>{{ 'crm.travelers.fields.birthDate' | translate }}</dt>
                   <dd class="value-birth-date">
                     @if (t.birthDate) {
-                      <bdi>{{ t.birthDate | date: 'mediumDate' : undefined : lang() }}</bdi>
+                      <app-date-time [value]="t.birthDate" mode="date" />
                     } @else if (t.birthDateHidden) {
                       {{ 'crm.hidden' | translate }}
                     } @else {
@@ -192,13 +192,13 @@
                 <div>
                   <dt>{{ 'common.fields.createdAt' | translate }}</dt>
                   <dd>
-                    <bdi>{{ t.createdAt | date: dateFormat : undefined : lang() }}</bdi>
+                    <app-date-time [value]="t.createdAt" />
                   </dd>
                 </div>
                 <div>
                   <dt>{{ 'common.fields.updatedAt' | translate }}</dt>
                   <dd>
-                    <bdi>{{ t.updatedAt | date: dateFormat : undefined : lang() }}</bdi>
+                    <app-date-time [value]="t.updatedAt" />
                   </dd>
                 </div>
                 <div class="wide">

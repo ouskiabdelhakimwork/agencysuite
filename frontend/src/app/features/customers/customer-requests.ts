@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -6,10 +5,11 @@ import { firstValueFrom } from 'rxjs';
 import { PageResponse } from '../../core/api/crm';
 import { CustomerResponse } from '../../core/api/customers-api';
 import { RequestItem, RequestsApi } from '../../core/api/requests-api';
+import { DateTime } from '../../core/i18n/date-time';
 import { LanguageService } from '../../core/i18n/language.service';
 import { Pagination } from '../../core/ui/pagination';
 import { LoadState } from '../crm-shared';
-import { NEED_DATE_FORMAT, needDates, statusKey } from '../requests/requests-shared';
+import { needDates, statusKey } from '../requests/requests-shared';
 
 /**
  * Onglet « Demandes » d'un client : ses demandes (`GET /api/v1/requests?customerId=`), les plus
@@ -18,7 +18,7 @@ import { NEED_DATE_FORMAT, needDates, statusKey } from '../requests/requests-sha
  */
 @Component({
   selector: 'app-customer-requests',
-  imports: [RouterLink, TranslatePipe, DatePipe, Pagination],
+  imports: [RouterLink, TranslatePipe, DateTime, Pagination],
   host: { class: 'embedded' },
   templateUrl: './customer-requests.html',
   styleUrls: ['../admin-page.scss', '../crm-page.scss', '../requests/request-status.scss'],
@@ -35,7 +35,6 @@ export class CustomerRequests {
   protected readonly canCreate = computed(() => this.canWrite() && !this.customer().archived);
   protected readonly lang = computed(() => this.language.current().code);
   protected readonly statusKey = statusKey;
-  protected readonly createdFormat = NEED_DATE_FORMAT;
 
   protected readonly state = signal<LoadState>('loading');
   protected readonly result = signal<PageResponse<RequestItem> | null>(null);

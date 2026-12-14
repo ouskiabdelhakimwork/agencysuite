@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
@@ -11,8 +10,7 @@ import {
 } from '../../core/api/audit-api';
 import { SYSTEM_ROLES, SystemRole, UsersApi, isSystemRole } from '../../core/api/users-api';
 import { CurrentUserService } from '../../core/auth/current-user.service';
-import { LanguageService } from '../../core/i18n/language.service';
-import { DATE_TIME_FORMAT } from '../../core/i18n/locale-data';
+import { DateTime } from '../../core/i18n/date-time';
 import { MODULE_CODES, ModuleCode, isModuleCode } from '../../core/modules/module-code';
 
 type LoadState = 'loading' | 'ready' | 'error';
@@ -46,7 +44,7 @@ const ACTOR_KEYS: Readonly<Record<string, string>> = {
  */
 @Component({
   selector: 'app-admin-audit',
-  imports: [TranslatePipe, DatePipe],
+  imports: [TranslatePipe, DateTime],
   templateUrl: './admin-audit.html',
   styleUrls: ['../admin-page.scss', './admin-audit.scss'],
 })
@@ -54,10 +52,6 @@ export class AdminAudit {
   private readonly api = inject(AuditApi);
   private readonly usersApi = inject(UsersApi);
   private readonly currentUser = inject(CurrentUserService);
-  private readonly language = inject(LanguageService);
-
-  protected readonly dateFormat = DATE_TIME_FORMAT;
-  protected readonly lang = computed(() => this.language.current().code);
 
   protected readonly state = signal<LoadState>('loading');
   protected readonly loading = signal(false);

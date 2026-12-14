@@ -312,9 +312,7 @@
                               <bdi>{{ file.size | bytes }}</bdi>
                             </td>
                             <td class="date">
-                              <bdi>{{
-                                file.createdAt | date: dateFormat : undefined : lang()
-                              }}</bdi>
+                              <app-date-time [value]="file.createdAt" />
                             </td>
                             <td class="author"><app-owner-name [userId]="file.createdBy" /></td>
                             <td class="status">

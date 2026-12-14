@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -7,6 +6,7 @@ import { Observable, firstValueFrom, map } from 'rxjs';
 import { isUuid } from '../../core/api/crm';
 import { ProductFields, ProductResponse, ProductsApi } from '../../core/api/products-api';
 import { CurrentUserService } from '../../core/auth/current-user.service';
+import { DateTime } from '../../core/i18n/date-time';
 import { LanguageService } from '../../core/i18n/language.service';
 import {
   LocalizedText,
@@ -14,7 +14,6 @@ import {
   pickLocalized,
   textDir,
 } from '../../core/i18n/localized-text';
-import { DATE_TIME_FORMAT } from '../../core/i18n/locale-data';
 import { ConfirmDialog } from '../../core/ui/confirm-dialog';
 import { Notice, NoticeBanner } from '../../core/ui/notice';
 import { errorNotice, successNotice } from '../crm-shared';
@@ -35,7 +34,7 @@ type DetailState = 'loading' | 'ready' | 'not-found' | 'error';
   imports: [
     RouterLink,
     TranslatePipe,
-    DatePipe,
+    DateTime,
     ConfirmDialog,
     NoticeBanner,
     ProductForm,
@@ -53,7 +52,6 @@ export class ProductDetail {
   protected readonly languages = TEXT_LANGUAGES;
   protected readonly typeKey = productTypeKey;
   protected readonly dir = textDir;
-  protected readonly dateFormat = DATE_TIME_FORMAT;
   protected readonly lang = computed(() => this.language.current().code);
 
   protected readonly state = signal<DetailState>('loading');

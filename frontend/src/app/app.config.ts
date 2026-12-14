@@ -16,7 +16,7 @@ import { authTokenInterceptor } from './core/http/auth-token.interceptor';
 import { DEFAULT_LANGUAGE, LanguageService } from './core/i18n/language.service';
 import { registerAppLocales } from './core/i18n/locale-data';
 
-// Donnees de langue fr et ar pour le DatePipe (dates affichees dans la langue courante).
+// Donnees de langue fr pour formatDate (dates affichees par core/i18n/date-time.ts).
 registerAppLocales();
 
 export const appConfig: ApplicationConfig = {

@@ -124,7 +124,7 @@
             <div>
               <dt>{{ 'common.fields.updatedAt' | translate }}</dt>
               <dd>
-                <bdi>{{ p.updatedAt | date: dateFormat : undefined : lang() }}</bdi>
+                <app-date-time [value]="p.updatedAt" />
               </dd>
             </div>
           </dl>

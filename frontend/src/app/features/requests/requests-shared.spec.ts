@@ -70,6 +70,10 @@ describe('requests shared', () => {
       needDates({ ...none, departureDate: '2027-07-10', returnDate: '2027-07-17' }, 'en'),
     ).toBe('Jul 10, 2027 – Jul 17, 2027');
     expect(needDates({ ...none, departureDate: '2027-07-10' }, 'fr')).toBe('10 juil. 2027');
+    // Arabe : jour/mois/annee en chiffres latins, sans mois en lettres.
+    expect(
+      needDates({ ...none, departureDate: '2027-07-10', returnDate: '2027-07-17' }, 'ar'),
+    ).toBe('10/07/2027 – 17/07/2027');
     expect(needDates({ ...none, datesNote: 'mi-juillet' }, 'fr')).toBe('mi-juillet');
     expect(needDates({ ...none, datesNote: '  ' }, 'fr')).toBeNull();
     expect(needDates(none, 'fr')).toBeNull();
@@ -83,6 +87,10 @@ describe('requests shared', () => {
     ]);
     expect(needDateParts({ ...none, departureDate: '2027-07-10' }, 'fr')).toEqual([
       '10 juil. 2027',
+    ]);
+    expect(needDateParts({ departureDate: '2027-07-10', returnDate: '2027-07-17' }, 'ar')).toEqual([
+      '10/07/2027',
+      '17/07/2027',
     ]);
     expect(needDateParts(none, 'fr')).toEqual([]);
     // Le retour sans depart n'est pas affiche (comme needDates).

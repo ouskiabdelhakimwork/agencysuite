@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
@@ -13,8 +12,7 @@ import {
 } from '../../core/api/files-api';
 import { CurrentUserService } from '../../core/auth/current-user.service';
 import { BytesPipe } from '../../core/i18n/bytes';
-import { LanguageService } from '../../core/i18n/language.service';
-import { DATE_TIME_FORMAT } from '../../core/i18n/locale-data';
+import { DateTime } from '../../core/i18n/date-time';
 import { FileName } from '../../core/ui/file-name';
 import { Notice, NoticeBanner } from '../../core/ui/notice';
 import { OwnerName } from '../../core/ui/owner-name';
@@ -33,7 +31,7 @@ type TrashState = 'loading' | 'ready' | 'error';
  */
 @Component({
   selector: 'app-documents-trash',
-  imports: [TranslatePipe, DatePipe, BytesPipe, FileName, NoticeBanner, OwnerName, Pagination],
+  imports: [TranslatePipe, DateTime, BytesPipe, FileName, NoticeBanner, OwnerName, Pagination],
   template: `
     @if (notice(); as n) {
       <app-notice [notice]="n" (closed)="notice.set(null)" />
@@ -77,7 +75,7 @@ type TrashState = 'loading' | 'ready' | 'error';
                       </td>
                       <td class="date">
                         @if (file.deletedAt; as deletedAt) {
-                          <bdi>{{ deletedAt | date: dateFormat : undefined : lang() }}</bdi>
+                          <app-date-time [value]="deletedAt" />
                         }
                       </td>
                       <td class="author"><app-owner-name [userId]="file.deletedBy" /></td>
@@ -127,16 +125,12 @@ type TrashState = 'loading' | 'ready' | 'error';
 export class DocumentsTrash {
   private readonly api = inject(FilesApi);
   private readonly currentUser = inject(CurrentUserService);
-  private readonly language = inject(LanguageService);
   private readonly translate = inject(TranslateService);
 
   readonly type = input.required<WorkspaceType>();
   readonly workspaceId = input<string | null>(null);
   /** Fiche archivee : la corbeille reste consultable, on n'y restaure plus rien. */
   readonly archived = input(false);
-
-  protected readonly dateFormat = DATE_TIME_FORMAT;
-  protected readonly lang = computed(() => this.language.current().code);
 
   protected readonly state = signal<TrashState>('loading');
   protected readonly files = signal<PageResponse<FileResponse> | null>(null);

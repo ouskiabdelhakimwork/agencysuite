@@ -80,7 +80,7 @@
                     <td class="owner"><app-owner-name [userId]="item.ownerUserId" /></td>
                     <td class="channel">{{ channelKey(item.channel) | translate }}</td>
                     <td class="created">
-                      <bdi>{{ item.createdAt | date: createdFormat : undefined : lang() }}</bdi>
+                      <app-date-time [value]="item.createdAt" mode="date" />
                     </td>
                   </tr>
                 }

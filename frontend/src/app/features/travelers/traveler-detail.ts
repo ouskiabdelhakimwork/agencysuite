@@ -1,4 +1,4 @@
-import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -24,8 +24,8 @@ import {
 } from '../../core/api/travelers-api';
 import { CurrentUserService } from '../../core/auth/current-user.service';
 import { countryName, countryOptions } from '../../core/i18n/countries';
+import { DateTime } from '../../core/i18n/date-time';
 import { LanguageService } from '../../core/i18n/language.service';
-import { DATE_TIME_FORMAT } from '../../core/i18n/locale-data';
 import { ConfirmDialog } from '../../core/ui/confirm-dialog';
 import { DuplicateDialog } from '../../core/ui/duplicate-dialog';
 import { phoneValidator } from '../../core/forms/phone';
@@ -114,7 +114,7 @@ const DOCUMENTS_TAB = 'documents';
     RouterLink,
     NgTemplateOutlet,
     TranslatePipe,
-    DatePipe,
+    DateTime,
     ConfirmDialog,
     DuplicateDialog,
     FieldError,
@@ -138,7 +138,6 @@ export class TravelerDetail implements LeavesWithUploads {
   private readonly fb = inject(NonNullableFormBuilder);
 
   protected readonly genders = GENDERS;
-  protected readonly dateFormat = DATE_TIME_FORMAT;
   protected readonly minBirthDate = MIN_BIRTH_DATE;
   protected readonly today = todayIso();
   protected readonly lang = computed(() => this.language.current().code);

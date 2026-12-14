@@ -171,9 +171,9 @@
                   <tr [attr.data-id]="r.id" [class.conflict]="r.id === conflictId()">
                     <td class="period">
                       {{ 'suppliers.rates.from' | translate }}
-                      <bdi>{{ r.validFrom | date: periodFormat : undefined : lang() }}</bdi>
+                      <app-date-time [value]="r.validFrom" mode="date" />
                       {{ 'suppliers.rates.to' | translate }}
-                      <bdi>{{ r.validTo | date: periodFormat : undefined : lang() }}</bdi>
+                      <app-date-time [value]="r.validTo" mode="date" />
                     </td>
                     <td class="label">
                       <bdi>{{ r.label }}</bdi>

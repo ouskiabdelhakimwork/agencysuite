@@ -1,4 +1,4 @@
-import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import {
   AbstractControl,
@@ -23,8 +23,8 @@ import {
 } from '../../core/api/users-api';
 import { CurrentUserService } from '../../core/auth/current-user.service';
 import { problemDetail } from '../../core/http/problem';
+import { DateTime } from '../../core/i18n/date-time';
 import { LanguageService } from '../../core/i18n/language.service';
-import { DATE_TIME_FORMAT } from '../../core/i18n/locale-data';
 import { ConfirmDialog } from '../../core/ui/confirm-dialog';
 import { ShellNotice } from '../../core/ui/shell-notice.service';
 
@@ -84,7 +84,7 @@ function errorMessage(error: unknown): Message {
  */
 @Component({
   selector: 'app-admin-users',
-  imports: [ReactiveFormsModule, NgTemplateOutlet, TranslatePipe, DatePipe, ConfirmDialog],
+  imports: [ReactiveFormsModule, NgTemplateOutlet, TranslatePipe, DateTime, ConfirmDialog],
   templateUrl: './admin-users.html',
   styleUrls: ['../admin-page.scss', './admin-users.scss'],
 })
@@ -97,7 +97,6 @@ export class AdminUsers {
   private readonly shellNotice = inject(ShellNotice);
 
   protected readonly roles = SYSTEM_ROLES;
-  protected readonly dateFormat = DATE_TIME_FORMAT;
   protected readonly emailMax = EMAIL_MAX_LENGTH;
   protected readonly nameMax = NAME_MAX_LENGTH;
   /** Marqueur (caractere a usage prive) remplace par la valeur isolee dans la phrase traduite. */

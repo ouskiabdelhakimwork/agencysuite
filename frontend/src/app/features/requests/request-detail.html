@@ -41,9 +41,7 @@
           }}</span>
           <span class="status-since"
             >{{ 'crm.requests.detail.since' | translate }}
-            <bdi [attr.title]="r.statusChangedAt | date: dateFormat : undefined : lang()">{{
-              age(r)
-            }}</bdi></span
+            <bdi [attr.title]="statusChangedTitle(r)">{{ age(r) }}</bdi></span
           >
           @if (canWrite() && !editing() && targets().length > 0) {
             <div class="actions transitions">
@@ -167,13 +165,13 @@
             <div>
               <dt>{{ 'common.fields.createdAt' | translate }}</dt>
               <dd>
-                <bdi>{{ r.createdAt | date: dateFormat : undefined : lang() }}</bdi>
+                <app-date-time [value]="r.createdAt" />
               </dd>
             </div>
             <div>
               <dt>{{ 'common.fields.updatedAt' | translate }}</dt>
               <dd>
-                <bdi>{{ r.updatedAt | date: dateFormat : undefined : lang() }}</bdi>
+                <app-date-time [value]="r.updatedAt" />
               </dd>
             </div>
             <div class="wide">

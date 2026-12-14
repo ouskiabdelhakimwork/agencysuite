@@ -296,6 +296,10 @@ describe('AdminAudit', () => {
     expect(cells('action')[0]).toBe(ar.audit.action.USER_INVITED);
     expect(cells('actor')[2]).toBe(ar.audit.actor.platform);
     expect(el.querySelector('td.actor bdi')?.textContent).toBe('Zineb Manager');
-    expect(el.querySelector('td.date bdi')?.textContent?.trim()).not.toBe('');
+    // Date et heure lisibles d'un coup d'oeil : jour/mois/annee, 24 heures, chiffres latins, isolees (LTR).
+    const date = el.querySelector('td.date time');
+    expect(date?.getAttribute('dir')).toBe('ltr');
+    expect(date?.getAttribute('datetime')).toBe('2026-11-20T09:30:00.000Z');
+    expect(date?.textContent).toMatch(/^20\/11\/2026 \d{2}:\d{2}$/);
   });
 });

@@ -1,4 +1,4 @@
-import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   DOCUMENT,
@@ -30,8 +30,7 @@ import {
 import { CurrentUserService } from '../../core/auth/current-user.service';
 import { readBlobProblem } from '../../core/http/problem';
 import { BytesPipe } from '../../core/i18n/bytes';
-import { LanguageService } from '../../core/i18n/language.service';
-import { DATE_TIME_FORMAT } from '../../core/i18n/locale-data';
+import { DateTime } from '../../core/i18n/date-time';
 import { TeamDirectory } from '../../core/team/team-directory.service';
 import { ConfirmDialog } from '../../core/ui/confirm-dialog';
 import { FileName, splitFileName } from '../../core/ui/file-name';
@@ -96,7 +95,7 @@ type DialogState =
     RouterLink,
     NgTemplateOutlet,
     TranslatePipe,
-    DatePipe,
+    DateTime,
     BytesPipe,
     ConfirmDialog,
     DocumentsTrash,
@@ -122,7 +121,6 @@ export class DocumentsSpace implements LeavesWithUploads {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly currentUser = inject(CurrentUserService);
-  private readonly language = inject(LanguageService);
   private readonly translate = inject(TranslateService);
   private readonly document = inject(DOCUMENT);
   private readonly bytesPipe = new BytesPipe();
@@ -137,8 +135,6 @@ export class DocumentsSpace implements LeavesWithUploads {
   readonly archived = input(false);
 
   protected readonly accept = FILE_INPUT_ACCEPT;
-  protected readonly dateFormat = DATE_TIME_FORMAT;
-  protected readonly lang = computed(() => this.language.current().code);
   protected readonly statusKey = (status: string): string =>
     enumKey('documents.status', FILE_STATUSES, status);
   protected readonly systemFolderKey = (key: string | null): string =>

@@ -1,4 +1,3 @@
-import { formatDate } from '@angular/common';
 import { ParamMap } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { STALE_VERSION, isUuid } from '../../core/api/crm';
@@ -17,10 +16,9 @@ import {
   statusTransition,
 } from '../../core/api/requests-api';
 import { problemCode } from '../../core/http/problem';
+import { formatDateValue } from '../../core/i18n/date-time';
+import { LangCode } from '../../core/i18n/language.service';
 import { CrmMessage, crmError, enumKey } from '../crm-shared';
-
-/** Format des dates du besoin (DatePipe et formatDate, locales enregistrees). */
-export const NEED_DATE_FORMAT = 'mediumDate';
 
 export function statusKey(status: string | null | undefined): string {
   return enumKey('crm.requests.status', REQUEST_STATUSES, status);
@@ -68,12 +66,14 @@ export function toItem(r: RequestResponse): RequestItem {
 /**
  * Dates du besoin en morceaux : [depart, retour], [depart] seul, ou [] sans date de depart (la note
  * de dates n'est pas une date). Sert aux affichages qui gardent chaque date entiere a la ligne.
+ * Des chaines, pas `<app-date-time>` : elles sont jointes (« depart – retour ») ou melangees a la
+ * note de dates, texte libre, dans un seul `<bdi>`.
  */
 export function needDateParts(
   item: Pick<RequestItem, 'departureDate' | 'returnDate'>,
-  lang: string,
+  lang: LangCode,
 ): readonly string[] {
-  const format = (date: string) => formatDate(date, NEED_DATE_FORMAT, lang);
+  const format = (date: string) => formatDateValue(date, lang, 'date');
   if (!item.departureDate) {
     return [];
   }
@@ -88,7 +88,7 @@ export function needDateParts(
  */
 export function needDates(
   item: Pick<RequestItem, 'departureDate' | 'returnDate' | 'datesNote'>,
-  lang: string,
+  lang: LangCode,
 ): string | null {
   const parts = needDateParts(item, lang);
   return parts.length > 0 ? parts.join(' – ') : item.datesNote?.trim() || null;

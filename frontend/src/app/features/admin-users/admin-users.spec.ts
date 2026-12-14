@@ -179,7 +179,10 @@ describe('AdminUsers', () => {
         row('Brahim Ops').querySelector('.roles-cell')?.textContent?.replace(/\s+/g, ' ').trim(),
       ).toBe('Opérations, Comptable');
       expect(row('Ali Sales').querySelector('.last-login')?.textContent?.trim()).toBe('Jamais');
-      expect(row('Zineb Manager').querySelector('.last-login bdi')?.textContent).toContain('2026');
+      // Date et heure dans un <time> (l'heure suit le fuseau du navigateur).
+      const lastLogin = row('Zineb Manager').querySelector('.last-login time');
+      expect(lastLogin?.getAttribute('datetime')).toBe('2026-11-20T09:30:00.000Z');
+      expect(lastLogin?.textContent).toMatch(/^20\/11\/2026 \d{2}:\d{2}$/);
     });
 
     it('marks the current user "(vous)" without a disable button', async () => {

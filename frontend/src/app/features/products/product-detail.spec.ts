@@ -234,7 +234,10 @@ describe('ProductDetail', () => {
     return row.querySelector('.amount bdi')?.textContent?.trim();
   }
 
-  /** Date de periode telle qu'affichee (DatePipe mediumDate, locale fr enregistree). */
+  /**
+   * Date de periode telle qu'affichee en francais : `mediumDate` d'Angular, locale fr enregistree. La date
+   * seule francaise n'a pas change (core/i18n/date-time.ts) : cette reference independante le prouve.
+   */
   function day(value: string): string {
     return formatDate(value, 'mediumDate', 'fr');
   }

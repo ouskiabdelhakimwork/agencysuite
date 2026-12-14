@@ -1,19 +1,14 @@
 import { registerLocaleData } from '@angular/common';
-import localeAr from '@angular/common/locales/ar';
 import localeFr from '@angular/common/locales/fr';
 
 /**
- * Donnees de langue pour le DatePipe d'Angular. L'anglais (en-US) est inclus par defaut ;
- * le francais et l'arabe doivent etre enregistres, sinon `date: ... : 'fr'` leve une erreur.
+ * Donnees de langue pour `formatDate` d'Angular (voir `date-time.ts`, seul appelant) : l'anglais (en-US)
+ * est inclus par defaut ; le francais doit etre enregistre (mois en lettres de la date seule), sinon
+ * `formatDate(..., 'fr')` leve une erreur. Pas de donnees `ar` : les dates arabes sont ecrites avec le
+ * motif numerique et la locale en-US (la locale `ar` d'Angular separait la date par des marques de
+ * direction), et une date formatee en `ar` par erreur leve une erreur au lieu d'etre mal affichee.
  * Idempotent.
  */
 export function registerAppLocales(): void {
   registerLocaleData(localeFr, 'fr');
-  registerLocaleData(localeAr, 'ar');
 }
-
-/** Format commun des dates et heures affichees (date courte + heure). */
-export const DATE_TIME_FORMAT = 'short';
-
-// TODO(etape-5): afficher les dates dans le fuseau de l'agence (parametrage) ; pour l'instant
-// le DatePipe utilise le fuseau du navigateur.

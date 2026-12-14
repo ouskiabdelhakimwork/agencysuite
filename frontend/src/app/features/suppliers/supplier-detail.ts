@@ -1,4 +1,4 @@
-import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -17,8 +17,8 @@ import {
 import { CurrentUserService } from '../../core/auth/current-user.service';
 import { countryName, countryOptions } from '../../core/i18n/countries';
 import { DEFAULT_CURRENCY, currencyName, currencyOptionsWith } from '../../core/i18n/currencies';
+import { DateTime } from '../../core/i18n/date-time';
 import { LanguageService } from '../../core/i18n/language.service';
-import { DATE_TIME_FORMAT } from '../../core/i18n/locale-data';
 import { ConfirmDialog } from '../../core/ui/confirm-dialog';
 import { DuplicateDialog } from '../../core/ui/duplicate-dialog';
 import { phoneValidator } from '../../core/forms/phone';
@@ -67,7 +67,7 @@ type Tab = 'info' | 'products';
     RouterLink,
     NgTemplateOutlet,
     TranslatePipe,
-    DatePipe,
+    DateTime,
     ConfirmDialog,
     DuplicateDialog,
     FieldError,
@@ -87,7 +87,6 @@ export class SupplierDetail {
 
   protected readonly types = SUPPLIER_TYPES;
   protected readonly typeKey = supplierTypeKey;
-  protected readonly dateFormat = DATE_TIME_FORMAT;
   protected readonly lang = computed(() => this.language.current().code);
   protected readonly countries = computed(() => countryOptions(this.lang()));
 

@@ -343,5 +343,9 @@ describe('RequestList', () => {
     expect(first.querySelector('.people bdi')?.getAttribute('dir')).toBe('ltr');
     expect(cell(first, 'status')).toBe(ar.crm.requests.status.QUOTING);
     expect(cell(first, 'dates')).not.toMatch(/[٠-٩]/);
+    // Date seule en arabe : jour/mois/annee en chiffres latins, sans mois en lettres, dans un <time> LTR.
+    expect(cell(first, 'dates')).toBe('02/03/2027');
+    expect(first.querySelector('.created time')?.getAttribute('dir')).toBe('ltr');
+    expect(cell(first, 'created')).toBe('01/11/2026');
   });
 });

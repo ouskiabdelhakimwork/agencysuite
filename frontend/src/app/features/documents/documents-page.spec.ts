@@ -26,7 +26,7 @@ describe('DocumentsPage (internal documents of the agency)', () => {
   let harness: RouterTestingHarness;
   let el: HTMLElement;
 
-  // Les dates des fichiers (DatePipe) ont besoin des donnees de langue de l'application
+  // Les dates des fichiers (formatDate, voir core/i18n/date-time.ts) ont besoin des donnees de langue de l'application
   beforeAll(() => registerAppLocales());
 
   beforeEach(() => {
