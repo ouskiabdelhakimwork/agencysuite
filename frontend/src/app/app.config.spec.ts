@@ -118,6 +118,17 @@ describe('appConfig (real translation loader, interceptors and OIDC library)', (
     const modules = http.expectOne('/api/v1/me/modules');
     expect(modules.request.headers.get('Authorization')).toBe(`Bearer ${TOKEN}`);
     modules.flush({ modules: ['TRAVEL'] });
+    // L'identite visuelle de l'agence est lue une fois le profil connu, avec le jeton.
+    await new Promise((resolve) => setTimeout(resolve));
+    const branding = http.expectOne('/api/v1/me/branding');
+    expect(branding.request.headers.get('Authorization')).toBe(`Bearer ${TOKEN}`);
+    branding.flush({
+      primary: null,
+      primaryText: null,
+      secondary: null,
+      secondaryText: null,
+      logoVersion: null,
+    });
 
     await fixture.whenStable();
     fixture.detectChanges();

@@ -71,6 +71,9 @@ describe('AuditApi', () => {
       'FOLDER_RENAMED',
       'FOLDER_MOVED',
       'FOLDER_DELETED',
+      'AGENCY_BRANDING_UPDATED',
+      'AGENCY_LOGO_UPDATED',
+      'AGENCY_LOGO_REMOVED',
     ]);
   });
 });

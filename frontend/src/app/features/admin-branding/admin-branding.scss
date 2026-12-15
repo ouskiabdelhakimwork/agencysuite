@@ -1,0 +1,151 @@
+// Écran « Identité visuelle » (US-108). Propriétés CSS logiques uniquement ; couleurs par les jetons
+// de styles/_tokens.scss. L'aperçu redéfinit les variables de marque sur son conteneur (style en
+// ligne, voir previewStyle) : les styles ci-dessous les lisent comme le fait la coquille.
+
+.intro {
+  max-inline-size: 50rem;
+  margin-block: 0 1.5rem;
+  color: var(--text-muted);
+}
+
+.hint {
+  margin-block: 0 1rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+// --- Logo ------------------------------------------------------------------------------------
+.logo-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 8rem;
+  margin-block-end: 1rem;
+  padding: 1rem;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface-subtle);
+
+  p {
+    margin: 0;
+    color: var(--text-muted);
+    text-align: center;
+  }
+}
+
+.logo-image {
+  display: block;
+  max-inline-size: 100%;
+  max-block-size: 8rem;
+  object-fit: contain;
+}
+
+.logo-actions {
+  justify-content: flex-start;
+}
+
+.logo-error {
+  margin-block: 0.75rem 0;
+}
+
+// --- Couleurs et aperçu --------------------------------------------------------------------------
+.colors-layout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 0 1.5rem;
+  align-items: start;
+}
+
+.color-field {
+  margin-block-end: 1.25rem;
+}
+
+.color-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block: 0.25rem;
+}
+
+// Le sélecteur de couleur suit la hauteur des champs ; son cadre est celui des champs.
+.swatch {
+  flex: none;
+  inline-size: 3.5rem;
+  padding: 0.25rem;
+  cursor: pointer;
+}
+
+.hex {
+  inline-size: 9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.field-error,
+.field-help {
+  margin-block: 0.25rem 0;
+}
+
+.field-help {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.colors-error {
+  margin-block-start: 0.5rem;
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-block-end: 1rem;
+}
+
+// Morceau de menu latéral : mêmes règles que le menu de la coquille (app.scss), sur les variables
+// redéfinies par l'aperçu.
+.sample-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  border-radius: var(--radius-control);
+  background: var(--brand-secondary);
+  color: var(--nav-text);
+}
+
+.sample-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block: 0.625rem;
+  padding-inline: 0.75rem;
+  border-radius: var(--radius-control);
+  font-weight: 500;
+
+  &::before {
+    content: '';
+    flex: none;
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    border-radius: 2px;
+    background: var(--nav-section);
+  }
+
+  &.active {
+    background: var(--nav-active-bg);
+    color: var(--on-secondary);
+
+    &::before {
+      background: var(--nav-accent);
+    }
+  }
+}
+
+.sample-content {
+  display: flex;
+}
+
+// Bouton d'échantillon : même apparence que .primary, mais ce n'est pas une commande.
+.sample-button {
+  cursor: default;
+}

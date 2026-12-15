@@ -145,6 +145,14 @@ export const routes: Routes = [
         canMatch: [requiresPermission('audit.read')],
         loadComponent: () => import('./features/admin-audit/admin-audit').then((m) => m.AdminAudit),
       },
+      // Identite visuelle de l'agence (US-108) : logo et couleurs, permission settings.manage.
+      {
+        path: 'administration/identite-visuelle',
+        data: { crumbs: ['nav.admin', 'nav.adminBranding'] },
+        canMatch: [requiresPermission('settings.manage')],
+        loadComponent: () =>
+          import('./features/admin-branding/admin-branding').then((m) => m.AdminBranding),
+      },
       {
         path: 'module-non-active',
         loadComponent: () =>

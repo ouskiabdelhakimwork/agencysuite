@@ -1,0 +1,210 @@
+<!-- Message : texte deja traduit par le serveur (detail), ou cle de traduction. -->
+<ng-template #message let-m>
+  @if (m.detail) {
+    {{ m.detail }}
+  } @else {
+    {{ m.key | translate }}
+  }
+</ng-template>
+
+<section class="admin-branding">
+  <header class="page-header">
+    <h1>{{ 'admin.branding.title' | translate }}</h1>
+    @if (state() === 'loading') {
+      <span class="spinner" role="status" [attr.aria-label]="'common.loading' | translate"></span>
+    }
+  </header>
+
+  <p class="intro">{{ 'admin.branding.intro' | translate }}</p>
+
+  @if (notice(); as n) {
+    <div
+      [class]="'notice notice-' + n.kind"
+      [attr.role]="n.kind === 'success' ? 'status' : 'alert'"
+    >
+      <span class="notice-text"
+        ><ng-container *ngTemplateOutlet="message; context: { $implicit: n.message }"
+      /></span>
+      <button
+        type="button"
+        class="notice-close"
+        [attr.aria-label]="'common.close' | translate"
+        (click)="dismissNotice()"
+      >
+        ×
+      </button>
+    </div>
+  }
+
+  @switch (state()) {
+    @case ('error') {
+      <div class="load-error" role="alert">
+        <span>{{ 'admin.branding.loadError' | translate }}</span>
+        <button type="button" class="retry" (click)="load()">
+          {{ 'common.retry' | translate }}
+        </button>
+      </div>
+    }
+    @case ('ready') {
+      <section class="panel logo-panel" aria-labelledby="branding-logo-title">
+        <h2 id="branding-logo-title">{{ 'admin.branding.logo.title' | translate }}</h2>
+        <p class="hint">{{ 'admin.branding.logo.hint' | translate }}</p>
+
+        <div class="logo-preview">
+          @switch (logoStatus()) {
+            @case ('ready') {
+              @if (logoUrl(); as url) {
+                <img
+                  class="logo-image"
+                  [src]="url"
+                  [alt]="'admin.branding.logo.current' | translate"
+                />
+              }
+            }
+            @case ('loading') {
+              <span
+                class="spinner"
+                role="status"
+                [attr.aria-label]="'common.loading' | translate"
+              ></span>
+            }
+            @case ('error') {
+              <p class="logo-unavailable">{{ 'admin.branding.logo.unavailable' | translate }}</p>
+            }
+            @default {
+              <p class="logo-none">{{ 'admin.branding.logo.none' | translate }}</p>
+            }
+          }
+        </div>
+
+        <input
+          #fileInput
+          type="file"
+          class="file-input"
+          hidden
+          [accept]="logoAccept"
+          (change)="onFile($event)"
+        />
+        <div class="buttons logo-actions">
+          <button type="button" class="primary upload" [disabled]="busy()" (click)="chooseFile()">
+            {{
+              (hasLogo() ? 'admin.branding.logo.replace' : 'admin.branding.logo.upload') | translate
+            }}
+          </button>
+          @if (hasLogo()) {
+            <button type="button" class="remove" [disabled]="busy()" (click)="askRemoveLogo()">
+              {{ 'admin.branding.logo.remove' | translate }}
+            </button>
+          }
+        </div>
+        @if (logoError(); as e) {
+          <p class="form-error logo-error" role="alert">
+            <ng-container *ngTemplateOutlet="message; context: { $implicit: e }" />
+          </p>
+        }
+      </section>
+
+      <div class="colors-layout">
+        <form class="panel colors-panel" (submit)="onSubmit($event)" novalidate>
+          <h2>{{ 'admin.branding.colors.title' | translate }}</h2>
+          <p class="hint">{{ 'admin.branding.colors.hint' | translate }}</p>
+
+          @for (field of colorFields; track field) {
+            <div class="color-field" [attr.data-field]="field">
+              <label class="field-label" [for]="'brand-' + field + '-text'">{{
+                'admin.branding.colors.' + field | translate
+              }}</label>
+              <div class="color-row">
+                <input
+                  type="color"
+                  class="swatch"
+                  [value]="swatch(field)"
+                  [disabled]="busy()"
+                  [attr.aria-label]="'admin.branding.colors.pick.' + field | translate"
+                  (input)="onPick(field, $event)"
+                />
+                <input
+                  type="text"
+                  class="hex"
+                  dir="ltr"
+                  maxlength="7"
+                  autocomplete="off"
+                  spellcheck="false"
+                  [id]="'brand-' + field + '-text'"
+                  [value]="text(field)"
+                  [disabled]="busy()"
+                  [attr.aria-invalid]="issue(field) ? 'true' : null"
+                  [attr.aria-describedby]="'brand-' + field + '-help'"
+                  (input)="onType(field, $event)"
+                  (blur)="touch(field)"
+                />
+              </div>
+              @if (issue(field); as key) {
+                <p class="field-error" role="alert" [attr.data-error]="field">
+                  {{ key | translate }}
+                </p>
+              }
+              <p class="field-help" [id]="'brand-' + field + '-help'">
+                {{ 'admin.branding.colors.format' | translate }} <bdi>#RRGGBB</bdi>
+              </p>
+            </div>
+          }
+
+          @if (colorsError(); as e) {
+            <p class="form-error colors-error" role="alert">
+              <ng-container *ngTemplateOutlet="message; context: { $implicit: e }" />
+            </p>
+          }
+
+          <div class="buttons">
+            <button
+              type="button"
+              class="reset"
+              [disabled]="busy() || !agencyHasColors()"
+              (click)="askResetColors()"
+            >
+              {{ 'admin.branding.colors.reset' | translate }}
+            </button>
+            <button type="submit" class="primary save" [disabled]="!canSave()">
+              {{ 'common.actions.save' | translate }}
+            </button>
+          </div>
+        </form>
+
+        <section class="panel preview-panel" aria-labelledby="branding-preview-title">
+          <h2 id="branding-preview-title">{{ 'admin.branding.preview.title' | translate }}</h2>
+          <!-- Echantillon visuel, pas une commande : ni bouton ni lien, masque aux lecteurs d'ecran. -->
+          <div class="preview" [style]="previewStyle()" aria-hidden="true">
+            <div class="sample-nav">
+              <span class="sample-link">{{ 'nav.customers' | translate }}</span>
+              <span class="sample-link active">{{ 'nav.requests' | translate }}</span>
+            </div>
+            <div class="sample-content">
+              <span class="btn primary sample-button">{{ 'common.actions.save' | translate }}</span>
+            </div>
+          </div>
+          <p class="hint">{{ 'admin.branding.preview.caption' | translate }}</p>
+        </section>
+      </div>
+    }
+  }
+</section>
+
+@if (confirmation() === 'removeLogo') {
+  <app-confirm-dialog
+    titleKey="admin.branding.logo.confirmRemove.title"
+    messageKey="admin.branding.logo.confirmRemove.message"
+    confirmKey="admin.branding.logo.confirmRemove.confirm"
+    (confirmed)="confirm()"
+    (cancelled)="cancelConfirmation()"
+  />
+}
+@if (confirmation() === 'resetColors') {
+  <app-confirm-dialog
+    titleKey="admin.branding.colors.confirmReset.title"
+    messageKey="admin.branding.colors.confirmReset.message"
+    confirmKey="admin.branding.colors.confirmReset.confirm"
+    (confirmed)="confirm()"
+    (cancelled)="cancelConfirmation()"
+  />
+}

@@ -17,7 +17,8 @@
       "suppliers": "Fournisseurs, prestations et tarifs.",
       "documents": "Documents internes de l'agence : modèles et fichiers communs.",
       "adminUsers": "Inviter des utilisateurs et gérer leurs rôles.",
-      "adminAudit": "Consulter les actions enregistrées dans l'agence."
+      "adminAudit": "Consulter les actions enregistrées dans l'agence.",
+      "adminBranding": "Personnaliser le logo et les couleurs de l'agence."
     }
   },
   "nav": {
@@ -31,6 +32,8 @@
     "admin": "Administration",
     "adminUsers": "Utilisateurs",
     "adminAudit": "Journal d'activité",
+    "adminBranding": "Identité visuelle",
+    "poweredBy": "Propulsé par",
     "customers": "Clients",
     "travelers": "Voyageurs",
     "suppliers": "Fournisseurs",
@@ -287,6 +290,60 @@
         }
       }
     },
+    "branding": {
+      "title": "Identité visuelle",
+      "intro": "Le logo et les couleurs s'appliquent à toute l'agence. Les autres utilisateurs les voient au prochain chargement de la page.",
+      "loadError": "Impossible de charger l'identité visuelle.",
+      "logo": {
+        "title": "Logo",
+        "hint": "Image PNG ou JPEG, 1 Mo au plus, de 64 à 4 096 pixels de côté. Elle est réduite à 512 pixels au plus et remplace la marque AgencySuite dans l'en-tête.",
+        "current": "Logo actuel de l'agence",
+        "none": "Aucun logo : la marque AgencySuite s'affiche dans l'en-tête.",
+        "unavailable": "Le logo n'a pas pu être affiché.",
+        "upload": "Déposer un logo",
+        "replace": "Remplacer le logo",
+        "remove": "Supprimer le logo",
+        "saved": "Logo enregistré.",
+        "removed": "Logo supprimé : la marque AgencySuite revient dans l'en-tête.",
+        "errors": {
+          "type": "Format refusé : choisissez une image PNG ou JPEG.",
+          "empty": "Le fichier est vide.",
+          "tooLarge": "Le logo dépasse 1 Mo."
+        },
+        "confirmRemove": {
+          "title": "Supprimer le logo ?",
+          "message": "L'en-tête reprendra la marque AgencySuite.",
+          "confirm": "Supprimer le logo"
+        }
+      },
+      "colors": {
+        "title": "Couleurs",
+        "hint": "La couleur principale sert aux boutons et aux éléments actifs, la couleur secondaire au fond du menu. Le texte posé dessus est choisi automatiquement, en blanc ou en noir.",
+        "primary": "Couleur principale",
+        "secondary": "Couleur secondaire",
+        "pick": {
+          "primary": "Choisir la couleur principale",
+          "secondary": "Choisir la couleur secondaire"
+        },
+        "format": "Format :",
+        "reset": "Revenir aux couleurs par défaut",
+        "saved": "Couleurs enregistrées.",
+        "resetDone": "Couleurs par défaut rétablies.",
+        "errors": {
+          "invalid": "Couleur invalide : écrivez # suivi de 6 caractères parmi 0 à 9 et A à F.",
+          "primaryTooLight": "Couleur trop claire : elle doit rester bien visible sur fond blanc (contraste d'au moins 3 pour 1)."
+        },
+        "confirmReset": {
+          "title": "Revenir aux couleurs par défaut ?",
+          "message": "Les couleurs d'AgencySuite remplaceront celles de l'agence.",
+          "confirm": "Revenir aux couleurs par défaut"
+        }
+      },
+      "preview": {
+        "title": "Aperçu",
+        "caption": "Un bouton principal et un morceau du menu avec les couleurs choisies."
+      }
+    },
     "audit": {
       "title": "Journal d'activité",
       "loadError": "Impossible de charger le journal d'activité.",
@@ -346,7 +403,10 @@
       "FOLDER_CREATED": "Dossier créé",
       "FOLDER_RENAMED": "Dossier renommé",
       "FOLDER_MOVED": "Dossier déplacé",
-      "FOLDER_DELETED": "Dossier supprimé"
+      "FOLDER_DELETED": "Dossier supprimé",
+      "AGENCY_BRANDING_UPDATED": "Couleurs de l'agence modifiées",
+      "AGENCY_LOGO_UPDATED": "Logo de l'agence modifié",
+      "AGENCY_LOGO_REMOVED": "Logo de l'agence supprimé"
     },
     "otherAction": "Autre action",
     "actor": {

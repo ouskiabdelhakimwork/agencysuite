@@ -92,6 +92,27 @@ describe('Home', () => {
       ]);
     });
 
+    it('adds the Visual identity shortcut with settings.manage, last in the Administration group', async () => {
+      const el = await render({
+        ...PROFILE,
+        permissions: ['audit.read', 'user.manage', 'settings.manage'],
+      });
+
+      expect(shortcuts(el).slice(-3)).toEqual([
+        {
+          id: 'users',
+          href: '/administration/utilisateurs',
+          title: fr.nav.adminUsers,
+        },
+        { id: 'audit', href: '/administration/journal', title: fr.nav.adminAudit },
+        {
+          id: 'branding',
+          href: '/administration/identite-visuelle',
+          title: fr.nav.adminBranding,
+        },
+      ]);
+    });
+
     it('adds only the one Administration shortcut the permission allows', async () => {
       const el = await render({ ...PROFILE, permissions: ['audit.read'] });
 

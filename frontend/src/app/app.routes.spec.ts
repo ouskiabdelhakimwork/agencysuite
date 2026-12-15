@@ -106,6 +106,48 @@ describe('routes', () => {
     http.expectNone('/api/v1/users');
   });
 
+  it('sends /administration/identite-visuelle typed by hand back home without settings.manage', async () => {
+    const done = navigate('/administration/identite-visuelle');
+    await new Promise((resolve) => setTimeout(resolve));
+    http.expectOne('/api/v1/me').flush({
+      id: 'u',
+      email: 'accountant@example.test',
+      fullName: 'Accountant User',
+      agency: { id: 'a', name: 'Agence Test' },
+      roles: ['ACCOUNTANT'],
+      permissions: ['identity.read', 'audit.read'],
+    });
+    await done;
+
+    expect(TestBed.inject(Router).url).toBe('/');
+    // L'ecran n'est pas charge : aucune lecture de l'identite visuelle
+    http.expectNone('/api/v1/me/branding');
+  });
+
+  it('opens /administration/identite-visuelle with settings.manage', async () => {
+    const done = navigate('/administration/identite-visuelle');
+    await new Promise((resolve) => setTimeout(resolve));
+    http.expectOne('/api/v1/me').flush({
+      id: 'u',
+      email: 'manager@example.test',
+      fullName: 'Manager User',
+      agency: { id: 'a', name: 'Agence Test' },
+      roles: ['MANAGER'],
+      permissions: ['settings.manage'],
+    });
+    await done;
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(TestBed.inject(Router).url).toBe('/administration/identite-visuelle');
+    http.expectOne('/api/v1/me/branding').flush({
+      primary: null,
+      primaryText: null,
+      secondary: null,
+      secondaryText: null,
+      logoVersion: null,
+    });
+  });
+
   it.each(['/customers/new', '/travelers/new', '/requests/new'])(
     'sends %s typed by hand back home without crm.write',
     async (url) => {

@@ -42,6 +42,9 @@ export const AUDIT_ACTIONS = [
   'FOLDER_RENAMED',
   'FOLDER_MOVED',
   'FOLDER_DELETED',
+  'AGENCY_BRANDING_UPDATED',
+  'AGENCY_LOGO_UPDATED',
+  'AGENCY_LOGO_REMOVED',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

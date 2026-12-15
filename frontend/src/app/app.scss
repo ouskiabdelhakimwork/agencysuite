@@ -48,12 +48,22 @@
   block-size: 2.5rem;
   border-radius: 0.625rem;
   background: var(--brand-primary);
-  color: var(--on-color);
+  color: var(--on-primary);
   // Gras de 20 px : texte large (WCAG) et élément de marque (contraste testé à 3:1).
   font-family: var(--font-text);
   font-size: 1.25rem;
   font-weight: 700;
   line-height: 1;
+}
+
+// Logo de l'agence (US-108) : à la place du carré et du nom du produit. Hauteur fixe, largeur
+// limitée, proportions gardées ; le serveur le réduit déjà dans un cadre de 512 x 512.
+.brand-logo {
+  flex: none;
+  inline-size: auto;
+  block-size: 2.5rem;
+  max-inline-size: 12rem;
+  object-fit: contain;
 }
 
 .shell-tools {
@@ -155,15 +165,15 @@
   }
 
   &:hover {
-    color: var(--on-color);
+    color: var(--on-secondary);
   }
 
   &.active {
     background: var(--nav-active-bg);
-    color: var(--on-color);
+    color: var(--on-secondary);
 
     &::before {
-      background: var(--brand-primary);
+      background: var(--nav-accent);
     }
   }
 }
@@ -202,6 +212,14 @@
   text-transform: var(--caps-transform);
 }
 
+// Mention discrète du produit, en bas du menu (le logo de l'agence a pris sa place dans l'en-tête).
+.nav-powered {
+  margin-block: auto 0;
+  padding-inline: 0.75rem;
+  color: var(--nav-section);
+  font-size: 0.75rem;
+}
+
 .scrim {
   display: none;
 }
@@ -209,14 +227,19 @@
 // --- Petits écrans : le menu devient un panneau coulissant ------------------------------------
 @media (max-width: 63.9375rem) {
   .shell-header {
-    --header-fg: var(--on-color);
+    padding-inline: 1rem;
+  }
+
+  // Sans logo : l'en-tête prend la couleur secondaire, comme le menu. Avec un logo, il reste clair :
+  // un logo est dessiné pour un fond clair et se perdrait sur une couleur sombre.
+  .shell-header:not(.with-logo) {
+    --header-fg: var(--on-secondary);
     --header-muted: var(--nav-text);
 
-    padding-inline: 1rem;
     background: var(--brand-secondary);
     border-block-end-color: var(--brand-secondary);
 
-    // Focus sur le fond foncé de l'en-tête.
+    // Focus sur le fond de la couleur secondaire.
     --focus-ring: var(--focus-ring-on-dark);
   }
 

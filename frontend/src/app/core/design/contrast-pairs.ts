@@ -1,8 +1,8 @@
 /**
  * Paires texte / fond réellement utilisées par l'interface, exprimées en jetons de design
  * (styles/_tokens.scss). Données pures, sans import : le test design-tokens.spec.ts vérifie que
- * chacune atteint son seuil WCAG AA, et US-108 pourra rejouer la même liste avec les couleurs
- * d'une agence avant de les appliquer.
+ * chacune atteint son seuil WCAG AA, et core/branding/brand-theme.spec.ts rejoue la même liste avec
+ * les couleurs d'agences (US-108) : les jetons de marque dérivés doivent tenir les mêmes seuils.
  *
  * Ajouter ici toute nouvelle combinaison de couleurs qui porte du texte.
  */
@@ -42,17 +42,23 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   },
 
   // Boutons et éléments sur fond de couleur
+  // Texte sur les couleurs de l'agence (US-108) : --on-primary et --on-secondary, jamais --on-color
+  // (blanc fixe) ; brandTheme (core/branding) les recalcule pour chaque agence.
   {
-    foreground: 'on-color',
+    foreground: 'on-primary',
     background: 'brand-primary-strong',
     usage: 'bouton principal',
   },
   { foreground: 'on-color', background: 'danger', usage: 'bouton danger' },
   { foreground: 'on-color', background: 'success', usage: 'bouton de confirmation' },
   { foreground: 'on-color', background: 'accent-soft', usage: "initiales de l'avatar" },
-  { foreground: 'on-color', background: 'brand-secondary', usage: "texte de l'en-tête mobile" },
   {
-    foreground: 'on-color',
+    foreground: 'on-secondary',
+    background: 'brand-secondary',
+    usage: "texte de l'en-tête mobile, lien d'évitement, bascule sélectionnée",
+  },
+  {
+    foreground: 'on-primary',
     background: 'brand-primary',
     usage: 'lettres « AS » du logo (gras, 20 px : texte large ; élément de marque)',
     minimum: 3,
@@ -65,8 +71,20 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
     background: 'brand-secondary',
     usage: 'titres de section du menu, modules « Bientôt »',
   },
-  { foreground: 'on-color', background: 'nav-active-bg', usage: 'élément actif du menu' },
+  { foreground: 'on-secondary', background: 'nav-active-bg', usage: 'élément actif du menu' },
   { foreground: 'nav-text', background: 'nav-active-bg', usage: 'pastille « Bientôt » du menu' },
+  {
+    foreground: 'nav-accent',
+    background: 'brand-secondary',
+    usage: "puce de l'élément actif du menu, sur le menu",
+    minimum: 3,
+  },
+  {
+    foreground: 'nav-accent',
+    background: 'nav-active-bg',
+    usage: "puce de l'élément actif du menu, sur son fond",
+    minimum: 3,
+  },
 
   // Couleurs de sens
   {

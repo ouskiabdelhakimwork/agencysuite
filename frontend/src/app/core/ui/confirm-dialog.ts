@@ -63,9 +63,11 @@ export type ConfirmTone = 'danger' | 'primary';
     }
     // Action positive (tone « primary ») : vert de confirmation, pas le rouge de marque, que l'on
     // confondrait avec le bouton danger.
+    // Texte blanc : sur ce vert, jamais la couleur de texte de la couleur principale de l'agence.
     .confirm.primary {
       border-color: var(--success);
       background: var(--success);
+      color: var(--on-color);
     }
   `,
 })

@@ -45,7 +45,10 @@
 		# CSP appliquee. connect-src : l'application et Keycloak (decouverte OIDC, jeton, cles).
 		# style-src 'unsafe-inline' : compromis assume (Angular injecte les styles des composants
 		# en balises <style>), a traiter plus tard par une nonce.
-		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://{$AUTH_DOMAIN}{$PUBLIC_PORT_SUFFIX}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+		# img-src blob: (US-108, lot 4b) : le logo de l'agence est lu avec le jeton (une balise <img> ne peut pas
+		# porter un en-tete Authorization) puis affiche par une adresse temporaire blob: creee par l'application.
+		# Verifie dans Chrome et Firefox : sans blob:, les deux bloquent l'image. Aucune autre source n'est ajoutee.
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://{$AUTH_DOMAIN}{$PUBLIC_PORT_SUFFIX}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
 	}
 
 	# Taille des corps de requete (documentation Caddy 2.11, directive request_body : "max_size is the maximum size in

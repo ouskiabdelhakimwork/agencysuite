@@ -2,7 +2,7 @@
   'nav.skipToContent' | translate
 }}</a>
 
-<header class="shell-header">
+<header class="shell-header" [class.with-logo]="logoUrl() !== null">
   @if (showNav()) {
     <button
       #toggle
@@ -25,8 +25,13 @@
     </button>
   }
   <a class="brand" routerLink="/">
-    <span class="brand-mark" aria-hidden="true">{{ 'app.logoMark' | translate }}</span>
-    <span class="brand-name">{{ 'app.productName' | translate }}</span>
+    @if (logoUrl(); as logo) {
+      <!-- Logo de l'agence (US-108) : a la place du carre et du nom du produit ; en cas d'erreur, la marque du produit revient. -->
+      <img class="brand-logo" [src]="logo" [alt]="agencyName()" (error)="branding.logoFailed()" />
+    } @else {
+      <span class="brand-mark" aria-hidden="true">{{ 'app.logoMark' | translate }}</span>
+      <span class="brand-name">{{ 'app.productName' | translate }}</span>
+    }
   </a>
   <div class="shell-tools">
     @if (loading()) {
@@ -117,6 +122,10 @@
           </ul>
         </div>
       }
+      <!-- Mention discrete du produit : le logo de l'agence a pris sa place dans l'en-tete. -->
+      <p class="nav-powered">
+        {{ 'nav.poweredBy' | translate }} <bdi>{{ 'app.productName' | translate }}</bdi>
+      </p>
     </nav>
     <div class="scrim" [class.open]="menuOpen()" aria-hidden="true" (click)="closeMenu(true)"></div>
   }

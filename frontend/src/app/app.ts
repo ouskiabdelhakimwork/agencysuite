@@ -24,6 +24,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { filter, map } from 'rxjs';
 import { AuthService } from './core/auth/auth.service';
 import { CurrentUserService, isAccessDenied } from './core/auth/current-user.service';
+import { BrandingService } from './core/branding/branding.service';
 import { LanguageSwitcher } from './core/i18n/language-switcher';
 import { BUILT_MODULES } from './core/modules/built-modules';
 import { ModuleAccessService } from './core/modules/module-access.service';
@@ -74,6 +75,7 @@ export class App {
   protected readonly user = inject(CurrentUserService);
   protected readonly access = inject(ModuleAccessService);
   protected readonly notice = inject(ShellNotice);
+  protected readonly branding = inject(BrandingService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly builtModules = inject(BUILT_MODULES);
@@ -100,6 +102,11 @@ export class App {
   );
 
   protected readonly denied = computed(() => isAccessDenied(this.user.state()));
+
+  /** Logo de l'agence (adresse temporaire) : seulement pour une session ouverte dont le compte est accepte. */
+  protected readonly logoUrl = computed(() => (this.showNav() ? this.branding.logoUrl() : null));
+  /** Texte alternatif du logo : le nom de l'agence. */
+  protected readonly agencyName = computed(() => this.user.profile()?.agency.name ?? '');
 
   protected readonly loading = computed(
     () => this.auth.state() === 'initializing' || this.user.state() === 'loading',

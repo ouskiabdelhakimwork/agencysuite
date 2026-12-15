@@ -47,8 +47,8 @@ import { LanguageService } from './language.service';
     }
     button.active {
       background: var(--brand-secondary);
-      border-color: var(--on-color);
-      color: var(--on-color);
+      border-color: var(--on-secondary);
+      color: var(--on-secondary);
     }
   `,
 })

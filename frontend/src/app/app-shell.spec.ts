@@ -8,6 +8,7 @@ import fr from '../../public/i18n/fr.json';
 import { App } from './app';
 import { AuthService, AuthState } from './core/auth/auth.service';
 import { ACCESS_DENIED, CurrentUserService } from './core/auth/current-user.service';
+import { BrandingService } from './core/branding/branding.service';
 import { BUILT_MODULES } from './core/modules/built-modules';
 import { ModuleAccessService } from './core/modules/module-access.service';
 import { ModuleCode } from './core/modules/module-code';
@@ -144,6 +145,146 @@ describe('App shell', () => {
 
       expect(el.querySelector('nav.shell-nav')).toBeNull();
       expect(el.querySelector('.menu-toggle')).toBeNull();
+    });
+  });
+
+  describe('agency branding', () => {
+    const BRANDING = {
+      primary: '#1F5FAD',
+      primaryText: '#FFFFFF',
+      secondary: '#10213A',
+      secondaryText: '#FFFFFF',
+      logoVersion: 2,
+    };
+    const original = { create: URL.createObjectURL, revoke: URL.revokeObjectURL };
+
+    beforeEach(() => {
+      let counter = 0;
+      URL.createObjectURL = () => `blob:test/${++counter}`;
+      URL.revokeObjectURL = () => undefined;
+    });
+
+    afterEach(() => {
+      URL.createObjectURL = original.create;
+      URL.revokeObjectURL = original.revoke;
+      document.documentElement.removeAttribute('style');
+    });
+
+    async function showLogo(fixture: ComponentFixture<App>): Promise<HTMLElement> {
+      TestBed.inject(BrandingService).apply(BRANDING);
+      http
+        .expectOne('/api/v1/me/branding/logo?v=2')
+        .flush(new Blob([new Uint8Array([1])], { type: 'image/png' }));
+      await new Promise((resolve) => setTimeout(resolve));
+      return settle(fixture);
+    }
+
+    it('shows the product brand when the agency has no logo', async () => {
+      setup();
+      const el = await signIn(TestBed.createComponent(App));
+
+      expect(el.querySelector('.brand-mark')).not.toBeNull();
+      expect(text(el.querySelector('.brand-name'))).toBe(fr.app.productName);
+      expect(el.querySelector('img.brand-logo')).toBeNull();
+      expect(el.querySelector('.shell-header')?.classList).not.toContain('with-logo');
+    });
+
+    it('replaces the mark and the product name with the logo of the agency, named after it', async () => {
+      setup();
+      const fixture = TestBed.createComponent(App);
+      await signIn(fixture);
+
+      const el = await showLogo(fixture);
+
+      const logo = el.querySelector('a.brand img.brand-logo');
+      expect(logo?.getAttribute('src')).toBe('blob:test/1');
+      expect(logo?.getAttribute('alt')).toBe('Agence Test');
+      expect(el.querySelector('.brand-mark')).toBeNull();
+      expect(el.querySelector('.brand-name')).toBeNull();
+      expect(el.querySelector('a.brand')?.getAttribute('href')).toBe('/');
+      expect(el.querySelector('.shell-header')?.classList).toContain('with-logo');
+    });
+
+    it('goes back to the product brand when the image cannot be displayed', async () => {
+      setup();
+      const fixture = TestBed.createComponent(App);
+      await signIn(fixture);
+      const withLogo = await showLogo(fixture);
+
+      withLogo.querySelector('img.brand-logo')?.dispatchEvent(new Event('error'));
+      const el = await settle(fixture);
+
+      expect(el.querySelector('img.brand-logo')).toBeNull();
+      expect(text(el.querySelector('.brand-name'))).toBe(fr.app.productName);
+      expect(el.querySelector('.shell-header')?.classList).not.toContain('with-logo');
+    });
+
+    it('keeps the product brand, without any message, when the logo cannot be read', async () => {
+      setup();
+      const fixture = TestBed.createComponent(App);
+      await signIn(fixture);
+
+      TestBed.inject(BrandingService).apply(BRANDING);
+      http
+        .expectOne('/api/v1/me/branding/logo?v=2')
+        .flush(new Blob(['missing']), { status: 404, statusText: 'Not Found' });
+      await new Promise((resolve) => setTimeout(resolve));
+      const el = await settle(fixture);
+
+      expect(el.querySelector('img.brand-logo')).toBeNull();
+      expect(text(el.querySelector('.brand-name'))).toBe(fr.app.productName);
+      expect(el.querySelector('[role="alert"]')).toBeNull();
+    });
+
+    it('shows no agency logo to somebody who is not signed in', async () => {
+      setup();
+      const fixture = TestBed.createComponent(App);
+      await signIn(fixture);
+      await showLogo(fixture);
+
+      authState.set('unauthenticated');
+      const el = await settle(fixture);
+
+      expect(el.querySelector('img.brand-logo')).toBeNull();
+      expect(text(el.querySelector('.brand-name'))).toBe(fr.app.productName);
+    });
+
+    it('keeps a discreet mention of the product at the bottom of the menu, with or without logo', async () => {
+      setup();
+      const fixture = TestBed.createComponent(App);
+      const plain = await signIn(fixture);
+      const mention = plain.querySelector('nav.shell-nav .nav-powered');
+      expect(mention?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+        `${fr.nav.poweredBy} ${fr.app.productName}`,
+      );
+      expect(mention?.querySelector('bdi')?.textContent).toBe(fr.app.productName);
+
+      const el = await showLogo(fixture);
+
+      expect(el.querySelector('nav.shell-nav .nav-powered')).not.toBeNull();
+    });
+
+    it('lists Visual identity in the Administration section only with settings.manage', async () => {
+      setup();
+      const manager = await signIn(TestBed.createComponent(App), {
+        ...PROFILE,
+        permissions: ['settings.manage'],
+      });
+
+      const link = manager.querySelector('nav.shell-nav a[data-admin="branding"]');
+      expect(link?.getAttribute('href')).toBe('/administration/identite-visuelle');
+      expect(text(link)).toBe(fr.nav.adminBranding);
+      TestBed.resetTestingModule();
+
+      setup();
+      const accountant = await signIn(TestBed.createComponent(App), {
+        ...PROFILE,
+        roles: ['ACCOUNTANT'],
+        permissions: ['identity.read'],
+      });
+
+      expect(accountant.querySelector('nav.shell-nav a[data-admin="branding"]')).toBeNull();
+      expect(accountant.querySelector('nav.shell-nav .admin-section')).toBeNull();
     });
   });
 

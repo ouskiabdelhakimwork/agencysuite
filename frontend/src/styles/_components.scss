@@ -81,7 +81,7 @@ html[dir='rtl'] .back::before {
   padding-inline: 1rem;
   border-radius: var(--radius-control);
   background: var(--brand-secondary);
-  color: var(--on-color);
+  color: var(--on-secondary);
   font-weight: 600;
 
   &:focus {
@@ -168,9 +168,11 @@ html[dir='rtl'] .breadcrumb li + li::before {
   }
 }
 
+// Texte posé sur la couleur de l'agence (US-108) : blanc ou noir selon sa clarté.
 .primary {
   border-color: var(--brand-primary-strong);
   background: var(--brand-primary-strong);
+  color: var(--on-primary);
 }
 
 .success {

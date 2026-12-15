@@ -18,6 +18,15 @@ const PROFILE = {
   permissions: ['quote.read'],
 };
 
+/** Identite visuelle d'une agence qui n'a rien personnalise (GET /api/v1/me/branding). */
+const PRODUCT_BRANDING = {
+  primary: null,
+  primaryText: null,
+  secondary: null,
+  secondaryText: null,
+  logoVersion: null,
+};
+
 /** Contenu de config.json (emetteur distinct de la valeur locale : il vient bien du fichier). */
 const CONFIG: AppConfig = {
   oidc: {
@@ -77,9 +86,12 @@ describe('AuthService', () => {
   describe('login event', () => {
     const LOGIN_EVENTS = '/api/v1/me/login-events';
 
-    function answerProfileAndModules(): void {
+    async function answerProfileAndModules(): Promise<void> {
       http.expectOne('/api/v1/me').flush(PROFILE);
       http.expectOne('/api/v1/me/modules').flush({ modules: [] });
+      // L'identite visuelle est lue une fois le profil connu.
+      await new Promise((resolve) => setTimeout(resolve));
+      http.expectOne('/api/v1/me/branding').flush(PRODUCT_BRANDING);
     }
 
     it('reports a single login right after a successful login callback', async () => {
@@ -93,7 +105,7 @@ describe('AuthService', () => {
       const event = http.expectOne(LOGIN_EVENTS);
       expect(event.request.method).toBe('POST');
       event.flush(null, { status: 204, statusText: 'No Content' });
-      answerProfileAndModules();
+      await answerProfileAndModules();
     });
 
     it('reports nothing on a reload with an already stored token', async () => {
@@ -103,7 +115,7 @@ describe('AuthService', () => {
       await auth.init();
 
       http.expectNone(LOGIN_EVENTS);
-      answerProfileAndModules();
+      await answerProfileAndModules();
     });
 
     it('reports nothing when the login callback is rejected', async () => {
@@ -115,7 +127,7 @@ describe('AuthService', () => {
       await auth.init();
 
       http.expectNone(LOGIN_EVENTS);
-      answerProfileAndModules();
+      await answerProfileAndModules();
     });
 
     it('ignores a failed login report', async () => {
@@ -125,8 +137,7 @@ describe('AuthService', () => {
 
       await auth.init();
       http.expectOne(LOGIN_EVENTS).flush('boom', { status: 500, statusText: 'Server Error' });
-      answerProfileAndModules();
-      await new Promise((resolve) => setTimeout(resolve));
+      await answerProfileAndModules();
 
       expect(auth.state()).toBe('authenticated');
     });
@@ -152,9 +163,87 @@ describe('AuthService', () => {
     expect(oauth.tryLogin).toHaveBeenCalled();
     expect(oauth.setupAutomaticSilentRefresh).toHaveBeenCalled();
     expect(auth.accessToken()).toBe('access-token');
-    // Apres la connexion : profil et modules charges.
+    // Apres la connexion : profil et modules charges, puis l'identite visuelle de l'agence.
     http.expectOne('/api/v1/me').flush(PROFILE);
     http.expectOne('/api/v1/me/modules').flush({ modules: ['TRAVEL'] });
+    await new Promise((resolve) => setTimeout(resolve));
+    http.expectOne('/api/v1/me/branding').flush(PRODUCT_BRANDING);
+  });
+
+  describe('branding', () => {
+    const BRANDING = {
+      primary: '#1F5FAD',
+      primaryText: '#FFFFFF',
+      secondary: '#10213A',
+      secondaryText: '#FFFFFF',
+      logoVersion: null,
+    };
+    const settle = () => new Promise((resolve) => setTimeout(resolve));
+
+    afterEach(() => document.documentElement.removeAttribute('style'));
+
+    it('reads the agency colors once the profile is known, and applies them', async () => {
+      oauth.hasValidAccessToken.mockReturnValue(true);
+      const auth = TestBed.inject(AuthService);
+      await auth.init();
+
+      http.expectOne('/api/v1/me').flush(PROFILE);
+      http.expectOne('/api/v1/me/modules').flush({ modules: [] });
+      await settle();
+      http.expectOne('/api/v1/me/branding').flush(BRANDING);
+      await settle();
+
+      expect(document.documentElement.style.getPropertyValue('--brand-secondary')).toBe('#10213A');
+    });
+
+    it('does not read it for an account the agency refuses', async () => {
+      oauth.hasValidAccessToken.mockReturnValue(true);
+      const auth = TestBed.inject(AuthService);
+      await auth.init();
+
+      http
+        .expectOne('/api/v1/me')
+        .flush(
+          { type: 'urn:agencysuite:problem:access-denied' },
+          { status: 403, statusText: 'Forbidden' },
+        );
+      http.expectOne('/api/v1/me/modules').flush({ modules: [] });
+      await settle();
+
+      http.expectNone('/api/v1/me/branding');
+    });
+
+    it('keeps the product theme, without breaking the sign-in, when the reading fails', async () => {
+      oauth.hasValidAccessToken.mockReturnValue(true);
+      const auth = TestBed.inject(AuthService);
+      await auth.init();
+
+      http.expectOne('/api/v1/me').flush(PROFILE);
+      http.expectOne('/api/v1/me/modules').flush({ modules: [] });
+      await settle();
+      http.expectOne('/api/v1/me/branding').flush('boom', { status: 500, statusText: 'Error' });
+      await settle();
+
+      expect(auth.state()).toBe('authenticated');
+      expect(document.documentElement.style.getPropertyValue('--brand-secondary')).toBe('');
+    });
+
+    it('goes back to the product theme at sign-out', async () => {
+      oauth.hasValidAccessToken.mockReturnValue(true);
+      const auth = TestBed.inject(AuthService);
+      await auth.init();
+      http.expectOne('/api/v1/me').flush(PROFILE);
+      http.expectOne('/api/v1/me/modules').flush({ modules: [] });
+      await settle();
+      http.expectOne('/api/v1/me/branding').flush(BRANDING);
+      await settle();
+      expect(document.documentElement.style.getPropertyValue('--brand-primary')).toBe('#1F5FAD');
+
+      auth.logout();
+
+      expect(document.documentElement.style.getPropertyValue('--brand-primary')).toBe('');
+      expect(document.documentElement.style.getPropertyValue('--brand-secondary')).toBe('');
+    });
   });
 
   it('is unauthenticated without a valid token, and sends no API request', async () => {
@@ -269,6 +358,8 @@ describe('AuthService', () => {
     http.expectOne('/api/v1/me').flush(PROFILE);
     http.expectOne('/api/v1/me/modules').flush({ modules: ['TRAVEL'] });
     await Promise.all([user.load(), modules.load()]);
+    await new Promise((resolve) => setTimeout(resolve));
+    http.expectOne('/api/v1/me/branding').flush(PRODUCT_BRANDING);
     expect(user.profile()?.fullName).toBe('Test User');
     expect(modules.has('TRAVEL')).toBe(true);
 

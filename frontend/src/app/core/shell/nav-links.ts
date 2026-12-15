@@ -58,4 +58,12 @@ export const ADMIN_LINKS = [
     key: 'nav.adminAudit',
     description: 'home.shortcut.adminAudit',
   },
+  // Logo et couleurs de l'agence (US-108).
+  {
+    id: 'branding',
+    path: '/administration/identite-visuelle',
+    permission: 'settings.manage',
+    key: 'nav.adminBranding',
+    description: 'home.shortcut.adminBranding',
+  },
 ] as const;

@@ -17,7 +17,8 @@
       "suppliers": "Suppliers, services and rates.",
       "documents": "Agency documents: templates and shared files.",
       "adminUsers": "Invite users and manage their roles.",
-      "adminAudit": "Review the actions recorded in the agency."
+      "adminAudit": "Review the actions recorded in the agency.",
+      "adminBranding": "Customize the agency's logo and colors."
     }
   },
   "nav": {
@@ -31,6 +32,8 @@
     "admin": "Administration",
     "adminUsers": "Users",
     "adminAudit": "Activity log",
+    "adminBranding": "Visual identity",
+    "poweredBy": "Powered by",
     "customers": "Customers",
     "travelers": "Travelers",
     "suppliers": "Suppliers",
@@ -287,6 +290,60 @@
         }
       }
     },
+    "branding": {
+      "title": "Visual identity",
+      "intro": "The logo and colors apply to the whole agency. Other users see them the next time the page loads.",
+      "loadError": "The visual identity could not be loaded.",
+      "logo": {
+        "title": "Logo",
+        "hint": "PNG or JPEG image, 1 MB at most, from 64 to 4,096 pixels on each side. It is scaled down to 512 pixels at most and replaces the AgencySuite brand in the header.",
+        "current": "Current agency logo",
+        "none": "No logo: the AgencySuite brand is shown in the header.",
+        "unavailable": "The logo could not be displayed.",
+        "upload": "Upload a logo",
+        "replace": "Replace the logo",
+        "remove": "Remove the logo",
+        "saved": "Logo saved.",
+        "removed": "Logo removed: the AgencySuite brand is back in the header.",
+        "errors": {
+          "type": "Format refused: choose a PNG or JPEG image.",
+          "empty": "The file is empty.",
+          "tooLarge": "The logo is larger than 1 MB."
+        },
+        "confirmRemove": {
+          "title": "Remove the logo?",
+          "message": "The header will show the AgencySuite brand again.",
+          "confirm": "Remove the logo"
+        }
+      },
+      "colors": {
+        "title": "Colors",
+        "hint": "The primary color is used for buttons and active items, the secondary color for the menu background. The text on top of them is chosen automatically, white or black.",
+        "primary": "Primary color",
+        "secondary": "Secondary color",
+        "pick": {
+          "primary": "Pick the primary color",
+          "secondary": "Pick the secondary color"
+        },
+        "format": "Format:",
+        "reset": "Back to the default colors",
+        "saved": "Colors saved.",
+        "resetDone": "Default colors restored.",
+        "errors": {
+          "invalid": "Invalid color: write # followed by 6 characters from 0 to 9 and A to F.",
+          "primaryTooLight": "Color too light: it must stay clearly visible on a white background (contrast of at least 3 to 1)."
+        },
+        "confirmReset": {
+          "title": "Go back to the default colors?",
+          "message": "The AgencySuite colors will replace the agency's colors.",
+          "confirm": "Back to the default colors"
+        }
+      },
+      "preview": {
+        "title": "Preview",
+        "caption": "A primary button and a piece of the menu with the chosen colors."
+      }
+    },
     "audit": {
       "title": "Activity log",
       "loadError": "The activity log could not be loaded.",
@@ -346,7 +403,10 @@
       "FOLDER_CREATED": "Folder created",
       "FOLDER_RENAMED": "Folder renamed",
       "FOLDER_MOVED": "Folder moved",
-      "FOLDER_DELETED": "Folder deleted"
+      "FOLDER_DELETED": "Folder deleted",
+      "AGENCY_BRANDING_UPDATED": "Agency colors changed",
+      "AGENCY_LOGO_UPDATED": "Agency logo changed",
+      "AGENCY_LOGO_REMOVED": "Agency logo removed"
     },
     "otherAction": "Other action",
     "actor": {

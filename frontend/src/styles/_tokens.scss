@@ -6,8 +6,15 @@
 // texte / fond utilisée.
 //
 // Personnalisation par agence (US-108) : seules --brand-primary et --brand-secondary, avec ce qui
-// en dérive (--nav-active-bg, --accent-soft, --brand-primary-strong), sont remplaçables. Les
-// couleurs de sens (success, danger, warning, info, violet) restent fixes (ADR-44).
+// en dérive, sont remplaçables, sur <html>, par core/branding (BrandingService) ; la liste exacte est
+// BRAND_CSS_VARIABLES (core/branding/brand-theme.ts) :
+//   --brand-primary, --brand-primary-strong, --on-primary,
+//   --brand-secondary, --on-secondary, --nav-text, --nav-section, --nav-active-bg, --nav-accent,
+//   --accent-soft, --focus-ring, --focus-ring-on-dark.
+// --on-primary et --on-secondary sont le texte posé sur ces deux couleurs (blanc ou noir selon l'agence) :
+// un composant qui écrit du texte sur --brand-primary-strong, --brand-primary ou --brand-secondary
+// utilise ces jetons, jamais --on-color (qui reste blanc : boutons de danger et de succès, avatar).
+// Les couleurs de sens (success, danger, warning, info, violet) restent fixes (ADR-44).
 //
 // Valeurs relevées sur la maquette (docs/maquettes/), corrigées seulement quand le contraste AA
 // n'est pas atteint (teinte et saturation conservées, seule la luminosité change) :
@@ -20,13 +27,19 @@
   // --- Marque ------------------------------------------------------------------------------
   // Accent sans texte dessus : puce active du menu, barres, logo. Jamais en fond d'un texte.
   --brand-primary: #ed1c24;
-  // Fond des boutons principaux (texte blanc).
+  // Fond des boutons principaux (texte --on-primary).
   --brand-primary-strong: #eb131b;
+  // Texte posé sur la couleur principale (blanc ; noir pour une agence à couleur claire).
+  --on-primary: var(--on-color);
   // Menu latéral, en-tête mobile.
   --brand-secondary: #14163f;
+  // Texte posé sur la couleur secondaire (blanc ; noir pour une agence à couleur claire).
+  --on-secondary: var(--on-color);
   // Élément actif du menu.
   --nav-active-bg: #3b1739;
-  // Avatar, barres.
+  // Puce de l'élément actif du menu.
+  --nav-accent: var(--brand-primary);
+  // Avatar, barres (texte --on-color dessus).
   --accent-soft: #2e3374;
 
   // --- Menu latéral --------------------------------------------------------------------------
