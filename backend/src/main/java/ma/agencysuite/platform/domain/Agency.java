@@ -49,8 +49,20 @@ public class Agency extends BaseEntity {
     @Column(length = 500)
     private String address;
 
-    @Column(name = "primary_color", length = 7)
-    private String primaryColor;
+    /** Identite visuelle (US-108) : #RRGGBB en majuscules, nul = theme du produit. Les deux couleurs vont ensemble. */
+    @Column(name = "brand_primary_color", length = 7)
+    private String brandPrimaryColor;
+
+    @Column(name = "brand_secondary_color", length = 7)
+    private String brandSecondaryColor;
+
+    /** Cle de l'objet S3 chiffre du logo ; nulle sans logo. */
+    @Column(name = "brand_logo_key", length = 1024)
+    private String brandLogoKey;
+
+    /** Augmentee a chaque depot ou suppression du logo. */
+    @Column(name = "brand_logo_version", nullable = false)
+    private int brandLogoVersion;
 
     @Column(nullable = false, length = 63)
     private String subdomain;
@@ -107,6 +119,37 @@ public class Agency extends BaseEntity {
         this.rc = rc;
         this.patente = patente;
         this.address = address;
+    }
+
+    /**
+     * Couleurs de l'identité visuelle : les deux ensemble, au format {@code #RRGGBB} en majuscules, ou les deux
+     * nulles (thème du produit). Les règles de lisibilité sont celles du cas d'usage ; ici seulement l'invariant.
+     */
+    public void changeBrandColors(String primary, String secondary) {
+        if ((primary == null) != (secondary == null)) {
+            throw new IllegalArgumentException("Les deux couleurs vont ensemble");
+        }
+        if (primary != null && !(primary.equals(ColorContrast.normalize(primary).orElse(null))
+                && secondary.equals(ColorContrast.normalize(secondary).orElse(null)))) {
+            throw new IllegalArgumentException("Couleurs attendues au format #RRGGBB en majuscules");
+        }
+        this.brandPrimaryColor = primary;
+        this.brandSecondaryColor = secondary;
+    }
+
+    /** Nouveau logo : sa clé d'objet, et la version augmentée (sert à l'ETag et au cache du navigateur). */
+    public void replaceLogo(String objectKey) {
+        if (objectKey == null || objectKey.isBlank()) {
+            throw new IllegalArgumentException("La clé du logo est obligatoire");
+        }
+        this.brandLogoKey = objectKey;
+        this.brandLogoVersion++;
+    }
+
+    /** Retour au logo du produit ; la version augmente aussi. */
+    public void removeLogo() {
+        this.brandLogoKey = null;
+        this.brandLogoVersion++;
     }
 
     public void activate() {
@@ -190,8 +233,20 @@ public class Agency extends BaseEntity {
         return address;
     }
 
-    public String getPrimaryColor() {
-        return primaryColor;
+    public String getBrandPrimaryColor() {
+        return brandPrimaryColor;
+    }
+
+    public String getBrandSecondaryColor() {
+        return brandSecondaryColor;
+    }
+
+    public String getBrandLogoKey() {
+        return brandLogoKey;
+    }
+
+    public int getBrandLogoVersion() {
+        return brandLogoVersion;
     }
 
     public String getSubdomain() {

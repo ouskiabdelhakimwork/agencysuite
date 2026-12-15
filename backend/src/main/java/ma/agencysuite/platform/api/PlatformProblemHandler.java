@@ -3,6 +3,7 @@ package ma.agencysuite.platform.api;
 import java.net.URI;
 import java.util.Locale;
 import ma.agencysuite.platform.application.AgencyScopeRequiredException;
+import ma.agencysuite.platform.application.BrandingException;
 import ma.agencysuite.platform.application.InvalidSubdomainException;
 import ma.agencysuite.platform.application.ModuleNotEnabledException;
 import ma.agencysuite.platform.application.ResourceNotFoundException;
@@ -63,6 +64,43 @@ class PlatformProblemHandler {
         ResponseEntity<ProblemDetail> response = problem(HttpStatus.BAD_REQUEST, "invalid-subdomain", locale);
         response.getBody().setProperty("reason", e.getReason().name());
         return response;
+    }
+
+    /** La couleur reçue n'est jamais renvoyée : seul le champ concerné l'est. */
+    @ExceptionHandler(BrandingException.ColorTooLight.class)
+    ResponseEntity<ProblemDetail> brandColorTooLight(BrandingException.ColorTooLight e, Locale locale) {
+        ResponseEntity<ProblemDetail> response = problem(HttpStatus.valueOf(422), "brand-color-too-light", locale);
+        response.getBody().setProperty("field", "primary");
+        return response;
+    }
+
+    @ExceptionHandler(BrandingException.LengthRequired.class)
+    ResponseEntity<ProblemDetail> logoLengthRequired(BrandingException.LengthRequired e, Locale locale) {
+        return problem(HttpStatus.LENGTH_REQUIRED, "length-required", locale);
+    }
+
+    /** La limite en octets est une donnée de configuration, pas une donnée personnelle : renvoyée en {@code maxBytes}. */
+    @ExceptionHandler(BrandingException.LogoTooLarge.class)
+    ResponseEntity<ProblemDetail> logoTooLarge(BrandingException.LogoTooLarge e, Locale locale) {
+        ResponseEntity<ProblemDetail> response = problem(HttpStatus.CONTENT_TOO_LARGE, "logo-too-large", locale);
+        response.getBody().setProperty("maxBytes", e.getMaxBytes());
+        return response;
+    }
+
+    @ExceptionHandler(BrandingException.LogoTypeRejected.class)
+    ResponseEntity<ProblemDetail> logoTypeRejected(BrandingException.LogoTypeRejected e, Locale locale) {
+        return problem(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "logo-type-rejected", locale);
+    }
+
+    @ExceptionHandler(BrandingException.LogoDimensionsRejected.class)
+    ResponseEntity<ProblemDetail> logoDimensionsRejected(BrandingException.LogoDimensionsRejected e, Locale locale) {
+        return problem(HttpStatus.valueOf(422), "logo-dimensions-rejected", locale);
+    }
+
+    /** Aucun détail de l'exception d'origine (message du décodeur) n'est renvoyé. */
+    @ExceptionHandler(BrandingException.LogoUnreadable.class)
+    ResponseEntity<ProblemDetail> logoUnreadable(BrandingException.LogoUnreadable e, Locale locale) {
+        return problem(HttpStatus.valueOf(422), "logo-unreadable", locale);
     }
 
     private ResponseEntity<ProblemDetail> problem(HttpStatus status, String code, Locale requested, Object... args) {

@@ -90,5 +90,18 @@ public enum AuditAction {
      * trashedFilesReassigned, nombre de fichiers de la corbeille rattaches au dossier Divers ou Identite, avec
      * reassignedTo, identifiant de ce dossier, s'il y en avait).
      */
-    FOLDER_DELETED
+    FOLDER_DELETED,
+    /**
+     * Couleurs de l'identité visuelle modifiées ou remises au thème du produit (module platform, via AuditableEvent ;
+     * entityType AGENCY ; details : oldPrimary, oldSecondary, newPrimary, newSecondary en #RRGGBB, ou DEFAULT pour le
+     * thème du produit). Auteur : le gérant, ou l'éditeur depuis le back-office.
+     */
+    AGENCY_BRANDING_UPDATED,
+    /**
+     * Logo de l'agence déposé (module platform, via AuditableEvent ; entityType AGENCY ; details : version). Jamais le
+     * contenu ni le nom du fichier déposé.
+     */
+    AGENCY_LOGO_UPDATED,
+    /** Logo de l'agence retiré (module platform, via AuditableEvent ; entityType AGENCY ; details : version). */
+    AGENCY_LOGO_REMOVED
 }

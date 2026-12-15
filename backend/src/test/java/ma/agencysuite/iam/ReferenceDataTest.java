@@ -87,6 +87,17 @@ class ReferenceDataTest {
                 .containsExactly("files.manage");
     }
 
+    /**
+     * Etape 6, lot 4 (migration V17) : settings.manage (modifier les couleurs et le logo de l'agence) est reservee au
+     * gerant, et ne depend d'aucun module souscrit (socle).
+     */
+    @Test
+    void settingsManageBelongsToTheManagerOnly() {
+        assertThat(rolesWith("settings.manage")).containsExactly("MANAGER");
+        assertThat(strings("SELECT code FROM permission WHERE code = 'settings.manage' AND module_code IS NULL"))
+                .containsExactly("settings.manage");
+    }
+
     private List<String> rolesWith(String permission) {
         return strings("SELECT role_code FROM system_role_permission WHERE permission_code = '" + permission + "'");
     }
