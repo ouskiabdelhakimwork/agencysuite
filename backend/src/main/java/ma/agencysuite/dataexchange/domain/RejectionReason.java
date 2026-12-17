@@ -20,7 +20,11 @@ public enum RejectionReason {
     TOO_MANY_ROWS("import-too-many-rows"),
     TOO_MANY_COLUMNS("import-too-many-columns"),
     INFECTED("import-file-infected"),
-    SCAN_FAILED("import-scan-failed");
+    SCAN_FAILED("import-scan-failed"),
+    VALIDATION_FAILED("import-validation-failed"),
+    APPLY_FAILED("import-apply-failed"),
+    /** L'auteur de l'import n'est plus actif ou n'a plus data.import. */
+    IMPORTER_NOT_ALLOWED("importer-not-allowed");
 
     private final String code;
 

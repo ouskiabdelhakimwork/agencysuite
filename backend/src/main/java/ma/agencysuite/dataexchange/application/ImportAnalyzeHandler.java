@@ -1,8 +1,5 @@
 package ma.agencysuite.dataexchange.application;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -17,10 +14,7 @@ import ma.agencysuite.dataexchange.infrastructure.ImportMappingRepository;
 import ma.agencysuite.dataexchange.infrastructure.RejectedContentException;
 import ma.agencysuite.dataexchange.infrastructure.SheetConsumer;
 import ma.agencysuite.dataexchange.infrastructure.XlsxReader;
-import ma.agencysuite.shared.crypto.EncryptedObjectStore;
-import ma.agencysuite.shared.storage.ObjectNotFoundException;
 import ma.agencysuite.shared.tasks.TaskContext;
-import ma.agencysuite.shared.tasks.TaskFailedException;
 import ma.agencysuite.shared.tasks.TaskHandler;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
@@ -38,17 +32,20 @@ class ImportAnalyzeHandler implements TaskHandler {
 
     private final ImportJobRepository jobs;
     private final ImportMappingRepository mappings;
-    private final EncryptedObjectStore store;
+    private final ImportFiles files;
+    private final ImportOutcomes outcomes;
     private final XlsxReader xlsx;
     private final CsvReader csv;
     private final ColumnMatcher matcher;
     private final ApplicationEventPublisher events;
 
-    ImportAnalyzeHandler(ImportJobRepository jobs, ImportMappingRepository mappings, EncryptedObjectStore store,
-            XlsxReader xlsx, CsvReader csv, ColumnMatcher matcher, ApplicationEventPublisher events) {
+    ImportAnalyzeHandler(ImportJobRepository jobs, ImportMappingRepository mappings, ImportFiles files,
+            ImportOutcomes outcomes, XlsxReader xlsx, CsvReader csv, ColumnMatcher matcher,
+            ApplicationEventPublisher events) {
         this.jobs = jobs;
         this.mappings = mappings;
-        this.store = store;
+        this.files = files;
+        this.outcomes = outcomes;
         this.xlsx = xlsx;
         this.csv = csv;
         this.matcher = matcher;
@@ -66,7 +63,7 @@ class ImportAnalyzeHandler implements TaskHandler {
         if (job == null || job.getStatus() != ImportStatus.ANALYZING) {
             return;
         }
-        byte[] content = content(job);
+        byte[] content = files.read(job);
         Summary summary = new Summary();
         try {
             if (job.getFormat() == ImportFormat.XLSX) {
@@ -77,7 +74,7 @@ class ImportAnalyzeHandler implements TaskHandler {
         } catch (RejectedContentException e) {
             job.reject(e.getReason());
             events.publishEvent(ImportTasks.audit("IMPORT_REJECTED", job, Map.of("reason", e.getReason().code())));
-            store.delete(job.getStorageKey());
+            files.deleteAfterCommit(job);
             return;
         }
         Map<String, String> remembered = mappings.findByEntityType(job.getEntityType())
@@ -89,20 +86,7 @@ class ImportAnalyzeHandler implements TaskHandler {
     public void onFailedForGood(TaskContext context) {
         jobs.findById(context.uuid(ImportTasks.JOB_ID))
                 .filter(job -> job.getStatus() == ImportStatus.ANALYZING)
-                .ifPresent(job -> {
-                    job.fail(RejectionReason.FILE_UNREADABLE);
-                    store.delete(job.getStorageKey());
-                });
-    }
-
-    private byte[] content(ImportJob job) {
-        try (InputStream in = store.get(job.getStorageKey())) {
-            return in.readAllBytes();
-        } catch (ObjectNotFoundException e) {
-            throw new TaskFailedException("OBJECT_MISSING", e);
-        } catch (IOException | UncheckedIOException e) {
-            throw new TaskFailedException("OBJECT_UNREADABLE", e);
-        }
+                .ifPresent(job -> outcomes.fail(job, RejectionReason.FILE_UNREADABLE));
     }
 
     private static final class Summary implements SheetConsumer {

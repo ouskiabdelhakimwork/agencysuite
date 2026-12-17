@@ -56,6 +56,10 @@ public final class FakeClamdServer implements AutoCloseable {
         /** Lit tout le flux puis ne répond jamais (le client doit expirer). */
         record Silent() implements Behavior {
         }
+
+        /** Signale l'arrivée, attend le feu vert du test, puis répond {@code stream: OK}. */
+        record Gate(CountDownLatch arrived, CountDownLatch release) implements Behavior {
+        }
     }
 
     /** Une connexion reçue. */
@@ -227,6 +231,15 @@ public final class FakeClamdServer implements AutoCloseable {
             }
             case Behavior.CutBeforeReply cut -> {
                 // ferme sans repondre (fin de la methode appelante)
+            }
+            case Behavior.Gate gate -> {
+                gate.arrived().countDown();
+                try {
+                    gate.release().await(20, java.util.concurrent.TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                write(out, "stream: OK", true);
             }
             case Behavior.Silent silent -> {
                 try {

@@ -31,6 +31,14 @@ public class ImportMapping extends AuthoredAgencyEntity {
         this.mapping = Map.copyOf(mapping);
     }
 
+    /** Les titres de ce fichier remplacent les memes titres, ou les font oublier ; les autres restent. */
+    public void remember(Map<String, String> columns, java.util.Set<String> forgotten) {
+        Map<String, String> merged = new java.util.HashMap<>(mapping);
+        merged.keySet().removeAll(forgotten);
+        merged.putAll(columns);
+        mapping = Map.copyOf(merged);
+    }
+
     public Map<String, String> getMapping() {
         return mapping;
     }

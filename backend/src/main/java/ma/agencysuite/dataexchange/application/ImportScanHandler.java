@@ -32,9 +32,13 @@ class ImportScanHandler implements TaskHandler {
     private final VirusScanner scanner;
     private final TaskQueue queue;
     private final ApplicationEventPublisher events;
+    private final ImportFiles files;
+    private final ImportOutcomes outcomes;
 
     ImportScanHandler(ImportJobRepository jobs, EncryptedObjectStore store, VirusScanner scanner, TaskQueue queue,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events, ImportFiles files, ImportOutcomes outcomes) {
+        this.files = files;
+        this.outcomes = outcomes;
         this.jobs = jobs;
         this.store = store;
         this.scanner = scanner;
@@ -62,8 +66,7 @@ class ImportScanHandler implements TaskHandler {
                 job.reject(RejectionReason.INFECTED);
                 events.publishEvent(ImportTasks.audit("IMPORT_REJECTED", job,
                         Map.of("reason", RejectionReason.INFECTED.code(), "signature", infected.signature())));
-                // Dernier geste avant la validation : un echec annule tout et la tache reprend
-                store.delete(job.getStorageKey());
+                files.deleteAfterCommit(job);
             }
         }
     }
@@ -72,10 +75,7 @@ class ImportScanHandler implements TaskHandler {
     public void onFailedForGood(TaskContext context) {
         jobs.findById(context.uuid(ImportTasks.JOB_ID))
                 .filter(job -> job.getStatus() == ImportStatus.SCANNING)
-                .ifPresent(job -> {
-                    job.fail(RejectionReason.SCAN_FAILED);
-                    store.delete(job.getStorageKey());
-                });
+                .ifPresent(job -> outcomes.fail(job, RejectionReason.SCAN_FAILED));
     }
 
     private ScanResult scan(ImportJob job) {

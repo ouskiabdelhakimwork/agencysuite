@@ -54,10 +54,12 @@ public class ImportUploads {
     private final ApplicationEventPublisher events;
     private final Clock clock;
     private final TransactionTemplate transaction;
+    private final ImportFiles files;
 
     ImportUploads(FormatDetector detector, ImportJobRepository jobs, EncryptedObjectStore store, TaskQueue queue,
             ImportProperties properties, ApplicationEventPublisher events, Clock clock,
-            PlatformTransactionManager transactionManager) {
+            PlatformTransactionManager transactionManager, ImportFiles files) {
+        this.files = files;
         this.detector = detector;
         this.jobs = jobs;
         this.store = store;
@@ -107,7 +109,7 @@ public class ImportUploads {
         ImportJob job = jobs.findById(jobId).orElseThrow(ImportException.NotFound::new);
         if (job.getStatus() != ImportStatus.UPLOADED) {
             // Abandonne pendant l'envoi : l'objet vient d'etre ecrit, il repart
-            store.delete(job.getStorageKey());
+            files.deleteAfterCommit(job);
             return job;
         }
         job.stored();

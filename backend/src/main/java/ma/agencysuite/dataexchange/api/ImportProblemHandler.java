@@ -50,6 +50,34 @@ class ImportProblemHandler {
         return problem(HttpStatus.CONFLICT, "import-not-cancellable", locale);
     }
 
+    @ExceptionHandler(ImportException.InvalidState.class)
+    ResponseEntity<ProblemDetail> invalidState(ImportException.InvalidState e, Locale locale) {
+        return problem(HttpStatus.CONFLICT, "import-invalid-state", locale);
+    }
+
+    @ExceptionHandler(ImportException.InvalidMapping.class)
+    ResponseEntity<ProblemDetail> invalidMapping(ImportException.InvalidMapping e, Locale locale) {
+        return problem(HttpStatus.BAD_REQUEST, "import-invalid-mapping", locale);
+    }
+
+    @ExceptionHandler(ImportException.MissingRequiredFields.class)
+    ResponseEntity<ProblemDetail> missingRequired(ImportException.MissingRequiredFields e, Locale locale) {
+        ResponseEntity<ProblemDetail> response = problem(HttpStatus.BAD_REQUEST, "import-mapping-missing-required",
+                locale);
+        response.getBody().setProperty("missingFields", e.getFields());
+        return response;
+    }
+
+    @ExceptionHandler(ImportException.NotOwner.class)
+    ResponseEntity<ProblemDetail> notOwner(ImportException.NotOwner e, Locale locale) {
+        return problem(HttpStatus.FORBIDDEN, "import-not-owner", locale);
+    }
+
+    @ExceptionHandler(ImportException.InvalidForceRows.class)
+    ResponseEntity<ProblemDetail> invalidForceRows(ImportException.InvalidForceRows e, Locale locale) {
+        return problem(HttpStatus.BAD_REQUEST, "import-invalid-force-rows", locale);
+    }
+
     private ResponseEntity<ProblemDetail> problem(HttpStatus status, String code, Locale requested) {
         Locale locale = SupportedLocale.from(requested).locale();
         ProblemDetail problem = ProblemDetail.forStatus(status);

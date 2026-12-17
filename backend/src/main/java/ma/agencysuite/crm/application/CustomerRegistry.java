@@ -15,6 +15,7 @@ import ma.agencysuite.crm.domain.CustomerData;
 import ma.agencysuite.crm.domain.CustomerType;
 import ma.agencysuite.crm.infrastructure.ContactRepository;
 import ma.agencysuite.crm.infrastructure.CrmConstraints;
+import ma.agencysuite.crm.infrastructure.CustomerIdentity;
 import ma.agencysuite.crm.infrastructure.CustomerRepository;
 import ma.agencysuite.crm.infrastructure.CustomerSpecifications;
 import ma.agencysuite.shared.audit.AuditableEvent;
@@ -171,7 +172,20 @@ public class CustomerRegistry {
 
     /** 409 possible-duplicate si un client non archive (autre que {@code self}) a l'un de ces identifiants. */
     private void rejectDuplicates(String email, String phone, String ice, UUID self) {
-        Map<UUID, Customer> found = new LinkedHashMap<>();
+        List<Candidate> candidates = duplicateCandidates(email, phone, ice, self);
+        if (!candidates.isEmpty()) {
+            throw new PossibleDuplicateException(candidates);
+        }
+    }
+
+    /**
+     * Clients non archives de l'agence (autres que {@code self}) ayant l'un de ces identifiants, deja normalises
+     * ({@code null} : non cherche). Regle unique des doublons, partagee par la saisie et l'import.
+     */
+    @Transactional(readOnly = true)
+    public List<Candidate> duplicateCandidates(String email, String phone, String ice, UUID self) {
+        TenantContext.requireAgency();
+        Map<UUID, CustomerIdentity> found = new LinkedHashMap<>();
         Map<UUID, List<Criterion>> criteria = new LinkedHashMap<>();
         if (email != null) {
             collect(customers.findTop10ByArchivedAtIsNullAndEmailOrderByName(email), Criterion.EMAIL, self, found,
@@ -184,22 +198,19 @@ public class CustomerRegistry {
         if (ice != null) {
             collect(customers.findTop10ByArchivedAtIsNullAndIceOrderByName(ice), Criterion.ICE, self, found, criteria);
         }
-        if (!found.isEmpty()) {
-            List<Candidate> candidates = found.values().stream()
-                    .map(c -> new Candidate(c.getId(), c.getName(), List.copyOf(criteria.get(c.getId()))))
-                    .toList();
-            throw new PossibleDuplicateException(candidates);
-        }
+        return found.values().stream()
+                .map(c -> new Candidate(c.id(), c.name(), List.copyOf(criteria.get(c.id()))))
+                .toList();
     }
 
-    private static void collect(List<Customer> matches, Criterion criterion, UUID self, Map<UUID, Customer> found,
-            Map<UUID, List<Criterion>> criteria) {
-        for (Customer match : matches) {
-            if (match.getId().equals(self)) {
+    private static void collect(List<CustomerIdentity> matches, Criterion criterion, UUID self,
+            Map<UUID, CustomerIdentity> found, Map<UUID, List<Criterion>> criteria) {
+        for (CustomerIdentity match : matches) {
+            if (match.id().equals(self)) {
                 continue;
             }
-            found.putIfAbsent(match.getId(), match);
-            criteria.computeIfAbsent(match.getId(), key -> new ArrayList<>()).add(criterion);
+            found.putIfAbsent(match.id(), match);
+            criteria.computeIfAbsent(match.id(), key -> new ArrayList<>()).add(criterion);
         }
     }
 

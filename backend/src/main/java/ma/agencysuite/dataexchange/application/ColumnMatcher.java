@@ -40,6 +40,11 @@ class ColumnMatcher {
         return NOT_ALPHANUMERIC.matcher(SearchKeys.normalize(title)).replaceAll("");
     }
 
+    /** Vrai si ce titre normalise est un titre du modele ou une variante courante. */
+    boolean knows(String key) {
+        return known.containsKey(key);
+    }
+
     List<String> propose(List<String> titles, Map<String, String> remembered) {
         Set<CustomerImportField> taken = EnumSet.noneOf(CustomerImportField.class);
         List<String> proposed = new ArrayList<>(titles.size());

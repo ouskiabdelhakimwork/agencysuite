@@ -42,6 +42,9 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, UUID> 
     /** Vrai si un utilisateur de l'agence courante a deja cet e-mail (casse ignoree, comme l'index unique). */
     boolean existsByEmailIgnoreCase(String email);
 
+    /** Utilisateur de l'agence courante ayant cet e-mail (casse ignoree) et l'un de ces statuts. */
+    java.util.Optional<UserAccount> findByEmailIgnoreCaseAndStatusIn(String email, Collection<UserStatus> statuses);
+
     /** Nombre d'utilisateurs de l'agence courante qui ne sont pas dans ce statut. */
     long countByStatusNot(UserStatus status);
 

@@ -106,10 +106,20 @@ public enum AuditAction {
     AGENCY_LOGO_REMOVED,
     /** Fichier d'import depose (module dataexchange ; entityType IMPORT ; details : type de fiche, format). */
     IMPORT_STARTED,
-    /** Fichier d'import refuse apres depot (acteur systeme ; details : type de fiche, code de refus). */
+    /**
+     * Fichier d'import refuse apres depot (acteur systeme ; details : type de fiche, code de refus et, s'il est
+     * infecte, signature de l'antivirus, nom technique de la menace et non une donnee personnelle).
+     */
     IMPORT_REJECTED,
     /** Import abandonne avant application (details : type de fiche). */
     IMPORT_CANCELLED,
     /** Import non applique arrive a expiration, fichier efface (acteur systeme ; details : type de fiche). */
-    IMPORT_EXPIRED
+    IMPORT_EXPIRED,
+    /**
+     * Import applique (module dataexchange ; auteur : celui de l'import ; details : type de fiche, rowsTotal,
+     * rowsImported, rowsError, rowsSkipped).
+     */
+    IMPORT_APPLIED,
+    /** Import en echec definitif (acteur systeme ; details : type de fiche, code, rowsImported). */
+    IMPORT_FAILED
 }

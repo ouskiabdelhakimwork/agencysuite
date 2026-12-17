@@ -117,6 +117,38 @@ public class ImportJob extends AuthoredAgencyEntity {
         status = ImportStatus.MAPPING;
     }
 
+    /** Correspondance choisie : les lignes vont etre validees ; les compteurs precedents ne valent plus. */
+    public void validating(List<String> chosenMapping) {
+        mapping = List.copyOf(chosenMapping);
+        rowsValid = null;
+        rowsError = null;
+        rowsDuplicate = null;
+        status = ImportStatus.VALIDATING;
+    }
+
+    public void validated(int valid, int errors, int duplicates) {
+        rowsValid = valid;
+        rowsError = errors;
+        rowsDuplicate = duplicates;
+        status = ImportStatus.READY;
+    }
+
+    public void applying() {
+        status = ImportStatus.APPLYING;
+    }
+
+    public void applied(int imported, int errors) {
+        rowsImported = imported;
+        rowsError = errors;
+        status = ImportStatus.DONE;
+    }
+
+    /** Echec pendant l'application : ce qui est deja cree est compte. */
+    public void failWhileApplying(RejectionReason reason, int imported) {
+        rowsImported = imported;
+        fail(reason);
+    }
+
     public void reject(RejectionReason reason) {
         end(ImportStatus.REJECTED);
         rejectionCode = reason.code();

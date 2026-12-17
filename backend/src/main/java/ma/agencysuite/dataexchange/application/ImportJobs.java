@@ -4,6 +4,7 @@ import java.util.Map;
 import java.util.UUID;
 import ma.agencysuite.dataexchange.domain.ImportJob;
 import ma.agencysuite.dataexchange.infrastructure.ImportJobRepository;
+import ma.agencysuite.dataexchange.infrastructure.ImportRowRepository;
 import ma.agencysuite.shared.crypto.EncryptedObjectStore;
 import ma.agencysuite.shared.tenant.TenantContext;
 import org.slf4j.Logger;
@@ -26,13 +27,15 @@ public class ImportJobs {
     private static final Logger LOG = LoggerFactory.getLogger(ImportJobs.class);
 
     private final ImportJobRepository jobs;
+    private final ImportRowRepository rows;
     private final EncryptedObjectStore store;
     private final ApplicationEventPublisher events;
     private final TransactionTemplate transaction;
 
-    ImportJobs(ImportJobRepository jobs, EncryptedObjectStore store, ApplicationEventPublisher events,
-            PlatformTransactionManager transactionManager) {
+    ImportJobs(ImportJobRepository jobs, ImportRowRepository rows, EncryptedObjectStore store,
+            ApplicationEventPublisher events, PlatformTransactionManager transactionManager) {
         this.jobs = jobs;
+        this.rows = rows;
         this.store = store;
         this.events = events;
         this.transaction = new TransactionTemplate(transactionManager);
@@ -60,6 +63,7 @@ public class ImportJobs {
                 throw new ImportException.NotCancellable();
             }
             job.cancel();
+            rows.eraseValues(job.getId());
             events.publishEvent(ImportTasks.audit("IMPORT_CANCELLED", job, Map.of()));
             return job.getStorageKey();
         });

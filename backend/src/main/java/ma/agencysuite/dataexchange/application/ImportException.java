@@ -1,5 +1,6 @@
 package ma.agencysuite.dataexchange.application;
 
+import java.util.List;
 import ma.agencysuite.dataexchange.domain.RejectionReason;
 
 /** Erreur metier du module, traduite en problem+json. Aucun message ne contient de valeur ni de nom de fichier. */
@@ -48,6 +49,48 @@ public abstract class ImportException extends RuntimeException {
 
         public RejectionReason getReason() {
             return reason;
+        }
+    }
+
+    /** L'etat de l'import ne permet pas cette action : 409 import-invalid-state. */
+    public static class InvalidState extends ImportException {
+        public InvalidState() {
+            super("Etat de l'import incompatible");
+        }
+    }
+
+    /** Correspondance impossible (nombre de colonnes, champ inconnu ou pris deux fois) : 400. */
+    public static class InvalidMapping extends ImportException {
+        public InvalidMapping() {
+            super("Correspondance invalide");
+        }
+    }
+
+    /** Champs obligatoires sans colonne : 400 import-mapping-missing-required, avec leurs codes. */
+    public static class MissingRequiredFields extends ImportException {
+        private final transient List<String> fields;
+
+        public MissingRequiredFields(List<String> fields) {
+            super("Champs obligatoires sans colonne");
+            this.fields = List.copyOf(fields);
+        }
+
+        public List<String> getFields() {
+            return fields;
+        }
+    }
+
+    /** Seul l'auteur du depot choisit la correspondance et confirme : 403 import-not-owner. */
+    public static class NotOwner extends ImportException {
+        public NotOwner() {
+            super("Import depose par un autre utilisateur");
+        }
+    }
+
+    /** Ligne a forcer qui n'est pas un doublon de cet import : 400. */
+    public static class InvalidForceRows extends ImportException {
+        public InvalidForceRows() {
+            super("Lignes a forcer invalides");
         }
     }
 

@@ -21,7 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class TeamDirectory {
 
-    private static final EnumSet<UserStatus> LISTED = EnumSet.of(UserStatus.ACTIVE, UserStatus.INVITED);
+    /** Les membres qu'on peut choisir comme responsable, a la saisie comme a l'import. */
+    static final EnumSet<UserStatus> LISTED = EnumSet.of(UserStatus.ACTIVE, UserStatus.INVITED);
 
     /** Membre de l'equipe ; {@code fullName} peut etre nul (compte cree sans nom). */
     public record TeamMember(UUID id, String fullName, UserStatus status) {

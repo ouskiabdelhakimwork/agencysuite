@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.Locale;
+import ma.agencysuite.dataexchange.domain.CustomerCodes;
 import ma.agencysuite.dataexchange.domain.CustomerImportField;
 import ma.agencysuite.shared.i18n.SupportedLocale;
 import org.apache.poi.ss.usermodel.Cell;
@@ -75,9 +76,8 @@ public class CustomerTemplateWriter {
             help.setColumnWidth(2, 100 * 256);
             data.createFreezePane(0, 1);
 
-            dropDown(data, CustomerImportField.TYPE, labels(locale, "type", "INDIVIDUAL", "COMPANY"));
-            dropDown(data, CustomerImportField.SOURCE, labels(locale, "source", "WEBSITE", "WHATSAPP", "PHONE",
-                    "EMAIL", "WALK_IN", "REFERRAL", "SOCIAL_MEDIA", "TRADE_SHOW", "OTHER"));
+            dropDown(data, CustomerImportField.TYPE, labels(locale, "type", CustomerCodes.TYPES));
+            dropDown(data, CustomerImportField.SOURCE, labels(locale, "source", CustomerCodes.SOURCES));
 
             workbook.write(out);
             return out.toByteArray();
@@ -86,8 +86,8 @@ public class CustomerTemplateWriter {
         }
     }
 
-    private List<String> labels(Locale locale, String list, String... codes) {
-        return java.util.Arrays.stream(codes).map(code -> message(list + "." + code, locale)).toList();
+    private List<String> labels(Locale locale, String list, List<String> codes) {
+        return codes.stream().map(code -> message(list + "." + code, locale)).toList();
     }
 
     private static void dropDown(Sheet sheet, CustomerImportField field, List<String> values) {

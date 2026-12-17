@@ -1,0 +1,21 @@
+package ma.agencysuite.iam;
+
+import java.util.Optional;
+import java.util.UUID;
+import ma.agencysuite.shared.security.PermissionCode;
+
+/**
+ * API publique du module Identite et acces. Lectures dans le perimetre d'agence de l'appelant, qui n'est jamais
+ * ouvert ici : un utilisateur d'une autre agence est introuvable.
+ */
+public interface IamApi {
+
+    /**
+     * Identifiant du membre de l'agence courante ayant cet e-mail (casse ignoree) et qui peut etre responsable d'une
+     * fiche : INVITED ou ACTIVE, comme dans l'annuaire de l'equipe propose a la saisie. Jamais un membre DISABLED.
+     */
+    Optional<UUID> findAssignableMemberByEmail(String email);
+
+    /** Vrai si l'utilisateur est un membre ACTIVE de l'agence courante et que ses roles donnent cette permission. */
+    boolean isActiveMemberWithPermission(UUID userId, PermissionCode permission);
+}

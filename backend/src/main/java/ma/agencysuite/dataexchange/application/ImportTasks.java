@@ -10,6 +10,8 @@ final class ImportTasks {
 
     static final String SCAN = "IMPORT_SCAN";
     static final String ANALYZE = "IMPORT_ANALYZE";
+    static final String VALIDATE = "IMPORT_VALIDATE";
+    static final String APPLY = "IMPORT_APPLY";
     static final String PURGE = "IMPORT_PURGE";
     static final String JOB_ID = "jobId";
     /** Une purge doit survivre a plusieurs jours d'indisponibilite du stockage. */
