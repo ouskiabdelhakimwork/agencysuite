@@ -196,15 +196,16 @@ public class CustomerRegistry {
         Map<UUID, CustomerIdentity> found = new LinkedHashMap<>();
         Map<UUID, List<Criterion>> criteria = new LinkedHashMap<>();
         if (email != null) {
-            collect(customers.findTop10ByArchivedAtIsNullAndEmailOrderByName(email), Criterion.EMAIL, self, found,
-                    criteria);
+            collect(customers.findTop10ByArchivedAtIsNullAndEmailOrderByNameAscIdAsc(email), Criterion.EMAIL, self,
+                    found, criteria);
         }
         if (phone != null) {
-            collect(customers.findTop10ByArchivedAtIsNullAndPhoneOrderByName(phone), Criterion.PHONE, self, found,
-                    criteria);
+            collect(customers.findTop10ByArchivedAtIsNullAndPhoneOrderByNameAscIdAsc(phone), Criterion.PHONE, self,
+                    found, criteria);
         }
         if (ice != null) {
-            collect(customers.findTop10ByArchivedAtIsNullAndIceOrderByName(ice), Criterion.ICE, self, found, criteria);
+            collect(customers.findTop10ByArchivedAtIsNullAndIceOrderByNameAscIdAsc(ice), Criterion.ICE, self, found,
+                    criteria);
         }
         return found.values().stream()
                 .map(c -> new Candidate(c.id(), c.name(), List.copyOf(criteria.get(c.id()))))
@@ -231,7 +232,7 @@ public class CustomerRegistry {
     @Transactional(readOnly = true)
     public IdentifierMatch byEmail(String email) {
         TenantContext.requireAgency();
-        List<UUID> active = customers.findTop10ByArchivedAtIsNullAndEmailOrderByName(email).stream()
+        List<UUID> active = customers.findTop10ByArchivedAtIsNullAndEmailOrderByNameAscIdAsc(email).stream()
                 .map(CustomerIdentity::id)
                 .toList();
         return new IdentifierMatch(active, active.isEmpty() && customers.existsByEmail(email));
@@ -241,7 +242,7 @@ public class CustomerRegistry {
     @Transactional(readOnly = true)
     public IdentifierMatch byIce(String ice) {
         TenantContext.requireAgency();
-        List<UUID> active = customers.findTop10ByArchivedAtIsNullAndIceOrderByName(ice).stream()
+        List<UUID> active = customers.findTop10ByArchivedAtIsNullAndIceOrderByNameAscIdAsc(ice).stream()
                 .map(CustomerIdentity::id)
                 .toList();
         return new IdentifierMatch(active, active.isEmpty() && customers.existsByIce(ice));

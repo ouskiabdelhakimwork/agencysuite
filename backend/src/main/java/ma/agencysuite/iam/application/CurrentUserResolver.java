@@ -11,11 +11,8 @@ import ma.agencysuite.iam.infrastructure.PlatformUserRepository;
 import ma.agencysuite.iam.infrastructure.UserAccountRepository;
 import ma.agencysuite.iam.infrastructure.UserPermissionRow;
 import ma.agencysuite.shared.security.CurrentUser;
-import ma.agencysuite.shared.security.PermissionCode;
 import ma.agencysuite.shared.tenant.TenantContext;
 import ma.agencysuite.shared.tenant.TenantScope;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -31,7 +28,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class CurrentUserResolver {
 
-    private static final Logger LOG = LoggerFactory.getLogger(CurrentUserResolver.class);
     /** Statuts qui donnent acces a l'application. */
     private static final Set<UserStatus> ALLOWED = EnumSet.of(UserStatus.INVITED, UserStatus.ACTIVE);
 
@@ -63,15 +59,7 @@ public class CurrentUserResolver {
         if (rows == null || rows.isEmpty()) {
             return Optional.empty();
         }
-        Set<PermissionCode> permissions = EnumSet.noneOf(PermissionCode.class);
-        for (UserPermissionRow row : rows) {
-            if (row.permissionCode() != null) {
-                // Ferme par defaut : une permission inconnue du code n'est pas accordee.
-                PermissionCode.fromCode(row.permissionCode()).ifPresentOrElse(permissions::add,
-                        () -> LOG.warn("Permission inconnue ignoree : {}", row.permissionCode()));
-            }
-        }
-        return Optional.of(new CurrentUser(rows.getFirst().userId(), permissions));
+        return Optional.of(CurrentUsers.from(rows));
     }
 
     /** Vrai si un membre ACTIVE de l'editeur a ce sub. Faux hors perimetre plateforme. */

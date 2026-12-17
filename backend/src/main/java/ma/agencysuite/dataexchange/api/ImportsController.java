@@ -93,6 +93,16 @@ class ImportsController {
         return template(ImportEntityType.TRAVELER, "modele-voyageurs.xlsx", locale);
     }
 
+    @GetMapping("/templates/suppliers")
+    @Operation(summary = "Modele .xlsx d'import des fournisseurs, dans la langue de l'utilisateur",
+            description = "Titres traduits, feuille d'instructions, liste deroulante pour le type. Aucune donnee.")
+    @ApiResponse(responseCode = "200", description = "Classeur",
+            content = @Content(mediaType = XLSX, schema = @Schema(type = "string", format = "binary")))
+    @ApiResponse(responseCode = "403", description = "Permission data.import absente")
+    ResponseEntity<byte[]> supplierTemplate(Locale locale) {
+        return template(ImportEntityType.SUPPLIER, "modele-fournisseurs.xlsx", locale);
+    }
+
     private ResponseEntity<byte[]> template(ImportEntityType type, String fileName, Locale locale) {
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(XLSX))
@@ -108,7 +118,8 @@ class ImportsController {
                     + "tache de fond : suivre l'etat par GET /api/v1/imports/{id}.")
     @ApiResponse(responseCode = "202", description = "Depose ; en-tete Location")
     @ApiResponse(responseCode = "400", description = "Nom invalide ou entityType inconnu")
-    @ApiResponse(responseCode = "403", description = "Permission data.import absente")
+    @ApiResponse(responseCode = "403", description = "Permission data.import absente, ou identity.read absente pour "
+            + "un import de voyageurs (permission-denied, propriete permission)")
     @ApiResponse(responseCode = "411", description = "Content-Length absent")
     @ApiResponse(responseCode = "413", description = "Plus de 5 Mio")
     @ApiResponse(responseCode = "415", description = "Fichier refuse (voir le type du probleme)")

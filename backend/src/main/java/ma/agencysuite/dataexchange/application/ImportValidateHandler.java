@@ -148,7 +148,8 @@ class ImportValidateHandler implements TaskHandler {
     /** Fiches existantes et lignes precedentes qui partagent un critere ; {@code null} si aucune. */
     private static DuplicateOf duplicateOf(RecordImporter.Prepared prepared, int rowNumber,
             Map<String, Integer> seen) {
-        List<UUID> existing = prepared.existing().get();
+        // Ordre stable des fiches, quel que soit celui des recherches du module
+        List<UUID> existing = prepared.existing().get().stream().sorted().toList();
         Set<Integer> earlier = new LinkedHashSet<>();
         for (String key : prepared.duplicateKeys()) {
             Integer first = seen.putIfAbsent(key, rowNumber);

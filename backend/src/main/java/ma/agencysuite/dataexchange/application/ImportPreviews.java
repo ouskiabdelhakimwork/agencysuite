@@ -1,5 +1,6 @@
 package ma.agencysuite.dataexchange.application;
 
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -171,7 +172,9 @@ public class ImportPreviews {
         if (row.getDuplicateOf() == null || row.getDuplicateOf().records().isEmpty() || row.getRowValues() == null) {
             return List.of();
         }
-        return records.records(row.getDuplicateOf().records());
+        return records.records(row.getDuplicateOf().records()).stream()
+                .sorted(Comparator.comparing(ExistingRecord::id))
+                .toList();
     }
 
     private void remember(ImportJob job) {

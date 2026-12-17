@@ -2,7 +2,6 @@ package ma.agencysuite.iam.application;
 
 import java.util.EnumSet;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import ma.agencysuite.iam.IamApi;
 import ma.agencysuite.iam.domain.UserAccount;
@@ -59,13 +58,8 @@ class MemberLookup implements IamApi {
         TenantContext.requireAgency();
         return users.findById(userId)
                 .filter(UserAccount::isActive)
-                .map(user -> {
-                    Set<PermissionCode> permissions = EnumSet.noneOf(PermissionCode.class);
-                    // Ferme par defaut : une permission inconnue du code n'est pas accordee
-                    users.findWithPermissions(user.getExternalIdpId(), EnumSet.of(UserStatus.ACTIVE)).stream()
-                            .filter(row -> row.permissionCode() != null)
-                            .forEach(row -> PermissionCode.fromCode(row.permissionCode()).ifPresent(permissions::add));
-                    return new CurrentUser(user.getId(), permissions);
-                });
+                .map(user -> users.findWithPermissions(user.getExternalIdpId(), EnumSet.of(UserStatus.ACTIVE)))
+                .filter(rows -> !rows.isEmpty())
+                .map(CurrentUsers::from);
     }
 }

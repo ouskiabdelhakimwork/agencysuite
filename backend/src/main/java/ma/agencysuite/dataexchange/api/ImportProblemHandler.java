@@ -28,6 +28,14 @@ class ImportProblemHandler {
         return problem(HttpStatus.NOT_FOUND, "not-found", locale);
     }
 
+    @ExceptionHandler(ImportException.PermissionRequired.class)
+    ResponseEntity<ProblemDetail> permissionRequired(ImportException.PermissionRequired e, Locale locale) {
+        String code = e.getPermission().code();
+        ResponseEntity<ProblemDetail> response = problem(HttpStatus.FORBIDDEN, "permission-denied", locale, code);
+        response.getBody().setProperty("permission", code);
+        return response;
+    }
+
     @ExceptionHandler(ImportException.LengthRequired.class)
     ResponseEntity<ProblemDetail> lengthRequired(ImportException.LengthRequired e, Locale locale) {
         return problem(HttpStatus.LENGTH_REQUIRED, "length-required", locale);
@@ -85,12 +93,14 @@ class ImportProblemHandler {
         return problem(HttpStatus.BAD_REQUEST, "import-invalid-force-rows", locale);
     }
 
-    private ResponseEntity<ProblemDetail> problem(HttpStatus status, String code, Locale requested) {
+    private ResponseEntity<ProblemDetail> problem(HttpStatus status, String code, Locale requested,
+            Object... arguments) {
         Locale locale = SupportedLocale.from(requested).locale();
         ProblemDetail problem = ProblemDetail.forStatus(status);
         problem.setType(URI.create(TYPE_PREFIX + code));
         problem.setTitle(messages.getMessage("problem." + code + ".title", null, locale));
-        problem.setDetail(messages.getMessage("problem." + code + ".detail", null, locale));
+        problem.setDetail(messages.getMessage("problem." + code + ".detail",
+                arguments.length == 0 ? null : arguments, locale));
         return ResponseEntity.status(status).body(problem);
     }
 }

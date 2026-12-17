@@ -10,13 +10,13 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 public interface CustomerRepository extends JpaRepository<Customer, UUID>, JpaSpecificationExecutor<Customer> {
 
     /** Clients non archives ayant cet e-mail (deja normalise), candidats au doublon probable. */
-    List<CustomerIdentity> findTop10ByArchivedAtIsNullAndEmailOrderByName(String email);
+    List<CustomerIdentity> findTop10ByArchivedAtIsNullAndEmailOrderByNameAscIdAsc(String email);
 
     /** Clients non archives ayant ce telephone (E.164), candidats au doublon probable. */
-    List<CustomerIdentity> findTop10ByArchivedAtIsNullAndPhoneOrderByName(String phone);
+    List<CustomerIdentity> findTop10ByArchivedAtIsNullAndPhoneOrderByNameAscIdAsc(String phone);
 
     /** Clients non archives ayant cet ICE, candidats au doublon probable. */
-    List<CustomerIdentity> findTop10ByArchivedAtIsNullAndIceOrderByName(String ice);
+    List<CustomerIdentity> findTop10ByArchivedAtIsNullAndIceOrderByNameAscIdAsc(String ice);
 
     /** Un client de l'agence, archive ou non, a cet e-mail. */
     boolean existsByEmail(String email);

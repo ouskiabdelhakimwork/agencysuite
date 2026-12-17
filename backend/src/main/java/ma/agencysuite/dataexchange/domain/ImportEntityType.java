@@ -4,10 +4,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
-/** Type de fiche importee (fournisseurs au lot 7b2). */
+/** Type de fiche importee. */
 public enum ImportEntityType {
     CUSTOMER(List.of(CustomerImportField.values())),
-    TRAVELER(List.of(TravelerImportField.values()));
+    TRAVELER(List.of(TravelerImportField.values())),
+    SUPPLIER(List.of(SupplierImportField.values()));
 
     private final List<ImportField> fields;
 

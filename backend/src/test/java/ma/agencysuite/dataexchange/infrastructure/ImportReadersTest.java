@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.stream.IntStream;
 import ma.agencysuite.dataexchange.ImportSamples;
 import ma.agencysuite.dataexchange.domain.ImportFormat;
@@ -81,6 +82,41 @@ class ImportReadersTest {
         Map<String, byte[]> vba = ImportSamples.parts(ImportSamples.XLSX_MAIN, "", null);
         vba.put("xl/vbaProject.bin", new byte[] {1, 2, 3});
         assertDetectionRejected(ImportSamples.zip(vba), RejectionReason.WORKBOOK_WITH_MACROS);
+    }
+
+    /** La partie est reconnue a son type de contenu : son nom ne compte pas. */
+    @Test
+    void aStyleSheetOverTenMebibytesIsRefused() {
+        assertThat(readStyled(XlsxReader.MAX_STYLES_BYTES).titles).containsExactly("Nom");
+        assertRejected(() -> readStyled(XlsxReader.MAX_STYLES_BYTES + 1), RejectionReason.ARCHIVE_REFUSED);
+    }
+
+    /** Classeur dont la feuille de styles fait exactement {@code size} octets ; lu sans le controle de l'archive. */
+    private Lines readStyled(int size) {
+        Map<String, byte[]> parts = ImportSamples.parts(ImportSamples.XLSX_MAIN,
+                "<row r=\"1\"><c r=\"A1\" t=\"inlineStr\"><is><t>Nom</t></is></c></row>"
+                        + "<row r=\"2\"><c r=\"A2\" t=\"inlineStr\"><is><t>Fictif</t></is></c></row>", null);
+        String start = "<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">";
+        String end = "</styleSheet>";
+        // Commentaire peu compressible : un remplissage repetitif serait refuse comme une « zip bomb »
+        StringBuilder filler = new StringBuilder("<!--");
+        Random random = new Random(7);
+        int length = size - start.length() - end.length() - "-->".length();
+        while (filler.length() < length) {
+            filler.append(Character.forDigit(random.nextInt(16), 16));
+        }
+        parts.put("xl/autre.xml", utf8(start + filler + "-->" + end));
+        parts.put("[Content_Types].xml", utf8(new String(parts.get("[Content_Types].xml"), StandardCharsets.UTF_8)
+                .replace("</Types>", "<Override PartName=\"/xl/autre.xml\" ContentType=\""
+                        + "application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml\"/></Types>")));
+        parts.put("xl/_rels/workbook.xml.rels",
+                utf8(new String(parts.get("xl/_rels/workbook.xml.rels"), StandardCharsets.UTF_8)
+                        .replace("</Relationships>", "<Relationship Id=\"rId9\" Type=\""
+                                + "http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" "
+                                + "Target=\"autre.xml\"/></Relationships>")));
+        Lines lines = new Lines();
+        xlsx.read(ImportSamples.zip(parts), lines);
+        return lines;
     }
 
     @Test

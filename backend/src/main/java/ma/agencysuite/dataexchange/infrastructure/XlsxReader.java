@@ -14,14 +14,17 @@ import java.util.List;
 import java.util.Map;
 import javax.xml.parsers.ParserConfigurationException;
 import ma.agencysuite.dataexchange.domain.RejectionReason;
+import org.apache.poi.openxml4j.exceptions.InvalidFormatException;
 import org.apache.poi.openxml4j.exceptions.OpenXML4JException;
 import org.apache.poi.openxml4j.opc.OPCPackage;
+import org.apache.poi.openxml4j.opc.PackagePart;
 import org.apache.poi.ss.usermodel.DateUtil;
 import org.apache.poi.util.XMLHelper;
 import org.apache.poi.xssf.eventusermodel.ReadOnlySharedStringsTable;
 import org.apache.poi.xssf.eventusermodel.XSSFReader;
 import org.apache.poi.xssf.model.StylesTable;
 import org.apache.poi.xssf.usermodel.XSSFCellStyle;
+import org.apache.poi.xssf.usermodel.XSSFRelation;
 import org.springframework.stereotype.Component;
 import org.xml.sax.Attributes;
 import org.xml.sax.InputSource;
@@ -37,6 +40,8 @@ import org.xml.sax.helpers.DefaultHandler;
  */
 @Component
 public class XlsxReader {
+
+    public static final int MAX_STYLES_BYTES = 10 * 1024 * 1024;
 
     private static final int MAX_NUMBER_LENGTH = 64;
     /** Les nombres d'Excel vont jusqu'a environ 1E308 et descendent jusqu'a 1E-307. */
@@ -62,6 +67,7 @@ public class XlsxReader {
 
     private void readFirstSheet(OPCPackage pkg, RowCollector rows)
             throws IOException, OpenXML4JException, SAXException, ParserConfigurationException {
+        requireSmallStyles(pkg);
         XSSFReader reader = new XSSFReader(pkg);
         ReadOnlySharedStringsTable strings = new ReadOnlySharedStringsTable(pkg, false);
         Iterator<InputStream> sheets = reader.getSheetsData();
@@ -73,6 +79,20 @@ public class XlsxReader {
             parse(sheet, new SheetHandler(strings, dates, rows));
         }
         rows.finish();
+    }
+
+    /**
+     * POI charge la feuille de styles en entier, en arbre d'objets bien plus gros que le XML : elle est bornee avant.
+     * Les parties sont cherchees par type de contenu, comme {@code XSSFReader.getStylesTable}, quel que soit leur nom.
+     */
+    private static void requireSmallStyles(OPCPackage pkg) throws IOException, InvalidFormatException {
+        for (PackagePart styles : pkg.getPartsByContentType(XSSFRelation.STYLES.getContentType())) {
+            try (InputStream in = styles.getInputStream()) {
+                if (in.readNBytes(MAX_STYLES_BYTES + 1).length > MAX_STYLES_BYTES) {
+                    throw new RejectedContentException(RejectionReason.ARCHIVE_REFUSED);
+                }
+            }
+        }
     }
 
     private static void parse(InputStream xml, DefaultHandler handler)

@@ -287,6 +287,29 @@ class TravelerImportApiTest {
                 .containsExactly("Sans");
     }
 
+    @Test
+    void importingTravelersRequiresIdentityReadFromTheUpload() throws Exception {
+        requestsWithoutIdentity.add(TestTokens.managerSub(agencyA));
+        byte[] csv = utf8(HEADER + "Fictif;Adam;;;;;;;;;\n");
+
+        mvc.perform(post(IMPORTS).param("entityType", "TRAVELER").with(agency(agencyA))
+                        .contentType(MediaType.APPLICATION_OCTET_STREAM).header("Accept-Language", "en")
+                        .header("X-File-Name", FilesApi.encodeName("voyageurs-fictifs.csv")).content(csv))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.type").value("urn:agencysuite:problem:permission-denied"))
+                .andExpect(jsonPath("$.permission").value("identity.read"))
+                .andExpect(jsonPath("$.detail").value(
+                        "Your role does not grant the identity.read permission required for this operation."));
+        mvc.perform(get(IMPORTS).with(agency(agencyA))).andExpect(jsonPath("$.totalElements").value(0));
+
+        // Les types sans champ d'identite ne la demandent pas
+        mvc.perform(post(IMPORTS).param("entityType", "CUSTOMER").with(agency(agencyA))
+                        .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                        .header("X-File-Name", FilesApi.encodeName("clients-fictifs.csv"))
+                        .content(utf8("Type;Nom\nParticulier;Fictif\n")))
+                .andExpect(status().isAccepted());
+    }
+
     // ---- application, isolation
 
     @Test

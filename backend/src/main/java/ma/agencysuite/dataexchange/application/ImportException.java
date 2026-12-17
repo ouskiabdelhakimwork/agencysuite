@@ -2,6 +2,7 @@ package ma.agencysuite.dataexchange.application;
 
 import java.util.List;
 import ma.agencysuite.dataexchange.domain.RejectionReason;
+import ma.agencysuite.shared.security.PermissionCode;
 
 /** Erreur metier du module, traduite en problem+json. Aucun message ne contient de valeur ni de nom de fichier. */
 public abstract class ImportException extends RuntimeException {
@@ -14,6 +15,20 @@ public abstract class ImportException extends RuntimeException {
     public static class NotFound extends ImportException {
         public NotFound() {
             super("Import introuvable");
+        }
+    }
+
+    /** Permission en plus de data.import : 403 permission-denied, comme la garde {@code @RequiresPermission}. */
+    public static class PermissionRequired extends ImportException {
+        private final PermissionCode permission;
+
+        public PermissionRequired(PermissionCode permission) {
+            super("Permission requise : " + permission.code());
+            this.permission = permission;
+        }
+
+        public PermissionCode getPermission() {
+            return permission;
         }
     }
 

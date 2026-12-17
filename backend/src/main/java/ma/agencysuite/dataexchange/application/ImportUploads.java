@@ -12,6 +12,7 @@ import java.util.HexFormat;
 import java.util.Map;
 import java.util.UUID;
 import ma.agencysuite.dataexchange.domain.ImportEntityType;
+import ma.agencysuite.dataexchange.domain.ImportField;
 import ma.agencysuite.dataexchange.domain.ImportFormat;
 import ma.agencysuite.dataexchange.domain.ImportJob;
 import ma.agencysuite.dataexchange.domain.ImportStatus;
@@ -22,6 +23,8 @@ import ma.agencysuite.dataexchange.infrastructure.ImportProperties;
 import ma.agencysuite.dataexchange.infrastructure.RejectedContentException;
 import ma.agencysuite.shared.crypto.EncryptedObjectStore;
 import ma.agencysuite.shared.document.FileNames;
+import ma.agencysuite.shared.security.PermissionCode;
+import ma.agencysuite.shared.security.UserContext;
 import ma.agencysuite.shared.tasks.TaskQueue;
 import ma.agencysuite.shared.tenant.AgencyId;
 import ma.agencysuite.shared.tenant.TenantContext;
@@ -77,6 +80,7 @@ public class ImportUploads {
      */
     public ImportJob upload(ImportEntityType entityType, String nameHeader, long contentLength, InputStream body) {
         AgencyId agency = TenantContext.requireAgency();
+        requireIdentityRead(entityType);
         String name = FileNames.normalize(FileNames.fromHeader(nameHeader));
         if (contentLength < 0) {
             throw new ImportException.LengthRequired();
@@ -102,6 +106,17 @@ public class ImportUploads {
         } catch (RuntimeException e) {
             abandon(created);
             throw e;
+        }
+    }
+
+    /**
+     * Un type qui a des champs d'identite (les voyageurs) ne s'importe qu'avec {@code identity.read}, en plus de
+     * {@code data.import} : refuse des le depot (RG-14).
+     */
+    private static void requireIdentityRead(ImportEntityType entityType) {
+        if (entityType.fields().stream().anyMatch(ImportField::identity)
+                && !UserContext.require().has(PermissionCode.IDENTITY_READ)) {
+            throw new ImportException.PermissionRequired(PermissionCode.IDENTITY_READ);
         }
     }
 

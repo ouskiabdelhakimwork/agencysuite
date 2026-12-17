@@ -2,6 +2,7 @@ package ma.agencysuite.supplier.application;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -166,6 +167,19 @@ public class SupplierRegistry {
 
     /** 409 possible-duplicate si un fournisseur non archive (autre que {@code self}) a l'un de ces identifiants. */
     private void rejectDuplicates(String ice, String email, String phone, UUID self) {
+        List<Candidate> candidates = duplicateCandidates(ice, email, phone, self);
+        if (!candidates.isEmpty()) {
+            throw new PossibleDuplicateException(candidates);
+        }
+    }
+
+    /**
+     * Fournisseurs non archives de l'agence (autres que {@code self}) ayant l'un de ces identifiants, deja normalises
+     * ({@code null} : non cherche). Regle unique des doublons, partagee par la saisie et l'import.
+     */
+    @Transactional(readOnly = true)
+    public List<Candidate> duplicateCandidates(String ice, String email, String phone, UUID self) {
+        TenantContext.requireAgency();
         Map<UUID, Supplier> found = new LinkedHashMap<>();
         Map<UUID, List<Criterion>> criteria = new LinkedHashMap<>();
         if (ice != null) {
@@ -180,12 +194,16 @@ public class SupplierRegistry {
             collect(suppliers.findTop10ByArchivedAtIsNullAndPhoneOrderByNameKeyAscIdAsc(phone), Criterion.PHONE, self,
                     found, criteria);
         }
-        if (!found.isEmpty()) {
-            List<Candidate> candidates = found.values().stream()
-                    .map(s -> new Candidate(s.getId(), s.getName(), List.copyOf(criteria.get(s.getId()))))
-                    .toList();
-            throw new PossibleDuplicateException(candidates);
-        }
+        return found.values().stream()
+                .map(s -> new Candidate(s.getId(), s.getName(), List.copyOf(criteria.get(s.getId()))))
+                .toList();
+    }
+
+    /** Fournisseurs non archives de l'agence parmi ces identifiants. */
+    @Transactional(readOnly = true)
+    public List<Supplier> activeAmong(Collection<UUID> ids) {
+        TenantContext.requireAgency();
+        return suppliers.findAllById(ids).stream().filter(supplier -> !supplier.isArchived()).toList();
     }
 
     private static void collect(List<Supplier> matches, Criterion criterion, UUID self, Map<UUID, Supplier> found,
