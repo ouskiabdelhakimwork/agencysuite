@@ -4,16 +4,24 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import javax.xml.parsers.ParserConfigurationException;
 import ma.agencysuite.dataexchange.domain.RejectionReason;
 import org.apache.poi.openxml4j.exceptions.OpenXML4JException;
 import org.apache.poi.openxml4j.opc.OPCPackage;
+import org.apache.poi.ss.usermodel.DateUtil;
 import org.apache.poi.util.XMLHelper;
 import org.apache.poi.xssf.eventusermodel.ReadOnlySharedStringsTable;
 import org.apache.poi.xssf.eventusermodel.XSSFReader;
+import org.apache.poi.xssf.model.StylesTable;
+import org.apache.poi.xssf.usermodel.XSSFCellStyle;
 import org.springframework.stereotype.Component;
 import org.xml.sax.Attributes;
 import org.xml.sax.InputSource;
@@ -60,28 +68,87 @@ public class XlsxReader {
         if (!sheets.hasNext()) {
             throw new RejectedContentException(RejectionReason.NO_DATA_ROWS);
         }
+        DateCells dates = new DateCells(reader.getStylesTable(), uses1904(reader));
         try (InputStream sheet = sheets.next()) {
-            XMLReader parser = XMLHelper.newXMLReader();
-            parser.setContentHandler(new SheetHandler(strings, rows));
-            parser.parse(new InputSource(sheet));
+            parse(sheet, new SheetHandler(strings, dates, rows));
         }
         rows.finish();
+    }
+
+    private static void parse(InputStream xml, DefaultHandler handler)
+            throws IOException, SAXException, ParserConfigurationException {
+        XMLReader parser = XMLHelper.newXMLReader();
+        parser.setContentHandler(handler);
+        parser.parse(new InputSource(xml));
+    }
+
+    /** Indicateur {@code date1904} de {@code <workbookPr>}, lu comme {@code XSSFWorkbook.isDate1904}. */
+    private static boolean uses1904(XSSFReader reader)
+            throws IOException, OpenXML4JException, SAXException, ParserConfigurationException {
+        boolean[] date1904 = {false};
+        try (InputStream workbook = reader.getWorkbookData()) {
+            parse(workbook, new DefaultHandler() {
+                @Override
+                public void startElement(String uri, String localName, String qName, Attributes attributes) {
+                    if ("workbookPr".equals(localName)) {
+                        String value = attributes.getValue("date1904");
+                        date1904[0] = "1".equals(value) || "true".equals(value);
+                    }
+                }
+            });
+        }
+        return date1904[0];
+    }
+
+    /** Dates des cellules dont le <b>format</b> est une date : un nombre simple n'est jamais pris pour une date. */
+    private static final class DateCells {
+
+        private final StylesTable styles;
+        private final boolean date1904;
+        private final Map<String, Boolean> dateStyles = new HashMap<>();
+
+        DateCells(StylesTable styles, boolean date1904) {
+            this.styles = styles;
+            this.date1904 = date1904;
+        }
+
+        /**
+         * @param style attribut {@code s} de la cellule, ou {@code null}
+         * @param number valeur numerique, deja bornee
+         * @return la date, ou {@code null} si le format n'est pas une date ou si le nombre n'en est pas une
+         */
+        LocalDate of(String style, String number) {
+            if (styles == null || !dateStyles.computeIfAbsent(style == null ? "0" : style, this::isDate)) {
+                return null;
+            }
+            LocalDateTime date = DateUtil.getLocalDateTime(Double.parseDouble(number), date1904);
+            return date == null ? null : date.toLocalDate();
+        }
+
+        private boolean isDate(String style) {
+            XSSFCellStyle found = styles.getStyleAt(Integer.parseInt(style));
+            return found != null && DateUtil.isADateFormat(found.getDataFormat(), found.getDataFormatString());
+        }
     }
 
     private static final class SheetHandler extends DefaultHandler {
 
         private final ReadOnlySharedStringsTable strings;
         private final RowCollector rows;
+        private final DateCells dateCells;
         private final List<String> cells = new ArrayList<>();
+        private final Map<Integer, LocalDate> dates = new HashMap<>();
         private final StringBuilder text = new StringBuilder();
         private int rowNumber;
         private int column;
         private String type;
+        private String style;
         private boolean readingText;
         private boolean phonetic;
 
-        SheetHandler(ReadOnlySharedStringsTable strings, RowCollector rows) {
+        SheetHandler(ReadOnlySharedStringsTable strings, DateCells dateCells, RowCollector rows) {
             this.strings = strings;
+            this.dateCells = dateCells;
             this.rows = rows;
         }
 
@@ -92,6 +159,7 @@ public class XlsxReader {
                     String number = attributes.getValue("r");
                     rowNumber = number == null ? rowNumber + 1 : Integer.parseInt(number);
                     cells.clear();
+                    dates.clear();
                     column = 0;
                 }
                 case "c" -> {
@@ -100,6 +168,7 @@ public class XlsxReader {
                         column = columnOf(reference);
                     }
                     type = attributes.getValue("t");
+                    style = attributes.getValue("s");
                     text.setLength(0);
                 }
                 // v : valeur (ou valeur en cache d'une formule) ; t : texte en ligne
@@ -131,13 +200,32 @@ public class XlsxReader {
                             cells.add("");
                         }
                         cells.set(target, value);
+                        LocalDate date = date(value);
+                        if (date != null) {
+                            dates.put(target, date);
+                        }
                     }
                     column++;
                 }
-                case "row" -> rows.row(rowNumber, cells);
+                case "row" -> rows.row(rowNumber, cells, dates);
                 default -> {
                 }
             }
+        }
+
+        /** Cellule numerique au format date, ou cellule de type date ({@code t="d"}, texte ISO 8601). */
+        private LocalDate date(String value) {
+            if (type == null || "n".equals(type)) {
+                return dateCells.of(style, value);
+            }
+            if ("d".equals(type) && value.length() >= 10) {
+                try {
+                    return LocalDate.parse(value.substring(0, 10));
+                } catch (DateTimeParseException e) {
+                    return null;
+                }
+            }
+            return null;
         }
 
         private String value() {

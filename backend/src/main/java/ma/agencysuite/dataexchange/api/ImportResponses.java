@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import ma.agencysuite.crm.CustomerImportApi;
+import ma.agencysuite.dataexchange.application.ExistingRecord;
 import ma.agencysuite.dataexchange.application.ImportPreviews;
 import ma.agencysuite.dataexchange.domain.ImportEntityType;
 import ma.agencysuite.dataexchange.domain.ImportFormat;
@@ -27,26 +27,28 @@ final class ImportResponses {
      * Colonne du fichier.
      *
      * @param field champ propose, ou {@code IGNORE}
-     * @param samples au plus 3 valeurs d'exemple
+     * @param samples au plus 3 valeurs d'exemple ; vide sans identity.read pour un import de voyageurs
      */
     record ColumnResponse(int index, String title, String field, List<String> samples) {
     }
 
+    /** @param createdBy auteur du depot, seul a pouvoir choisir les colonnes et confirmer */
     record ImportResponse(UUID id, ImportEntityType entityType, ImportStatus status, ImportFormat format,
-            String originalName, long size, String rejectionCode, String rejectionMessage, Integer rowsTotal,
-            Integer rowsValid, Integer rowsError, Integer rowsDuplicate, Integer rowsImported,
+            UUID createdBy, String originalName, long size, String rejectionCode, String rejectionMessage,
+            Integer rowsTotal, Integer rowsValid, Integer rowsError, Integer rowsDuplicate, Integer rowsImported,
             List<ColumnResponse> columns, Instant createdAt, Instant expiresAt, long version) {
 
-        static ImportResponse from(ImportJob job, String rejectionMessage, boolean withColumns) {
+        static ImportResponse from(ImportJob job, String rejectionMessage, boolean withColumns,
+                boolean withSamples) {
             List<ColumnResponse> columns = new ArrayList<>();
             if (withColumns && job.getHeader() != null) {
                 for (int i = 0; i < job.getHeader().size(); i++) {
                     columns.add(new ColumnResponse(i, job.getHeader().get(i), job.getMapping().get(i),
-                            job.getSamples().get(i)));
+                            withSamples ? job.getSamples().get(i) : List.of()));
                 }
             }
             return new ImportResponse(job.getId(), job.getEntityType(), job.getStatus(), job.getFormat(),
-                    job.getOriginalName(), job.getSize(), job.getRejectionCode(), rejectionMessage,
+                    job.getCreatedBy(), job.getOriginalName(), job.getSize(), job.getRejectionCode(), rejectionMessage,
                     job.getRowsTotal(), job.getRowsValid(), job.getRowsError(), job.getRowsDuplicate(),
                     job.getRowsImported(), columns, job.getCreatedAt(), job.getExpiresAt(), job.getVersion());
         }
@@ -64,7 +66,7 @@ final class ImportResponses {
     }
 
     /** Fiches existantes et lignes precedentes du fichier qu'une ligne double. */
-    record DuplicateResponse(List<CustomerImportApi.Match> customers, List<Integer> rows) {
+    record DuplicateResponse(List<ExistingRecord> records, List<Integer> rows) {
     }
 
     /**
@@ -77,8 +79,8 @@ final class ImportResponses {
         static RowResponse from(ImportPreviews.PreviewRow preview) {
             ImportRow row = preview.row();
             DuplicateResponse duplicate = row.getDuplicateOf() == null ? null
-                    : new DuplicateResponse(preview.customers(), row.getDuplicateOf().rows());
-            return new RowResponse(row.getRowNumber(), row.getStatus(), row.getRowValues(), row.getErrors(),
+                    : new DuplicateResponse(preview.records(), row.getDuplicateOf().rows());
+            return new RowResponse(row.getRowNumber(), row.getStatus(), preview.values(), row.getErrors(),
                     row.getWarnings(), duplicate, row.isForce(), row.getCreatedEntityId());
         }
     }

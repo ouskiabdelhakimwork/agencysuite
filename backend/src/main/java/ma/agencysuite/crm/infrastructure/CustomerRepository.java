@@ -17,4 +17,10 @@ public interface CustomerRepository extends JpaRepository<Customer, UUID>, JpaSp
 
     /** Clients non archives ayant cet ICE, candidats au doublon probable. */
     List<CustomerIdentity> findTop10ByArchivedAtIsNullAndIceOrderByName(String ice);
+
+    /** Un client de l'agence, archive ou non, a cet e-mail. */
+    boolean existsByEmail(String email);
+
+    /** Un client de l'agence, archive ou non, a cet ICE. */
+    boolean existsByIce(String ice);
 }

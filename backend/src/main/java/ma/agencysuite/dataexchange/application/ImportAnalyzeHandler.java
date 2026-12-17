@@ -1,5 +1,6 @@
 package ma.agencysuite.dataexchange.application;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -79,7 +80,8 @@ class ImportAnalyzeHandler implements TaskHandler {
         }
         Map<String, String> remembered = mappings.findByEntityType(job.getEntityType())
                 .map(ImportMapping::getMapping).orElse(Map.of());
-        job.analyzed(summary.titles, summary.samples, matcher.propose(summary.titles, remembered), summary.rows);
+        job.analyzed(summary.titles, summary.samples,
+                matcher.propose(job.getEntityType(), summary.titles, remembered), summary.rows);
     }
 
     @Override
@@ -105,10 +107,17 @@ class ImportAnalyzeHandler implements TaskHandler {
 
         @Override
         public void row(int rowNumber, List<String> cells) {
+            row(rowNumber, cells, Map.of());
+        }
+
+        @Override
+        public void row(int rowNumber, List<String> cells, Map<Integer, LocalDate> dates) {
             rows++;
             for (int i = 0; i < Math.min(cells.size(), samples.size()); i++) {
                 if (samples.get(i).size() < MAX_SAMPLES) {
-                    String value = CellText.clean(cells.get(i), MAX_SAMPLE_LENGTH);
+                    // Une cellule au format date est montree comme une date, pas comme son numero de serie
+                    String value = dates.containsKey(i) ? dates.get(i).toString()
+                            : CellText.clean(cells.get(i), MAX_SAMPLE_LENGTH);
                     if (!value.isEmpty() && !samples.get(i).contains(value)) {
                         samples.get(i).add(value);
                     }

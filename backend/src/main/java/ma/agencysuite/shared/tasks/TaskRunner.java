@@ -39,7 +39,9 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <p><b>Atomicité</b> : le gestionnaire et le passage à {@code DONE} sont dans la même transaction. Si le
  * gestionnaire échoue, ses écritures en base sont annulées et l'échec est enregistré à part (une tentative de plus,
  * reprogrammation avec {@link RetryPolicy}, puis {@code FAILED}). Si le bail a été perdu entre-temps (une autre
- * instance a repris la tâche), la transaction est annulée et la tâche n'est pas touchée.
+ * instance a repris la tâche), la transaction est annulée et la tâche n'est pas touchée. Un
+ * {@link PhasedTaskHandler} fait son travail avant, hors transaction : seule sa conclusion est atomique avec
+ * {@code DONE}.
  *
  * <p><b>Journal</b> : type, identifiant de tâche, agence, tentative, code d'erreur et nom de la classe de
  * l'exception. Jamais la charge utile, jamais le message d'une exception (il peut contenir une donnée personnelle).
@@ -239,10 +241,16 @@ class TaskRunner {
             return;
         }
         try {
+            Runnable conclusion = handler instanceof PhasedTaskHandler phased
+                    ? phased.work(context(task, attempt, transaction.execute(status -> leased(task).getPayload())))
+                    : null;
             transaction.executeWithoutResult(status -> {
-                BackgroundTask row = tasks.findById(task.id()).filter(found -> found.isRunningFor(workerId))
-                        .orElseThrow(LeaseLostException::new);
-                handler.handle(new TaskContext(task.id(), task.agencyId(), task.type(), row.getPayload(), attempt));
+                BackgroundTask row = leased(task);
+                if (conclusion == null) {
+                    handler.handle(context(task, attempt, row.getPayload()));
+                } else {
+                    conclusion.run();
+                }
                 row.markDone(clock.instant());
             });
             LOG.info("Tache terminee : type={}, tache={}, agence={}, tentative={}", task.type(), task.id(),
@@ -258,6 +266,16 @@ class TaskRunner {
                 notifyFailedForGood(handler, task, attempt, payloadOfFailedTask);
             }
         }
+    }
+
+    /** La ligne de la tâche, si son bail est toujours à cette instance. */
+    private BackgroundTask leased(ClaimedTask task) {
+        return tasks.findById(task.id()).filter(found -> found.isRunningFor(workerId))
+                .orElseThrow(LeaseLostException::new);
+    }
+
+    private static TaskContext context(ClaimedTask task, int attempt, Map<String, Object> payload) {
+        return new TaskContext(task.id(), task.agencyId(), task.type(), payload, attempt);
     }
 
     /**

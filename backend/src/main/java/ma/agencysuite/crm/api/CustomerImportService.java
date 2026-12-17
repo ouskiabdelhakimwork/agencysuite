@@ -2,7 +2,9 @@ package ma.agencysuite.crm.api;
 
 import jakarta.validation.Validator;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.UUID;
 import ma.agencysuite.crm.CustomerImportApi;
 import ma.agencysuite.crm.api.CustomerRequests.CreateCustomerRequest;
 import ma.agencysuite.crm.application.CustomerRegistry;
@@ -51,6 +53,13 @@ class CustomerImportService implements CustomerImportApi {
     public List<Match> findDuplicates(Identifiers identifiers) {
         return registry.duplicateCandidates(identifiers.email(), identifiers.phone(), identifiers.ice(), null).stream()
                 .map(candidate -> new Match(candidate.id(), candidate.name()))
+                .toList();
+    }
+
+    @Override
+    public List<Match> findByIds(Collection<UUID> ids) {
+        return registry.activeAmong(ids).stream()
+                .map(customer -> new Match(customer.getId(), customer.getName()))
                 .toList();
     }
 

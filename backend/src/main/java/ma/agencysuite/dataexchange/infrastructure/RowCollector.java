@@ -1,7 +1,9 @@
 package ma.agencysuite.dataexchange.infrastructure;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import ma.agencysuite.dataexchange.domain.RejectionReason;
 
 /**
@@ -23,6 +25,11 @@ final class RowCollector {
 
     /** @param cells cellules de la ligne, vides comprises ; {@code rowNumber} : numero dans le fichier, a partir de 1 */
     void row(int rowNumber, List<String> cells) {
+        row(rowNumber, cells, Map.of());
+    }
+
+    /** @param dates dates des cellules au format date, par index de colonne */
+    void row(int rowNumber, List<String> cells, Map<Integer, LocalDate> dates) {
         // Avant tout parcours : une meme chaine partagee peut etre reprise par des centaines de milliers de cellules
         for (String cell : cells) {
             if (cell.length() > MAX_CELL_LENGTH) {
@@ -47,7 +54,7 @@ final class RowCollector {
         if (++dataRows > SheetConsumer.MAX_DATA_ROWS) {
             throw new RejectedContentException(RejectionReason.TOO_MANY_ROWS);
         }
-        consumer.row(rowNumber, trimmed);
+        consumer.row(rowNumber, trimmed, Map.copyOf(dates));
     }
 
     void finish() {

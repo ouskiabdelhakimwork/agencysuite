@@ -20,9 +20,9 @@ import ma.agencysuite.dataexchange.api.ImportResponses.ImportPage;
 import ma.agencysuite.dataexchange.api.ImportResponses.ImportResponse;
 import ma.agencysuite.dataexchange.api.ImportResponses.MappingRequest;
 import ma.agencysuite.dataexchange.api.ImportResponses.RowPage;
-import ma.agencysuite.dataexchange.application.CustomerTemplates;
 import ma.agencysuite.dataexchange.application.ImportJobs;
 import ma.agencysuite.dataexchange.application.ImportPreviews;
+import ma.agencysuite.dataexchange.application.ImportTemplates;
 import ma.agencysuite.dataexchange.application.ImportUploads;
 import ma.agencysuite.dataexchange.domain.ImportEntityType;
 import ma.agencysuite.dataexchange.domain.ImportJob;
@@ -59,11 +59,11 @@ class ImportsController {
 
     private final ImportUploads uploads;
     private final ImportJobs jobs;
-    private final CustomerTemplates templates;
+    private final ImportTemplates templates;
     private final ImportPreviews previews;
     private final MessageSource messages;
 
-    ImportsController(ImportUploads uploads, ImportJobs jobs, CustomerTemplates templates, ImportPreviews previews,
+    ImportsController(ImportUploads uploads, ImportJobs jobs, ImportTemplates templates, ImportPreviews previews,
             MessageSource messages) {
         this.uploads = uploads;
         this.jobs = jobs;
@@ -80,11 +80,25 @@ class ImportsController {
             content = @Content(mediaType = XLSX, schema = @Schema(type = "string", format = "binary")))
     @ApiResponse(responseCode = "403", description = "Permission data.import absente")
     ResponseEntity<byte[]> customerTemplate(Locale locale) {
+        return template(ImportEntityType.CUSTOMER, "modele-clients.xlsx", locale);
+    }
+
+    @GetMapping("/templates/travelers")
+    @Operation(summary = "Modele .xlsx d'import des voyageurs, dans la langue de l'utilisateur",
+            description = "Titres traduits, feuille d'instructions, liste deroulante pour le sexe. Aucune donnee.")
+    @ApiResponse(responseCode = "200", description = "Classeur",
+            content = @Content(mediaType = XLSX, schema = @Schema(type = "string", format = "binary")))
+    @ApiResponse(responseCode = "403", description = "Permission data.import absente")
+    ResponseEntity<byte[]> travelerTemplate(Locale locale) {
+        return template(ImportEntityType.TRAVELER, "modele-voyageurs.xlsx", locale);
+    }
+
+    private ResponseEntity<byte[]> template(ImportEntityType type, String fileName, Locale locale) {
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(XLSX))
                 .header(HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.attachment().filename("modele-clients.xlsx").build().toString())
-                .body(templates.customers(SupportedLocale.from(locale)));
+                        ContentDisposition.attachment().filename(fileName).build().toString())
+                .body(templates.template(type, SupportedLocale.from(locale)));
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_OCTET_STREAM_VALUE)
@@ -129,7 +143,8 @@ class ImportsController {
     @Operation(summary = "Choisir la correspondance des colonnes : la validation est faite en tache de fond")
     @ApiResponse(responseCode = "202", description = "Validation demandee")
     @ApiResponse(responseCode = "400", description = "Correspondance invalide, ou champ obligatoire sans colonne "
-            + "(import-mapping-missing-required, propriete missingFields)")
+            + "(import-mapping-missing-required, propriete missingFields), ou champ d'identite sans identity.read "
+            + "(import-field-not-allowed, propriete fields)")
     @ApiResponse(responseCode = "403", description = "Import depose par un autre utilisateur (import-not-owner)")
     @ApiResponse(responseCode = "404", description = "Import inconnu dans l'agence")
     @ApiResponse(responseCode = "409", description = "Etat incompatible (import-invalid-state)")
@@ -175,6 +190,6 @@ class ImportsController {
         String code = job.getRejectionCode();
         String message = code == null ? null : messages.getMessage("problem." + code + ".detail", null,
                 SupportedLocale.from(requested).locale());
-        return ImportResponse.from(job, message, withColumns);
+        return ImportResponse.from(job, message, withColumns, jobs.showsSamples(job));
     }
 }

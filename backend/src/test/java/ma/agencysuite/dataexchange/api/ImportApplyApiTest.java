@@ -233,9 +233,9 @@ class ImportApplyApiTest {
         read(agency(agencyA), id).andExpect(jsonPath("$.rowsValid").value(1))
                 .andExpect(jsonPath("$.rowsDuplicate").value(3));
         rows(id, "?status=DUPLICATE")
-                .andExpect(jsonPath("$.content[0].duplicate.customers[0].name").value("Deja Connu"))
+                .andExpect(jsonPath("$.content[0].duplicate.records[0].name").value("Deja Connu"))
                 .andExpect(jsonPath("$.content[1].duplicate.rows[0]").value(3))
-                .andExpect(jsonPath("$.content[1].duplicate.customers.length()").value(0))
+                .andExpect(jsonPath("$.content[1].duplicate.records.length()").value(0))
                 .andExpect(jsonPath("$.content[2].duplicate.rows[0]").value(2));
 
         confirm(agency(agencyA), id, "[3]").andExpect(status().isBadRequest())

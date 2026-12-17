@@ -68,6 +68,13 @@ class ImportProblemHandler {
         return response;
     }
 
+    @ExceptionHandler(ImportException.FieldNotAllowed.class)
+    ResponseEntity<ProblemDetail> fieldNotAllowed(ImportException.FieldNotAllowed e, Locale locale) {
+        ResponseEntity<ProblemDetail> response = problem(HttpStatus.BAD_REQUEST, "import-field-not-allowed", locale);
+        response.getBody().setProperty("fields", e.getFields());
+        return response;
+    }
+
     @ExceptionHandler(ImportException.NotOwner.class)
     ResponseEntity<ProblemDetail> notOwner(ImportException.NotOwner e, Locale locale) {
         return problem(HttpStatus.FORBIDDEN, "import-not-owner", locale);

@@ -6,7 +6,7 @@ import java.util.List;
  * Champs d'un client qu'une colonne peut alimenter, dans l'ordre du modele. {@code aliases} : variantes courantes de
  * titres, en plus des titres du modele dans les trois langues (comparaison sans accents, casse ni ponctuation).
  */
-public enum CustomerImportField {
+public enum CustomerImportField implements ImportField {
     TYPE(true, "type client", "type de client", "customer type"),
     NAME(true, "nom", "nom du client", "raison sociale", "societe", "client", "company", "full name"),
     ICE(false),
@@ -31,11 +31,18 @@ public enum CustomerImportField {
         this.aliases = List.of(aliases);
     }
 
+    @Override
     public boolean required() {
         return required;
     }
 
+    @Override
     public List<String> aliases() {
         return aliases;
+    }
+
+    @Override
+    public boolean multiline() {
+        return this == NOTES;
     }
 }

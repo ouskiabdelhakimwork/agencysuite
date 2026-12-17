@@ -1,5 +1,6 @@
 package ma.agencysuite.crm;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -58,6 +59,9 @@ public interface CustomerImportApi {
 
     /** Doublons probables (meme e-mail, telephone ou ICE), dans l'agence courante seulement. */
     List<Match> findDuplicates(Identifiers identifiers);
+
+    /** Clients non archives de l'agence courante parmi ces identifiants. */
+    List<Match> findByIds(Collection<UUID> ids);
 
     /**
      * Cree le client. Un resultat autre que {@link Created} peut laisser la transaction en cours marquee a annuler :

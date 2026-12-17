@@ -1,15 +1,13 @@
 package ma.agencysuite.dataexchange.application;
 
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import ma.agencysuite.crm.CustomerImportApi;
-import ma.agencysuite.dataexchange.domain.CustomerImportField;
+import ma.agencysuite.dataexchange.domain.ImportEntityType;
+import ma.agencysuite.dataexchange.domain.ImportField;
 import ma.agencysuite.dataexchange.domain.ImportJob;
 import ma.agencysuite.dataexchange.domain.ImportMapping;
 import ma.agencysuite.dataexchange.domain.ImportRow;
@@ -18,6 +16,7 @@ import ma.agencysuite.dataexchange.domain.ImportStatus;
 import ma.agencysuite.dataexchange.infrastructure.ImportJobRepository;
 import ma.agencysuite.dataexchange.infrastructure.ImportMappingRepository;
 import ma.agencysuite.dataexchange.infrastructure.ImportRowRepository;
+import ma.agencysuite.shared.security.PermissionCode;
 import ma.agencysuite.shared.security.UserContext;
 import ma.agencysuite.shared.tasks.TaskQueue;
 import ma.agencysuite.shared.tenant.TenantContext;
@@ -32,26 +31,27 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ImportPreviews {
 
-    /** Une ligne de l'apercu et, pour un doublon, les fiches existantes. */
-    public record PreviewRow(ImportRow row, List<CustomerImportApi.Match> customers) {
+    /**
+     * Une ligne de l'apercu : les valeurs que l'utilisateur courant peut voir et, pour un doublon, les fiches
+     * existantes.
+     */
+    public record PreviewRow(ImportRow row, Map<String, String> values, List<ExistingRecord> records) {
     }
 
     private final ImportJobRepository jobs;
     private final ImportRowRepository rows;
     private final ImportMappingRepository mappings;
-    private final CustomerRowMapper mapper;
-    private final CustomerImportApi customers;
+    private final RecordImporters importers;
     private final TaskQueue queue;
     private final ColumnMatcher matcher;
 
     ImportPreviews(ImportJobRepository jobs, ImportRowRepository rows, ImportMappingRepository mappings,
-            CustomerRowMapper mapper, CustomerImportApi customers, TaskQueue queue, ColumnMatcher matcher) {
+            RecordImporters importers, TaskQueue queue, ColumnMatcher matcher) {
         this.matcher = matcher;
         this.jobs = jobs;
         this.rows = rows;
         this.mappings = mappings;
-        this.mapper = mapper;
-        this.customers = customers;
+        this.importers = importers;
         this.queue = queue;
     }
 
@@ -65,15 +65,25 @@ public class ImportPreviews {
         if (chosen.size() != job.getHeader().size()) {
             throw new ImportException.InvalidMapping();
         }
+        ImportEntityType type = job.getEntityType();
         Set<String> taken = new HashSet<>();
         for (String field : chosen) {
-            if (!ImportJob.IGNORED.equals(field) && (!isField(field) || !taken.add(field))) {
+            if (!ImportJob.IGNORED.equals(field) && (type.field(field).isEmpty() || !taken.add(field))) {
                 throw new ImportException.InvalidMapping();
             }
         }
-        List<String> missing = Arrays.stream(CustomerImportField.values())
+        if (!readsIdentity()) {
+            List<String> forbidden = type.fields().stream()
+                    .filter(field -> field.identity() && taken.contains(field.name()))
+                    .map(ImportField::name)
+                    .toList();
+            if (!forbidden.isEmpty()) {
+                throw new ImportException.FieldNotAllowed(forbidden);
+            }
+        }
+        List<String> missing = type.fields().stream()
                 .filter(field -> field.required() && !taken.contains(field.name()))
-                .map(Enum::name)
+                .map(ImportField::name)
                 .toList();
         if (!missing.isEmpty()) {
             throw new ImportException.MissingRequiredFields(missing);
@@ -90,7 +100,24 @@ public class ImportPreviews {
         Page<ImportRow> found = status == null
                 ? rows.findByJobId(job.getId(), request)
                 : rows.findByJobIdAndStatus(job.getId(), status, request);
-        return found.map(row -> new PreviewRow(row, matches(job, row)));
+        RecordImporter records = importers.of(job.getEntityType());
+        boolean identity = readsIdentity();
+        return found.map(row -> new PreviewRow(row, visibleValues(job.getEntityType(), row, identity),
+                matches(records, row)));
+    }
+
+    /** RG-14 : sans identity.read, les valeurs des champs d'identite ne sortent pas. */
+    private static Map<String, String> visibleValues(ImportEntityType type, ImportRow row, boolean identity) {
+        if (identity || row.getRowValues() == null) {
+            return row.getRowValues();
+        }
+        Map<String, String> visible = new LinkedHashMap<>(row.getRowValues());
+        type.fields().stream().filter(ImportField::identity).forEach(field -> visible.remove(field.name()));
+        return visible;
+    }
+
+    private static boolean readsIdentity() {
+        return UserContext.current().map(user -> user.has(PermissionCode.IDENTITY_READ)).orElse(false);
     }
 
     /**
@@ -139,31 +166,33 @@ public class ImportPreviews {
         return job;
     }
 
-    /** Les noms ne sont pas gardes avec l'import : ils sont relus dans crm, avec la regle des doublons. */
-    private List<CustomerImportApi.Match> matches(ImportJob job, ImportRow row) {
-        if (row.getDuplicateOf() == null || row.getDuplicateOf().customers().isEmpty() || row.getRowValues() == null) {
+    /** Les noms ne sont pas gardes avec l'import : ils sont relus dans le module des fiches. */
+    private static List<ExistingRecord> matches(RecordImporter records, ImportRow row) {
+        if (row.getDuplicateOf() == null || row.getDuplicateOf().records().isEmpty() || row.getRowValues() == null) {
             return List.of();
         }
-        CustomerImportApi.Identifiers identifiers = mapper
-                .prepare(row.getRowValues(), job.getCreatedBy(), new ArrayList<>())
-                .identifiers();
-        return customers.findDuplicates(identifiers).stream()
-                .filter(match -> row.getDuplicateOf().customers().contains(match.id()))
-                .toList();
+        return records.records(row.getDuplicateOf().records());
     }
 
     private void remember(ImportJob job) {
+        boolean identity = readsIdentity();
+        Map<String, String> previous = mappings.findByEntityType(job.getEntityType())
+                .map(ImportMapping::getMapping)
+                .orElse(Map.of());
         Map<String, String> columns = new LinkedHashMap<>();
         Set<String> forgotten = new HashSet<>();
         for (int i = 0; i < job.getHeader().size(); i++) {
             String title = ColumnMatcher.key(job.getHeader().get(i));
             String field = job.getMapping().get(i);
-            if (title.isEmpty()) {
+            // Sans identity.read, la colonne d'un champ d'identite est forcement ignoree : ce n'est pas un choix a
+            // memoriser, il ferait perdre la date de naissance aux imports suivants de l'agence
+            if (title.isEmpty() || !identity && ImportJob.IGNORED.equals(field)
+                    && proposesIdentity(job.getEntityType(), title, previous)) {
                 continue;
             }
             // Un titre inconnu et ignore n'est pas garde : sans ligne de titres, ce serait une valeur du fichier. Il
             // sera propose ignore de toute facon.
-            if (!ImportJob.IGNORED.equals(field) || matcher.knows(title)) {
+            if (!ImportJob.IGNORED.equals(field) || matcher.knows(job.getEntityType(), title)) {
                 // Deux titres identiques : la colonne reprise l'emporte sur la colonne ignoree
                 if (!columns.containsKey(title) || !ImportJob.IGNORED.equals(field)) {
                     columns.put(title, field);
@@ -178,12 +207,9 @@ public class ImportPreviews {
                 () -> mappings.save(new ImportMapping(job.getEntityType(), columns)));
     }
 
-    private static boolean isField(String name) {
-        for (CustomerImportField field : CustomerImportField.values()) {
-            if (field.name().equals(name)) {
-                return true;
-            }
-        }
-        return false;
+    private boolean proposesIdentity(ImportEntityType type, String title, Map<String, String> remembered) {
+        return type.field(matcher.propose(type, List.of(title), remembered).getFirst())
+                .map(ImportField::identity)
+                .orElse(false);
     }
 }

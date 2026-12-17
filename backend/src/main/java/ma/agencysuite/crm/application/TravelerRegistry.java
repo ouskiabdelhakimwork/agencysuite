@@ -3,6 +3,7 @@ package ma.agencysuite.crm.application;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -259,7 +260,8 @@ public class TravelerRegistry {
         return false;
     }
 
-    private static boolean canReadIdentity() {
+    /** Permission {@code identity.read} de l'utilisateur courant ; faux sans utilisateur. */
+    public static boolean canReadIdentity() {
         return UserContext.current().map(user -> user.has(PermissionCode.IDENTITY_READ)).orElse(false);
     }
 
@@ -275,6 +277,27 @@ public class TravelerRegistry {
      * telephone. Le nom seul n'est pas un critere (homonymes).
      */
     private void rejectDuplicates(String nameKey, LocalDate birthDate, String email, String phone, UUID self) {
+        List<TravelerCandidate> candidates = duplicateCandidates(nameKey, birthDate, email, phone, self);
+        if (!candidates.isEmpty()) {
+            throw new PossibleDuplicateException(candidates);
+        }
+    }
+
+    /** Voyageurs non archives de l'agence parmi ces identifiants. */
+    @Transactional(readOnly = true)
+    public List<Traveler> activeAmong(Collection<UUID> ids) {
+        TenantContext.requireAgency();
+        return travelers.findAllById(ids).stream().filter(traveler -> !traveler.isArchived()).toList();
+    }
+
+    /**
+     * Voyageurs non archives de l'agence (autres que {@code self}) ayant l'un de ces criteres, deja normalises
+     * ({@code null} : non cherche). Regle unique des doublons, partagee par la saisie et l'import.
+     */
+    @Transactional(readOnly = true)
+    public List<TravelerCandidate> duplicateCandidates(String nameKey, LocalDate birthDate, String email, String phone,
+            UUID self) {
+        TenantContext.requireAgency();
         Map<UUID, Traveler> found = new LinkedHashMap<>();
         Map<UUID, List<Criterion>> criteria = new LinkedHashMap<>();
         if (birthDate != null) {
@@ -289,13 +312,10 @@ public class TravelerRegistry {
             collect(travelers.findTop10ByArchivedAtIsNullAndPhoneOrderByNameKeyAscIdAsc(phone), Criterion.PHONE,
                     self, found, criteria);
         }
-        if (!found.isEmpty()) {
-            List<TravelerCandidate> candidates = found.values().stream()
-                    .map(t -> new TravelerCandidate(t.getId(), t.getLastName(), t.getFirstName(),
-                            List.copyOf(criteria.get(t.getId()))))
-                    .toList();
-            throw new PossibleDuplicateException(candidates);
-        }
+        return found.values().stream()
+                .map(t -> new TravelerCandidate(t.getId(), t.getLastName(), t.getFirstName(),
+                        List.copyOf(criteria.get(t.getId()))))
+                .toList();
     }
 
     private static void collect(List<Traveler> matches, Criterion criterion, UUID self, Map<UUID, Traveler> found,

@@ -3,8 +3,9 @@
  * pas de {@code @RequiresModule}. Toutes les routes exigent {@code data.import}.
  *
  * <p>Depot chiffre, antivirus, lecture, correspondance proposee des colonnes, modele, abandon, purge (lot 7a1) ;
- * validation, doublons et application (lot 7a2), par les seules API publiques {@code CustomerImportApi} (crm) et
- * {@code IamApi} (iam, module socle).
+ * validation, doublons et application (lot 7a2), par les seules API publiques {@code CustomerImportApi} et
+ * {@code TravelerImportApi} (crm, voyageurs au lot 7b1) et {@code IamApi} (iam, module socle). Un
+ * {@code RecordImporter} par type de fiche.
  */
 @ApplicationModule(displayName = "Data exchange", allowedDependencies = {"shared", "crm", "iam"})
 package ma.agencysuite.dataexchange;

@@ -2,6 +2,7 @@ package ma.agencysuite.iam;
 
 import java.util.Optional;
 import java.util.UUID;
+import ma.agencysuite.shared.security.CurrentUser;
 import ma.agencysuite.shared.security.PermissionCode;
 
 /**
@@ -24,4 +25,12 @@ public interface IamApi {
 
     /** Vrai si l'utilisateur est un membre ACTIVE de l'agence courante et que ses roles donnent cette permission. */
     boolean isActiveMemberWithPermission(UUID userId, PermissionCode permission);
+
+    /**
+     * Membre ACTIVE de l'agence courante avec l'union des permissions de ses roles, ou vide (inconnu, invite,
+     * desactive, autre agence). Pour une tache qui agit au nom d'un utilisateur : elle le lit a chaque execution et
+     * ouvre {@link ma.agencysuite.shared.security.UserContext}, pour que les memes regles que pour une requete HTTP
+     * s'appliquent.
+     */
+    Optional<CurrentUser> findActiveMember(UUID userId);
 }

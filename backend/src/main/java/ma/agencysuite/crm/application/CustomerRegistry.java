@@ -2,6 +2,7 @@ package ma.agencysuite.crm.application;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -208,6 +209,42 @@ public class CustomerRegistry {
         return found.values().stream()
                 .map(c -> new Candidate(c.id(), c.name(), List.copyOf(criteria.get(c.id()))))
                 .toList();
+    }
+
+    /** Clients non archives de l'agence parmi ces identifiants. */
+    @Transactional(readOnly = true)
+    public List<Customer> activeAmong(Collection<UUID> ids) {
+        TenantContext.requireAgency();
+        return customers.findAllById(ids).stream().filter(customer -> !customer.isArchived()).toList();
+    }
+
+    /**
+     * Clients de l'agence portant un identifiant.
+     *
+     * @param active identifiants des clients non archives (10 au plus)
+     * @param anyArchived vrai si aucun n'est actif mais qu'un client archive le porte
+     */
+    public record IdentifierMatch(List<UUID> active, boolean anyArchived) {
+    }
+
+    /** Clients portant cet e-mail, deja normalise. */
+    @Transactional(readOnly = true)
+    public IdentifierMatch byEmail(String email) {
+        TenantContext.requireAgency();
+        List<UUID> active = customers.findTop10ByArchivedAtIsNullAndEmailOrderByName(email).stream()
+                .map(CustomerIdentity::id)
+                .toList();
+        return new IdentifierMatch(active, active.isEmpty() && customers.existsByEmail(email));
+    }
+
+    /** Clients portant cet ICE. */
+    @Transactional(readOnly = true)
+    public IdentifierMatch byIce(String ice) {
+        TenantContext.requireAgency();
+        List<UUID> active = customers.findTop10ByArchivedAtIsNullAndIceOrderByName(ice).stream()
+                .map(CustomerIdentity::id)
+                .toList();
+        return new IdentifierMatch(active, active.isEmpty() && customers.existsByIce(ice));
     }
 
     private static void collect(List<CustomerIdentity> matches, Criterion criterion, UUID self,

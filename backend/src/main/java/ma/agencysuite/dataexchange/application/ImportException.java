@@ -80,6 +80,20 @@ public abstract class ImportException extends RuntimeException {
         }
     }
 
+    /** Colonne associee a un champ reserve a identity.read : 400 import-field-not-allowed, avec les codes. */
+    public static class FieldNotAllowed extends ImportException {
+        private final transient List<String> fields;
+
+        public FieldNotAllowed(List<String> fields) {
+            super("Champs non permis");
+            this.fields = List.copyOf(fields);
+        }
+
+        public List<String> getFields() {
+            return fields;
+        }
+    }
+
     /** Seul l'auteur du depot choisit la correspondance et confirme : 403 import-not-owner. */
     public static class NotOwner extends ImportException {
         public NotOwner() {

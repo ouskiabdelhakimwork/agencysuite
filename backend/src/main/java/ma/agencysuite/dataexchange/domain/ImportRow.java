@@ -30,7 +30,7 @@ public class ImportRow extends AgencyScopedEntity {
     @Column(nullable = false, length = 20)
     private ImportRowStatus status;
 
-    /** Nom d'un {@link CustomerImportField} vers le texte lu. */
+    /** Nom d'un {@link ImportField} vers le texte lu (date ISO pour une cellule Excel au format date). */
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "row_values", columnDefinition = "jsonb")
     private Map<String, String> rowValues;

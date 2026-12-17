@@ -2,7 +2,10 @@ package ma.agencysuite.dataexchange.application;
 
 import java.util.Map;
 import java.util.UUID;
+import ma.agencysuite.dataexchange.domain.ImportField;
 import ma.agencysuite.dataexchange.domain.ImportJob;
+import ma.agencysuite.shared.security.PermissionCode;
+import ma.agencysuite.shared.security.UserContext;
 import ma.agencysuite.dataexchange.infrastructure.ImportJobRepository;
 import ma.agencysuite.dataexchange.infrastructure.ImportRowRepository;
 import ma.agencysuite.shared.crypto.EncryptedObjectStore;
@@ -45,6 +48,16 @@ public class ImportJobs {
     public ImportJob get(UUID id) {
         TenantContext.requireAgency();
         return jobs.findById(id).orElseThrow(ImportException.NotFound::new);
+    }
+
+    /**
+     * Vrai si les valeurs d'exemple des colonnes peuvent etre montrees a l'utilisateur courant. Une date de naissance
+     * peut se trouver sous n'importe quel titre : sans identity.read, aucun exemple d'un type qui a des champs
+     * d'identite (RG-14).
+     */
+    public boolean showsSamples(ImportJob job) {
+        return job.getEntityType().fields().stream().noneMatch(ImportField::identity)
+                || UserContext.current().map(user -> user.has(PermissionCode.IDENTITY_READ)).orElse(false);
     }
 
     /** Historique, du plus recent au plus ancien. */

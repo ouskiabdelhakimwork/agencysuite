@@ -1,18 +1,17 @@
 package ma.agencysuite.dataexchange.application;
 
 import jakarta.persistence.EntityManager;
+import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import ma.agencysuite.crm.CustomerImportApi;
-import ma.agencysuite.crm.CustomerImportApi.Identifiers;
-import ma.agencysuite.dataexchange.domain.CustomerImportField;
 import ma.agencysuite.dataexchange.domain.DuplicateOf;
+import ma.agencysuite.dataexchange.domain.ImportField;
 import ma.agencysuite.dataexchange.domain.ImportFormat;
 import ma.agencysuite.dataexchange.domain.ImportJob;
 import ma.agencysuite.dataexchange.domain.ImportRow;
@@ -25,6 +24,8 @@ import ma.agencysuite.dataexchange.infrastructure.ImportJobRepository;
 import ma.agencysuite.dataexchange.infrastructure.ImportRowRepository;
 import ma.agencysuite.dataexchange.infrastructure.SheetConsumer;
 import ma.agencysuite.dataexchange.infrastructure.XlsxReader;
+import ma.agencysuite.shared.security.CurrentUser;
+import ma.agencysuite.shared.security.UserContext;
 import ma.agencysuite.shared.tasks.TaskContext;
 import ma.agencysuite.shared.tasks.TaskHandler;
 import org.springframework.stereotype.Component;
@@ -44,21 +45,18 @@ class ImportValidateHandler implements TaskHandler {
     private final ImportFiles files;
     private final XlsxReader xlsx;
     private final CsvReader csv;
-    private final CustomerRowMapper mapper;
-    private final CustomerImportApi customers;
+    private final RecordImporters importers;
     private final ImportOutcomes outcomes;
     private final EntityManager entityManager;
 
     ImportValidateHandler(ImportJobRepository jobs, ImportRowRepository rows, ImportFiles files, XlsxReader xlsx,
-            CsvReader csv, CustomerRowMapper mapper, CustomerImportApi customers, ImportOutcomes outcomes,
-            EntityManager entityManager) {
+            CsvReader csv, RecordImporters importers, ImportOutcomes outcomes, EntityManager entityManager) {
         this.jobs = jobs;
         this.rows = rows;
         this.files = files;
         this.xlsx = xlsx;
         this.csv = csv;
-        this.mapper = mapper;
-        this.customers = customers;
+        this.importers = importers;
         this.outcomes = outcomes;
         this.entityManager = entityManager;
     }
@@ -74,12 +72,15 @@ class ImportValidateHandler implements TaskHandler {
         if (job == null || job.getStatus() != ImportStatus.VALIDATING) {
             return;
         }
-        if (!outcomes.importerAllowed(job)) {
+        CurrentUser importer = outcomes.importer(job).orElse(null);
+        if (importer == null) {
             outcomes.fail(job, RejectionReason.IMPORTER_NOT_ALLOWED);
             return;
         }
         rows.deleteByJob(job.getId());
-        preview(job, read(job));
+        FileRows content = read(job);
+        // Au nom de l'auteur : les regles de la saisie, dont identity.read, sont les siennes
+        UserContext.runAs(importer, () -> preview(job, content, importer.userId()));
         rows.flush();
         int valid = count(job, ImportRowStatus.VALID) + count(job, ImportRowStatus.WARNING);
         job.validated(valid, count(job, ImportRowStatus.ERROR), count(job, ImportRowStatus.DUPLICATE));
@@ -106,26 +107,28 @@ class ImportValidateHandler implements TaskHandler {
         return content;
     }
 
-    private void preview(ImportJob job, FileRows content) {
-        List<CustomerImportField> columns = job.getMapping().stream()
-                .map(name -> ImportJob.IGNORED.equals(name) ? null : CustomerImportField.valueOf(name))
+    private void preview(ImportJob job, FileRows content, UUID importer) {
+        RecordImporter records = importers.of(job.getEntityType());
+        List<ImportField> columns = job.getMapping().stream()
+                .map(name -> job.getEntityType().field(name).orElse(null))
                 .toList();
-        UUID importer = job.getCreatedBy();
-        SeenIdentifiers seen = new SeenIdentifiers();
+        Map<String, Integer> seen = new HashMap<>();
         List<ImportRow> pending = new ArrayList<>(FLUSH_SIZE);
         for (FileRow line : content.lines) {
-            Map<CustomerImportField, String> cells = new EnumMap<>(CustomerImportField.class);
+            Map<ImportField, String> cells = new LinkedHashMap<>();
+            Map<ImportField, LocalDate> dates = new HashMap<>();
             for (int i = 0; i < Math.min(columns.size(), line.cells().size()); i++) {
                 if (columns.get(i) != null) {
                     cells.put(columns.get(i), line.cells().get(i));
+                    if (line.dates().containsKey(i)) {
+                        dates.put(columns.get(i), line.dates().get(i));
+                    }
                 }
             }
             List<RowIssue> cellErrors = new ArrayList<>();
-            Map<String, String> values = mapper.clean(cells, cellErrors);
-            CustomerRowMapper.Prepared prepared = mapper.prepare(values, importer, cellErrors);
-            DuplicateOf duplicate = prepared.errors().isEmpty()
-                    ? duplicateOf(prepared.identifiers(), line.number(), seen)
-                    : null;
+            Map<String, String> values = RowValues.clean(cells, dates, cellErrors);
+            RecordImporter.Prepared prepared = records.prepare(values, importer, cellErrors);
+            DuplicateOf duplicate = prepared.errors().isEmpty() ? duplicateOf(prepared, line.number(), seen) : null;
             pending.add(rows.save(new ImportRow(job.getId(), line.number(), values, prepared.errors(),
                     prepared.warnings(), duplicate)));
             if (pending.size() == FLUSH_SIZE) {
@@ -142,32 +145,21 @@ class ImportValidateHandler implements TaskHandler {
         pending.clear();
     }
 
-    /** Fiches existantes et lignes precedentes qui partagent un identifiant ; {@code null} si aucune. */
-    private DuplicateOf duplicateOf(Identifiers identifiers, int rowNumber, SeenIdentifiers seen) {
-        List<UUID> existing = customers.findDuplicates(identifiers).stream().map(CustomerImportApi.Match::id).toList();
+    /** Fiches existantes et lignes precedentes qui partagent un critere ; {@code null} si aucune. */
+    private static DuplicateOf duplicateOf(RecordImporter.Prepared prepared, int rowNumber,
+            Map<String, Integer> seen) {
+        List<UUID> existing = prepared.existing().get();
         Set<Integer> earlier = new LinkedHashSet<>();
-        remember(seen.emails, identifiers.email(), rowNumber, earlier);
-        remember(seen.phones, identifiers.phone(), rowNumber, earlier);
-        remember(seen.ices, identifiers.ice(), rowNumber, earlier);
-        return existing.isEmpty() && earlier.isEmpty() ? null : new DuplicateOf(existing, List.copyOf(earlier));
-    }
-
-    private static void remember(Map<String, Integer> seen, String value, int rowNumber, Set<Integer> earlier) {
-        if (value != null) {
-            Integer first = seen.putIfAbsent(value, rowNumber);
+        for (String key : prepared.duplicateKeys()) {
+            Integer first = seen.putIfAbsent(key, rowNumber);
             if (first != null) {
                 earlier.add(first);
             }
         }
+        return existing.isEmpty() && earlier.isEmpty() ? null : new DuplicateOf(existing, List.copyOf(earlier));
     }
 
-    private static final class SeenIdentifiers {
-        private final Map<String, Integer> emails = new HashMap<>();
-        private final Map<String, Integer> phones = new HashMap<>();
-        private final Map<String, Integer> ices = new HashMap<>();
-    }
-
-    private record FileRow(int number, List<String> cells) {
+    private record FileRow(int number, List<String> cells, Map<Integer, LocalDate> dates) {
     }
 
     /** Les lignes sont d'abord lues en entier : une erreur de traitement n'est pas prise pour un fichier illisible. */
@@ -182,7 +174,12 @@ class ImportValidateHandler implements TaskHandler {
 
         @Override
         public void row(int rowNumber, List<String> cells) {
-            lines.add(new FileRow(rowNumber, List.copyOf(cells)));
+            row(rowNumber, cells, Map.of());
+        }
+
+        @Override
+        public void row(int rowNumber, List<String> cells, Map<Integer, LocalDate> dates) {
+            lines.add(new FileRow(rowNumber, List.copyOf(cells), dates));
         }
     }
 }

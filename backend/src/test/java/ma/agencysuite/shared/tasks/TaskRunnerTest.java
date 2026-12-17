@@ -40,6 +40,7 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -146,6 +147,49 @@ class TaskRunnerTest {
         runner(handler).runNow(5);
 
         assertThat(scopesSeen).containsExactly("Agency");
+    }
+
+    // ---- gestionnaire par phases
+
+    @Test
+    void aPhasedHandlerWorksWithoutTransactionAndItsConclusionIsAtomicWithDone() {
+        List<Boolean> transactionDuringWork = new ArrayList<>();
+        AtomicInteger conclusions = new AtomicInteger();
+        PhasedTaskHandler handler = new PhasedTaskHandler() {
+            @Override
+            public String type() {
+                return "PHASED";
+            }
+
+            @Override
+            public Runnable work(TaskContext context) {
+                transactionDuringWork.add(TransactionSynchronizationManager.isActualTransactionActive());
+                probes.save(new TenantProbe("work"));
+                return () -> {
+                    probes.save(new TenantProbe("conclusion"));
+                    if (conclusions.incrementAndGet() == 1) {
+                        throw new TaskFailedException("CONCLUSION_FAILED");
+                    }
+                };
+            }
+        };
+        UUID task = enqueue(agencyA, "PHASED", Map.of("n", 1));
+        TaskRunner runner = runner(handler);
+
+        runner.runNow(10);
+
+        // Le travail reste, la conclusion est annulee avec la tache
+        assertThat(row(task).status()).isEqualTo("PENDING");
+        assertThat(row(task).lastErrorCode()).isEqualTo("CONCLUSION_FAILED");
+        Supplier<Long> count = () -> probes.count();
+        assertThat(TenantContext.callAsAgency(agencyA, count)).isEqualTo(1);
+
+        clock.advance(Duration.ofSeconds(10));
+        runner.runNow(10);
+
+        assertThat(row(task).status()).isEqualTo("DONE");
+        assertThat(TenantContext.callAsAgency(agencyA, count)).isEqualTo(3);
+        assertThat(transactionDuringWork).containsExactly(false, false);
     }
 
     // ---- execution unique
@@ -484,6 +528,32 @@ class TaskRunnerTest {
         assertThat(row.status()).isEqualTo("RUNNING");                         // la tache est a l'autre instance
         assertThat(row.lockedBy()).isEqualTo("autre-instance");
         assertThat(row.attempts()).isZero();
+    }
+
+    @Test
+    void whenTheLeaseIsLostDuringThePhasedWorkTheConclusionIsNotRun() {
+        UUID task = enqueue(agencyA, "STOLEN_PHASED", Map.of("n", 1));
+        AtomicInteger conclusions = new AtomicInteger();
+        PhasedTaskHandler handler = new PhasedTaskHandler() {
+            @Override
+            public String type() {
+                return "STOLEN_PHASED";
+            }
+
+            @Override
+            public Runnable work(TaskContext context) {
+                platform(() -> entityManager.createNativeQuery("UPDATE background_task "
+                        + "SET locked_by = 'autre-instance', version = version + 1 WHERE id = :id")
+                        .setParameter("id", context.taskId()).executeUpdate());
+                return conclusions::incrementAndGet;
+            }
+        };
+
+        runner(handler).runNow(10);
+
+        assertThat(conclusions.get()).isZero();
+        assertThat(row(task).status()).isEqualTo("RUNNING");
+        assertThat(row(task).lockedBy()).isEqualTo("autre-instance");
     }
 
     // ---- atomicite

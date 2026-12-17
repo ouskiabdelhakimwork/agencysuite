@@ -1,13 +1,15 @@
 package ma.agencysuite.dataexchange.application;
 
 import java.util.ArrayList;
-import java.util.EnumSet;
+import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
-import ma.agencysuite.dataexchange.domain.CustomerImportField;
+import ma.agencysuite.dataexchange.domain.ImportEntityType;
+import ma.agencysuite.dataexchange.domain.ImportField;
 import ma.agencysuite.dataexchange.domain.ImportJob;
 import ma.agencysuite.shared.i18n.SupportedLocale;
 import ma.agencysuite.shared.text.SearchKeys;
@@ -23,16 +25,20 @@ class ColumnMatcher {
 
     private static final Pattern NOT_ALPHANUMERIC = Pattern.compile("[^\\p{L}\\p{N}]+");
 
-    private final Map<String, CustomerImportField> known = new HashMap<>();
+    private final Map<ImportEntityType, Map<String, ImportField>> known = new EnumMap<>(ImportEntityType.class);
 
     ColumnMatcher(MessageSource messages) {
-        for (CustomerImportField field : CustomerImportField.values()) {
-            for (SupportedLocale language : SupportedLocale.values()) {
-                known.put(key(messages.getMessage("import.customer.column." + field.name(), null, language.locale())),
-                        field);
+        for (ImportEntityType type : ImportEntityType.values()) {
+            Map<String, ImportField> titles = new HashMap<>();
+            for (ImportField field : type.fields()) {
+                for (SupportedLocale language : SupportedLocale.values()) {
+                    titles.put(key(messages.getMessage(type.messagePrefix() + "column." + field.name(), null,
+                            language.locale())), field);
+                }
+                titles.put(key(field.name()), field);
+                field.aliases().forEach(alias -> titles.put(key(alias), field));
             }
-            known.put(key(field.name()), field);
-            field.aliases().forEach(alias -> known.put(key(alias), field));
+            known.put(type, titles);
         }
     }
 
@@ -41,29 +47,20 @@ class ColumnMatcher {
     }
 
     /** Vrai si ce titre normalise est un titre du modele ou une variante courante. */
-    boolean knows(String key) {
-        return known.containsKey(key);
+    boolean knows(ImportEntityType type, String key) {
+        return known.get(type).containsKey(key);
     }
 
-    List<String> propose(List<String> titles, Map<String, String> remembered) {
-        Set<CustomerImportField> taken = EnumSet.noneOf(CustomerImportField.class);
+    List<String> propose(ImportEntityType type, List<String> titles, Map<String, String> remembered) {
+        Set<ImportField> taken = new HashSet<>();
         List<String> proposed = new ArrayList<>(titles.size());
         for (String title : titles) {
             String key = key(title);
-            CustomerImportField field = remembered.containsKey(key) ? fieldNamed(remembered.get(key))
-                    : known.get(key);
+            // Champ memorise : null si la colonne etait ignoree ou si le champ n'existe plus
+            ImportField field = remembered.containsKey(key) ? type.field(remembered.get(key)).orElse(null)
+                    : known.get(type).get(key);
             proposed.add(field != null && taken.add(field) ? field.name() : ImportJob.IGNORED);
         }
         return proposed;
-    }
-
-    /** Champ memorise ; {@code null} si la colonne etait ignoree ou si le champ n'existe plus. */
-    private static CustomerImportField fieldNamed(String name) {
-        for (CustomerImportField field : CustomerImportField.values()) {
-            if (field.name().equals(name)) {
-                return field;
-            }
-        }
-        return null;
     }
 }
