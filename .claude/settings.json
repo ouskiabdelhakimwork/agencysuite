@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "bashOutputMaxChars": 15000,
+  "permissions": {
+    "deny": [
+      "Read(**/node_modules/**)",
+      "Read(**/dist/**)",
+      "Read(**/.angular/**)",
+      "Read(**/coverage/**)",
+      "Read(**/package-lock.json)",
+      "Read(**/target/classes/**)",
+      "Read(**/target/test-classes/**)",
+      "Read(**/target/generated-sources/**)",
+      "Read(**/target/generated-test-sources/**)",
+      "Read(**/target/maven-status/**)",
+      "Read(**/target/*.jar)",
+      "Read(**/.mvn/wrapper/*.jar)",
+      "Read(**/test-results/**)",
+      "Read(**/playwright-report/**)",
+      "Read(**/.idea/**)",
+      "Read(**/*.log)",
+      "Read(**/.env)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Edit(/.github/**)"
+    ]
+  }
+}
