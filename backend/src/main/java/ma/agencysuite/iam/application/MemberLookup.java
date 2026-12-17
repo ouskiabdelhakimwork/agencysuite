@@ -34,6 +34,15 @@ class MemberLookup implements IamApi {
 
     @Override
     @Transactional(readOnly = true)
+    public boolean isAssignableMember(UUID userId) {
+        TenantContext.requireAgency();
+        return users.findById(userId)
+                .map(user -> TeamDirectory.LISTED.contains(user.getStatus()))
+                .orElse(false);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public boolean isActiveMemberWithPermission(UUID userId, PermissionCode permission) {
         TenantContext.requireAgency();
         return users.findById(userId)

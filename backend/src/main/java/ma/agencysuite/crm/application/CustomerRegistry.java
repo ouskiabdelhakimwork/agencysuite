@@ -18,6 +18,7 @@ import ma.agencysuite.crm.infrastructure.CrmConstraints;
 import ma.agencysuite.crm.infrastructure.CustomerIdentity;
 import ma.agencysuite.crm.infrastructure.CustomerRepository;
 import ma.agencysuite.crm.infrastructure.CustomerSpecifications;
+import ma.agencysuite.iam.IamApi;
 import ma.agencysuite.shared.audit.AuditableEvent;
 import ma.agencysuite.shared.contact.EmailAddresses;
 import ma.agencysuite.shared.contact.PhoneNumbers;
@@ -56,7 +57,11 @@ public class CustomerRegistry {
     private final ContactRepository contacts;
     private final ApplicationEventPublisher events;
 
-    CustomerRegistry(CustomerRepository customers, ContactRepository contacts, ApplicationEventPublisher events) {
+    private final IamApi iam;
+
+    CustomerRegistry(CustomerRepository customers, ContactRepository contacts, ApplicationEventPublisher events,
+            IamApi iam) {
+        this.iam = iam;
         this.customers = customers;
         this.contacts = contacts;
         this.events = events;
@@ -87,6 +92,7 @@ public class CustomerRegistry {
     @Transactional
     public CustomerView create(CustomerData data, boolean confirmDuplicate) {
         TenantContext.requireAgency();
+        checkOwner(iam, data.ownerUserId(), null);
         Customer customer = Customer.create(data);
         if (!confirmDuplicate) {
             rejectDuplicates(customer.getEmail(), customer.getPhone(), customer.getIce(), null);
@@ -107,6 +113,7 @@ public class CustomerRegistry {
         if (data.type() == CustomerType.INDIVIDUAL && customer.isCompany() && contacts.existsByCustomerId(id)) {
             throw new CustomerHasContactsException();
         }
+        checkOwner(iam, data.ownerUserId(), customer.getOwnerUserId());
         // Avant la modification : une requete sur une entite modifiee declencherait son ecriture.
         String email = EmailAddresses.normalize(data.email());
         String phone = PhoneNumbers.normalize(data.phone());
@@ -214,7 +221,18 @@ public class CustomerRegistry {
         }
     }
 
-    /** Le responsable doit etre un utilisateur de l'agence : garanti par la cle composee, traduit en 400. */
+    /**
+     * Un responsable qu'on choisit doit etre un membre INVITED ou ACTIVE de l'agence (sinon 400 invalid-owner). Celui
+     * que la fiche a deja est garde tel quel, meme desactive depuis : la fiche reste modifiable. A appeler avant de
+     * modifier l'entite.
+     */
+    static void checkOwner(IamApi iam, UUID chosen, UUID current) {
+        if (chosen != null && !chosen.equals(current) && !iam.isAssignableMember(chosen)) {
+            throw new InvalidOwnerException();
+        }
+    }
+
+    /** Filet : un responsable d'une autre agence est aussi refuse par la cle composee, traduite en 400. */
     private static void saveChecked(Runnable write) {
         try {
             write.run();

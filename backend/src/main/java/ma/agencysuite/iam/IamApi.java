@@ -16,6 +16,12 @@ public interface IamApi {
      */
     Optional<UUID> findAssignableMemberByEmail(String email);
 
+    /**
+     * Vrai si ce membre de l'agence courante peut etre choisi comme responsable : INVITED ou ACTIVE. Faux pour un
+     * membre DISABLED, un inconnu ou un membre d'une autre agence.
+     */
+    boolean isAssignableMember(UUID userId);
+
     /** Vrai si l'utilisateur est un membre ACTIVE de l'agence courante et que ses roles donnent cette permission. */
     boolean isActiveMemberWithPermission(UUID userId, PermissionCode permission);
 }

@@ -17,6 +17,7 @@ import ma.agencysuite.crm.infrastructure.CrmConstraints;
 import ma.agencysuite.crm.infrastructure.CustomerRepository;
 import ma.agencysuite.crm.infrastructure.CustomerRequestRepository;
 import ma.agencysuite.crm.infrastructure.CustomerRequestSpecifications;
+import ma.agencysuite.iam.IamApi;
 import ma.agencysuite.shared.audit.AuditableEvent;
 import ma.agencysuite.shared.security.CurrentUser;
 import ma.agencysuite.shared.security.UserContext;
@@ -40,8 +41,9 @@ import org.springframework.transaction.annotation.Transactional;
  *       customer-archived), a la creation et quand le client change ; une demande existante garde
  *       son client meme s'il est archive ensuite ;</li>
  *   <li>responsable : par defaut l'utilisateur d'agence courant ; sans lui (membre de l'editeur),
- *       il doit etre donne ({@link OwnerRequiredException}) ; un utilisateur d'une autre agence est
- *       refuse par la cle composee ({@link InvalidOwnerException}). Il ne restreint jamais l'acces ;</li>
+ *       il doit etre donne ({@link OwnerRequiredException}) ; un responsable choisi doit etre INVITED ou
+ *       ACTIVE dans l'agence ({@link InvalidOwnerException}) ; celui deja en place est garde. Il ne
+ *       restreint jamais l'acces ;</li>
  *   <li>statut : seulement par {@link #changeStatus}, selon {@link RequestStatus} ; meme statut :
  *       rien ne change, aucun audit ; chaque changement effectif est audite
  *       ({@code REQUEST_STATUS_CHANGED}, codes seulement).</li>
@@ -66,8 +68,11 @@ public class CustomerRequestRegistry {
     private final CustomerRepository customers;
     private final ApplicationEventPublisher events;
 
+    private final IamApi iam;
+
     CustomerRequestRegistry(CustomerRequestRepository requests, CustomerRepository customers,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events, IamApi iam) {
+        this.iam = iam;
         this.requests = requests;
         this.customers = customers;
         this.events = events;
@@ -101,7 +106,9 @@ public class CustomerRequestRegistry {
     public RequestView create(CustomerRequestData data) {
         TenantContext.requireAgency();
         Customer customer = linkableCustomer(data.customerId());
-        CustomerRequest request = CustomerRequest.create(withOwner(data), Instant.now());
+        CustomerRequestData owned = withOwner(data);
+        CustomerRegistry.checkOwner(iam, owned.ownerUserId(), null);
+        CustomerRequest request = CustomerRequest.create(owned, Instant.now());
         saveChecked(() -> requests.saveAndFlush(request));
         return new RequestView(request, customer);
     }
@@ -119,7 +126,9 @@ public class CustomerRequestRegistry {
         Customer customer = Objects.equals(data.customerId(), request.getCustomerId())
                 ? customers.findById(request.getCustomerId()).orElseThrow()
                 : linkableCustomer(data.customerId());
-        request.update(withOwner(data));
+        CustomerRequestData owned = withOwner(data);
+        CustomerRegistry.checkOwner(iam, owned.ownerUserId(), request.getOwnerUserId());
+        request.update(owned);
         saveChecked(requests::flush);
         return new RequestView(request, customer);
     }
@@ -191,7 +200,7 @@ public class CustomerRequestRegistry {
                 request.getId().toString(), details));
     }
 
-    /** Le responsable doit etre un utilisateur de l'agence : garanti par la cle composee, traduit en 400. */
+    /** Filet : un responsable d'une autre agence est aussi refuse par la cle composee, traduite en 400. */
     private static void saveChecked(Runnable write) {
         try {
             write.run();
