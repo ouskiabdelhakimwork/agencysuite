@@ -5,7 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.zip.CRC32;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
-import ma.agencysuite.files.infrastructure.OoxmlClassifier;
+import ma.agencysuite.shared.document.OoxmlClassifier;
 
 /**
  * Contenus de test <b>construits en memoire</b> (jamais ecrits sur disque, jamais versionnes comme fichiers) : debuts

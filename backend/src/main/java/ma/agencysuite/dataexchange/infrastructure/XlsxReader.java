@@ -1,0 +1,187 @@
+package ma.agencysuite.dataexchange.infrastructure;
+
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import javax.xml.parsers.ParserConfigurationException;
+import ma.agencysuite.dataexchange.domain.RejectionReason;
+import org.apache.poi.openxml4j.exceptions.OpenXML4JException;
+import org.apache.poi.openxml4j.opc.OPCPackage;
+import org.apache.poi.util.XMLHelper;
+import org.apache.poi.xssf.eventusermodel.ReadOnlySharedStringsTable;
+import org.apache.poi.xssf.eventusermodel.XSSFReader;
+import org.springframework.stereotype.Component;
+import org.xml.sax.Attributes;
+import org.xml.sax.InputSource;
+import org.xml.sax.SAXException;
+import org.xml.sax.XMLReader;
+import org.xml.sax.helpers.DefaultHandler;
+
+/**
+ * Lecture en flux de la <b>premiere feuille</b> d'un classeur deja controle ({@link ArchiveInspector}). La feuille est
+ * analysee par ce lecteur SAX plutot que par {@code XSSFSheetXMLHandler}, qui applique le format d'affichage d'Excel
+ * aux nombres : un ICE de 15 chiffres ou un telephone arriveraient deformes. Ici un nombre est rendu en ecriture
+ * decimale simple. Les formules ne sont jamais calculees : seule la valeur en cache est lue.
+ */
+@Component
+public class XlsxReader {
+
+    private static final int MAX_NUMBER_LENGTH = 64;
+    /** Les nombres d'Excel vont jusqu'a environ 1E308 et descendent jusqu'a 1E-307. */
+    private static final int MAX_NUMBER_SCALE = 400;
+
+    public void read(byte[] workbook, SheetConsumer consumer) {
+        try (InputStream in = new ByteArrayInputStream(workbook)) {
+            OPCPackage pkg = OPCPackage.open(in);
+            try {
+                readFirstSheet(pkg, new RowCollector(consumer));
+            } finally {
+                // Lecture seule : rien n'est jamais reecrit
+                pkg.revert();
+            }
+        } catch (RejectedContentException e) {
+            throw e;
+        } catch (IOException | OpenXML4JException | SAXException | ParserConfigurationException
+                | RuntimeException e) {
+            // Le message de l'exception peut citer une valeur du fichier : il n'est jamais repris
+            throw new RejectedContentException(RejectionReason.FILE_UNREADABLE);
+        }
+    }
+
+    private void readFirstSheet(OPCPackage pkg, RowCollector rows)
+            throws IOException, OpenXML4JException, SAXException, ParserConfigurationException {
+        XSSFReader reader = new XSSFReader(pkg);
+        ReadOnlySharedStringsTable strings = new ReadOnlySharedStringsTable(pkg, false);
+        Iterator<InputStream> sheets = reader.getSheetsData();
+        if (!sheets.hasNext()) {
+            throw new RejectedContentException(RejectionReason.NO_DATA_ROWS);
+        }
+        try (InputStream sheet = sheets.next()) {
+            XMLReader parser = XMLHelper.newXMLReader();
+            parser.setContentHandler(new SheetHandler(strings, rows));
+            parser.parse(new InputSource(sheet));
+        }
+        rows.finish();
+    }
+
+    private static final class SheetHandler extends DefaultHandler {
+
+        private final ReadOnlySharedStringsTable strings;
+        private final RowCollector rows;
+        private final List<String> cells = new ArrayList<>();
+        private final StringBuilder text = new StringBuilder();
+        private int rowNumber;
+        private int column;
+        private String type;
+        private boolean readingText;
+        private boolean phonetic;
+
+        SheetHandler(ReadOnlySharedStringsTable strings, RowCollector rows) {
+            this.strings = strings;
+            this.rows = rows;
+        }
+
+        @Override
+        public void startElement(String uri, String localName, String qName, Attributes attributes) {
+            switch (localName) {
+                case "row" -> {
+                    String number = attributes.getValue("r");
+                    rowNumber = number == null ? rowNumber + 1 : Integer.parseInt(number);
+                    cells.clear();
+                    column = 0;
+                }
+                case "c" -> {
+                    String reference = attributes.getValue("r");
+                    if (reference != null) {
+                        column = columnOf(reference);
+                    }
+                    type = attributes.getValue("t");
+                    text.setLength(0);
+                }
+                // v : valeur (ou valeur en cache d'une formule) ; t : texte en ligne
+                case "v", "t" -> readingText = !phonetic;
+                case "rPh" -> phonetic = true;
+                default -> {
+                }
+            }
+        }
+
+        @Override
+        public void characters(char[] chars, int start, int length) {
+            if (readingText) {
+                text.append(chars, start, length);
+            }
+        }
+
+        @Override
+        public void endElement(String uri, String localName, String qName) {
+            switch (localName) {
+                case "v", "t" -> readingText = false;
+                case "rPh" -> phonetic = false;
+                case "c" -> {
+                    String value = value();
+                    if (!value.isEmpty()) {
+                        // Au-dela de la limite, une seule colonne de plus suffit a faire refuser le fichier
+                        int target = Math.min(column, SheetConsumer.MAX_COLUMNS);
+                        while (cells.size() <= target) {
+                            cells.add("");
+                        }
+                        cells.set(target, value);
+                    }
+                    column++;
+                }
+                case "row" -> rows.row(rowNumber, cells);
+                default -> {
+                }
+            }
+        }
+
+        private String value() {
+            String raw = text.toString();
+            if (raw.isEmpty()) {
+                return "";
+            }
+            if (type == null || "n".equals(type)) {
+                return plainNumber(raw.strip());
+            }
+            return switch (type) {
+                case "s" -> strings.getItemAt(Integer.parseInt(raw.strip())).getString();
+                case "b" -> "0".equals(raw.strip()) ? "FALSE" : "TRUE";
+                // "str" (resultat texte d'une formule), "inlineStr", "d", "e"
+                default -> raw;
+            };
+        }
+
+        /**
+         * Ecriture decimale simple d'un nombre. Longueur et exposant sont bornes avant tout calcul : {@code 1E999999999}
+         * donnerait une chaine d'un milliard de caracteres. Un nombre d'Excel reste bien en deca.
+         */
+        private static String plainNumber(String raw) {
+            if (raw.length() > MAX_NUMBER_LENGTH) {
+                throw new RejectedContentException(RejectionReason.FILE_UNREADABLE);
+            }
+            BigDecimal number = new BigDecimal(raw);
+            if (Math.abs((long) number.scale()) > MAX_NUMBER_SCALE) {
+                throw new RejectedContentException(RejectionReason.FILE_UNREADABLE);
+            }
+            return number.stripTrailingZeros().toPlainString();
+        }
+
+        /** Index de colonne (a partir de 0) d'une reference comme {@code AB12}. */
+        private static int columnOf(String reference) {
+            int index = 0;
+            for (int i = 0; i < reference.length() && index <= SheetConsumer.MAX_COLUMNS; i++) {
+                char c = reference.charAt(i);
+                if (c < 'A' || c > 'Z') {
+                    break;
+                }
+                index = index * 26 + (c - 'A' + 1);
+            }
+            return Math.max(index - 1, 0);
+        }
+    }
+}

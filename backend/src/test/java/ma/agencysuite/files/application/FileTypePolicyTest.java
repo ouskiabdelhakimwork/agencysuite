@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ma.agencysuite.files.application.FilesException.TypeRejected;
 import ma.agencysuite.files.application.FilesException.TypeRejection;
-import ma.agencysuite.files.infrastructure.OoxmlClassifier;
+import ma.agencysuite.shared.document.OoxmlClassifier;
 import org.junit.jupiter.api.Test;
 
 /** Liste blanche des types de fichiers : types acceptes, refus et raison, correspondance de l'extension. */

@@ -98,6 +98,14 @@ class ReferenceDataTest {
                 .containsExactly("settings.manage");
     }
 
+    /** Etape 7, lot 7a (migration V18) : data.import est reservee au gerant, sans module souscrit. */
+    @Test
+    void dataImportBelongsToTheManagerOnly() {
+        assertThat(rolesWith("data.import")).containsExactly("MANAGER");
+        assertThat(strings("SELECT code FROM permission WHERE code = 'data.import' AND module_code IS NULL"))
+                .containsExactly("data.import");
+    }
+
     private List<String> rolesWith(String permission) {
         return strings("SELECT role_code FROM system_role_permission WHERE permission_code = '" + permission + "'");
     }

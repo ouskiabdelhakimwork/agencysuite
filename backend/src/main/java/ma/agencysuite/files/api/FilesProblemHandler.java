@@ -38,11 +38,6 @@ class FilesProblemHandler {
         return problem(HttpStatus.CONFLICT, "workspace-archived", locale);
     }
 
-    @ExceptionHandler(FilesException.InvalidFileName.class)
-    ResponseEntity<ProblemDetail> invalidFileName(FilesException.InvalidFileName e, Locale locale) {
-        return problem(HttpStatus.BAD_REQUEST, "invalid-file-name", locale);
-    }
-
     @ExceptionHandler(FilesException.LengthRequired.class)
     ResponseEntity<ProblemDetail> lengthRequired(FilesException.LengthRequired e, Locale locale) {
         return problem(HttpStatus.LENGTH_REQUIRED, "length-required", locale);

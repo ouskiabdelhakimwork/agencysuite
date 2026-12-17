@@ -1,4 +1,4 @@
-package ma.agencysuite.files.application;
+package ma.agencysuite.shared.document;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
@@ -10,7 +10,6 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
-import ma.agencysuite.files.application.FilesException.InvalidFileName;
 
 /**
  * Nom d'un fichier depose : lecture de l'en-tete {@code X-File-Name} et validation.
@@ -37,16 +36,16 @@ public final class FileNames {
      * pas de façon fiable autre chose que de l'ASCII.
      *
      * @return le nom decode, non normalise ni valide (voir {@link #normalize})
-     * @throws InvalidFileName si l'en-tete est absent, mal forme ou n'est pas de l'UTF-8 valide
+     * @throws InvalidFileNameException si l'en-tete est absent, mal forme ou n'est pas de l'UTF-8 valide
      */
     public static String fromHeader(String headerValue) {
         if (headerValue == null || headerValue.isBlank()) {
-            throw new InvalidFileName("en-tete absent");
+            throw new InvalidFileNameException("en-tete absent");
         }
         int first = headerValue.indexOf('\'');
         int second = first < 0 ? -1 : headerValue.indexOf('\'', first + 1);
         if (first < 0 || second < 0 || !"UTF-8".equalsIgnoreCase(headerValue.substring(0, first))) {
-            throw new InvalidFileName("format RFC 5987 UTF-8 attendu");
+            throw new InvalidFileNameException("format RFC 5987 UTF-8 attendu");
         }
         String encoded = headerValue.substring(second + 1);
         ByteArrayOutputStream bytes = new ByteArrayOutputStream(encoded.length());
@@ -57,14 +56,14 @@ public final class FileNames {
                 int high = complete ? Character.digit(encoded.charAt(i + 1), 16) : -1;
                 int low = complete ? Character.digit(encoded.charAt(i + 2), 16) : -1;
                 if (high < 0 || low < 0) {
-                    throw new InvalidFileName("encodage en pourcentage invalide");
+                    throw new InvalidFileNameException("encodage en pourcentage invalide");
                 }
                 bytes.write(high * 16 + low);
                 i += 2;
             } else if (c > 0x20 && c < 0x7F) {
                 bytes.write(c);
             } else {
-                throw new InvalidFileName("caractere brut non encode");
+                throw new InvalidFileNameException("caractere brut non encode");
             }
         }
         try {
@@ -74,34 +73,34 @@ public final class FileNames {
                     .decode(ByteBuffer.wrap(bytes.toByteArray()))
                     .toString();
         } catch (CharacterCodingException e) {
-            throw new InvalidFileName("UTF-8 invalide");
+            throw new InvalidFileNameException("UTF-8 invalide");
         }
     }
 
     /**
      * Nom normalise en NFC, ou refus.
      *
-     * @throws InvalidFileName si le nom viole l'une des regles de la classe
+     * @throws InvalidFileNameException si le nom viole l'une des regles de la classe
      */
     public static String normalize(String name) {
         if (name == null) {
-            throw new InvalidFileName("nom absent");
+            throw new InvalidFileNameException("nom absent");
         }
         String nfc = Normalizer.normalize(name, Normalizer.Form.NFC);
         int length = nfc.codePointCount(0, nfc.length());
         if (length < 1 || length > MAX_LENGTH) {
-            throw new InvalidFileName("longueur hors de 1 a " + MAX_LENGTH + " caracteres");
+            throw new InvalidFileNameException("longueur hors de 1 a " + MAX_LENGTH + " caracteres");
         }
         if (nfc.isBlank()) {
-            throw new InvalidFileName("nom vide");
+            throw new InvalidFileNameException("nom vide");
         }
         for (int i = 0; i < nfc.length(); ) {
             int codePoint = nfc.codePointAt(i);
             if (Character.isISOControl(codePoint) || isBidiSpoofing(codePoint)) {
-                throw new InvalidFileName("caractere de controle");
+                throw new InvalidFileNameException("caractere de controle");
             }
             if (codePoint == '/' || codePoint == '\\') {
-                throw new InvalidFileName("separateur de chemin");
+                throw new InvalidFileNameException("separateur de chemin");
             }
             i += Character.charCount(codePoint);
         }
@@ -148,7 +147,8 @@ public final class FileNames {
         return dot < 0 || dot == name.length() - 1 ? "" : name.substring(dot + 1).toLowerCase(Locale.ROOT);
     }
 
-    private static boolean isBidiSpoofing(int codePoint) {
+    /** Vrai pour un caractere qui inverse ou isole le sens du texte et peut maquiller une valeur affichee. */
+    public static boolean isBidiSpoofing(int codePoint) {
         return (codePoint >= 0x202A && codePoint <= 0x202E) || (codePoint >= 0x2066 && codePoint <= 0x2069);
     }
 }

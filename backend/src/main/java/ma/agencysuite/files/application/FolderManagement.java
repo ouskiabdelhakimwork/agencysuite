@@ -11,7 +11,6 @@ import ma.agencysuite.files.application.FilesException.FolderCycle;
 import ma.agencysuite.files.application.FilesException.FolderNameTaken;
 import ma.agencysuite.files.application.FilesException.FolderNotEmpty;
 import ma.agencysuite.files.application.FilesException.FolderTooDeep;
-import ma.agencysuite.files.application.FilesException.InvalidFileName;
 import ma.agencysuite.files.application.FilesException.InvalidFolderName;
 import ma.agencysuite.files.application.FilesException.MoveToOtherWorkspace;
 import ma.agencysuite.files.application.FilesException.NotFound;
@@ -25,6 +24,8 @@ import ma.agencysuite.files.infrastructure.FilesConstraints;
 import ma.agencysuite.files.infrastructure.FolderRepository;
 import ma.agencysuite.files.infrastructure.StoredFileRepository;
 import ma.agencysuite.shared.audit.AuditableEvent;
+import ma.agencysuite.shared.document.FileNames;
+import ma.agencysuite.shared.document.InvalidFileNameException;
 import ma.agencysuite.shared.tenant.TenantContext;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -326,7 +327,7 @@ public class FolderManagement {
     private static String validName(String name) {
         try {
             return FileNames.normalize(name);
-        } catch (InvalidFileName e) {
+        } catch (InvalidFileNameException e) {
             throw new InvalidFolderName();
         }
     }

@@ -27,13 +27,6 @@ public abstract class FilesException extends RuntimeException {
         }
     }
 
-    /** Nom de fichier refuse (vide, trop long, caractere de controle, separateur de chemin) : 400 invalid-file-name. */
-    public static class InvalidFileName extends FilesException {
-        public InvalidFileName(String reason) {
-            super("Nom de fichier refuse : " + reason);
-        }
-    }
-
     /** {@code Content-Length} absent : 411 length-required. */
     public static class LengthRequired extends FilesException {
         public LengthRequired() {

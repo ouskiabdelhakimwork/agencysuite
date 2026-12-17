@@ -1,4 +1,4 @@
-package ma.agencysuite.files.infrastructure;
+package ma.agencysuite.shared.document;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -114,7 +114,11 @@ public final class OoxmlClassifier {
         return content.length > MAX_ENTRY_BYTES ? null : content;
     }
 
-    private String classifyContentTypes(byte[] xml) {
+    /**
+     * Type d'un document dont {@code [Content_Types].xml} a deja ete extrait par un appelant qui borne lui-meme
+     * l'archive (module dataexchange : l'entree peut suivre des feuilles volumineuses).
+     */
+    public String classifyContentTypes(byte[] xml) {
         ContentTypesHandler handler = new ContentTypesHandler();
         try {
             SAXParser parser;

@@ -4,7 +4,8 @@ import java.util.Map;
 import java.util.Set;
 import ma.agencysuite.files.application.FilesException.TypeRejected;
 import ma.agencysuite.files.application.FilesException.TypeRejection;
-import ma.agencysuite.files.infrastructure.OoxmlClassifier;
+import ma.agencysuite.shared.document.FileNames;
+import ma.agencysuite.shared.document.OoxmlClassifier;
 
 /**
  * Liste blanche des types de fichiers acceptes au depot (CDC 6.2). Le type est celui <b>detecte sur le contenu</b>

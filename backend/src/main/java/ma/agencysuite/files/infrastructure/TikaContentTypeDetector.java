@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Set;
 import ma.agencysuite.files.application.ContentTypeDetector;
+import ma.agencysuite.shared.document.OoxmlClassifier;
 import org.apache.tika.Tika;
 import org.springframework.stereotype.Component;
 

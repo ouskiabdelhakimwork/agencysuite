@@ -103,5 +103,13 @@ public enum AuditAction {
      */
     AGENCY_LOGO_UPDATED,
     /** Logo de l'agence retiré (module platform, via AuditableEvent ; entityType AGENCY ; details : version). */
-    AGENCY_LOGO_REMOVED
+    AGENCY_LOGO_REMOVED,
+    /** Fichier d'import depose (module dataexchange ; entityType IMPORT ; details : type de fiche, format). */
+    IMPORT_STARTED,
+    /** Fichier d'import refuse apres depot (acteur systeme ; details : type de fiche, code de refus). */
+    IMPORT_REJECTED,
+    /** Import abandonne avant application (details : type de fiche). */
+    IMPORT_CANCELLED,
+    /** Import non applique arrive a expiration, fichier efface (acteur systeme ; details : type de fiche). */
+    IMPORT_EXPIRED
 }

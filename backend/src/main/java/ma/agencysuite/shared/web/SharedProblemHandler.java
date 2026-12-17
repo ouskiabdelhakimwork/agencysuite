@@ -2,6 +2,7 @@ package ma.agencysuite.shared.web;
 
 import java.net.URI;
 import java.util.Locale;
+import ma.agencysuite.shared.document.InvalidFileNameException;
 import ma.agencysuite.shared.i18n.SupportedLocale;
 import ma.agencysuite.shared.money.InvalidMoneyException;
 import org.springframework.context.MessageSource;
@@ -39,6 +40,17 @@ class SharedProblemHandler {
         problem.setTitle(messages.getMessage("problem.stale-version.title", null, locale));
         problem.setDetail(messages.getMessage("problem.stale-version.detail", null, locale));
         return ResponseEntity.status(HttpStatus.CONFLICT).body(problem);
+    }
+
+    /** Nom de fichier refuse (depot de fichiers et imports) : 400 invalid-file-name, sans reprendre le nom. */
+    @ExceptionHandler(InvalidFileNameException.class)
+    ResponseEntity<ProblemDetail> invalidFileName(InvalidFileNameException e, Locale requested) {
+        Locale locale = SupportedLocale.from(requested).locale();
+        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
+        problem.setType(URI.create(TYPE_PREFIX + "invalid-file-name"));
+        problem.setTitle(messages.getMessage("problem.invalid-file-name.title", null, locale));
+        problem.setDetail(messages.getMessage("problem.invalid-file-name.detail", null, locale));
+        return ResponseEntity.badRequest().body(problem);
     }
 
     /**

@@ -64,6 +64,12 @@ management:
 springdoc:
   paths-to-match: /api/**
 
+logging:
+  level:
+    # POI journalise les messages de son analyseur XML, qui citent des fragments du fichier importe (etape 7) : des
+    # donnees personnelles possibles. L'echec reste signale par l'etat de l'import (import-file-unreadable).
+    org.apache.poi: "OFF"
+
 agencysuite:
   security:
     # Emetteurs des jetons Keycloak (adresses publiques, pas des secrets). Les cles publiques
@@ -127,6 +133,11 @@ agencysuite:
     done-retention: 7d
     purge-interval: 1h
     shutdown-timeout: 30s
+  imports:
+    # Imports Excel et CSV (etape 7). retention : le fichier depose et les valeurs lues sont effaces au bout de ce
+    # delai (1 heure a 30 jours). scan-max-attempts : tentatives d'analyse antivirus avant l'echec.
+    retention: 7d
+    scan-max-attempts: 10
   files:
     # Fichiers des agences (etape 6, lot 2). max-file-size : taille maximale d'un fichier depose (Content-Length
     # accepte et octets lus pendant le depot) ; de 1 octet a 50MB, la limite de flux de clamd des piles de deploy/

@@ -27,6 +27,7 @@ import ma.agencysuite.files.infrastructure.FilesProperties;
 import ma.agencysuite.files.infrastructure.StoredFileRepository;
 import ma.agencysuite.shared.audit.AuditableEvent;
 import ma.agencysuite.shared.crypto.EncryptedObjectStore;
+import ma.agencysuite.shared.document.FileNames;
 import ma.agencysuite.shared.tenant.AgencyId;
 import ma.agencysuite.shared.tenant.TenantContext;
 import org.slf4j.Logger;

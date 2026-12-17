@@ -16,6 +16,7 @@ import ma.agencysuite.files.application.ContentTypeDetector.Detection;
 import ma.agencysuite.files.application.FileTypePolicy;
 import ma.agencysuite.files.application.FilesException.TypeRejected;
 import ma.agencysuite.files.application.FilesException.TypeRejection;
+import ma.agencysuite.shared.document.OoxmlClassifier;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;

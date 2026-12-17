@@ -2,7 +2,9 @@ package ma.agencysuite.shared.tasks;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import ma.agencysuite.shared.tenant.TenantContext;
@@ -87,6 +89,17 @@ public class TaskQueue {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public UUID enqueue(String type, Map<String, Object> payload, int maxAttempts) {
+        return enqueueAt(type, payload, maxAttempts, clock.instant());
+    }
+
+    /**
+     * Comme {@link #enqueue(String, Map, int)}, pour une tâche <b>programmée</b> : elle n'est pas prise en charge avant
+     * {@code runAfter} (colonne {@code run_after}, déjà respectée par la prise en charge). Un instant passé vaut « dès
+     * que possible ». Mêmes règles de transaction, de périmètre et de charge utile.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public UUID enqueueAt(String type, Map<String, Object> payload, int maxAttempts, Instant runAfter) {
+        Objects.requireNonNull(runAfter, "runAfter");
         if (type == null || !TYPE.matcher(type).matches()) {
             throw new InvalidTaskPayloadException("type refuse (majuscules, chiffres et soulignes, 50 au plus)");
         }
@@ -98,7 +111,7 @@ public class TaskQueue {
         // Hibernate remplit agency_id depuis le perimetre ; en perimetre plateforme il y mettrait l'identifiant
         // fictif de la plateforme : on refuse avant.
         TenantContext.requireAgency();
-        BackgroundTask task = new BackgroundTask(type, payload, maxAttempts, clock.instant());
+        BackgroundTask task = new BackgroundTask(type, payload, maxAttempts, runAfter);
         return tasks.save(task).getId();
     }
 }

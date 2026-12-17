@@ -16,6 +16,7 @@ import ma.agencysuite.files.domain.StoredFile;
 import ma.agencysuite.files.infrastructure.FilesConstraints;
 import ma.agencysuite.files.infrastructure.StoredFileRepository;
 import ma.agencysuite.shared.audit.AuditableEvent;
+import ma.agencysuite.shared.document.FileNames;
 import ma.agencysuite.shared.security.ActorContext;
 import ma.agencysuite.shared.tenant.TenantContext;
 import org.springframework.context.ApplicationEventPublisher;
@@ -77,7 +78,7 @@ public class FileManagement {
     // ---- renommer
 
     /**
-     * @throws FilesException.InvalidFileName si le nom est refuse
+     * @throws ma.agencysuite.shared.document.InvalidFileNameException si le nom est refuse
      * @throws FilesException.TypeRejected si l'extension ne correspond pas au type detecte du fichier
      */
     public StoredFile rename(UUID fileId, String name) {

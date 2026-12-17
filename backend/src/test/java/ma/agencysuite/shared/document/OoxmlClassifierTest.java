@@ -1,4 +1,4 @@
-package ma.agencysuite.files.infrastructure;
+package ma.agencysuite.shared.document;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

@@ -1,10 +1,9 @@
-package ma.agencysuite.files.application;
+package ma.agencysuite.shared.document;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ma.agencysuite.files.FilesApi;
-import ma.agencysuite.files.application.FilesException.InvalidFileName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -31,12 +30,12 @@ class FileNamesTest {
             "UTF-8''rapport%2", "UTF-8''rapport%", "UTF-8''rapport%GG.pdf", "UTF-8''%FF.pdf", "UTF-8''%C3.pdf",
             "UTF-8''a b.pdf", "UTF-8''café.pdf"})
     void aMalformedHeaderIsRefused(String header) {
-        assertThatThrownBy(() -> FileNames.fromHeader(header)).isInstanceOf(InvalidFileName.class);
+        assertThatThrownBy(() -> FileNames.fromHeader(header)).isInstanceOf(InvalidFileNameException.class);
     }
 
     @Test
     void anAbsentHeaderIsRefused() {
-        assertThatThrownBy(() -> FileNames.fromHeader(null)).isInstanceOf(InvalidFileName.class);
+        assertThatThrownBy(() -> FileNames.fromHeader(null)).isInstanceOf(InvalidFileNameException.class);
     }
 
     @Test
@@ -48,7 +47,7 @@ class FileNamesTest {
     @ValueSource(strings = {"", " ", "a/b.pdf", "a\\b.pdf", "a\u0000.pdf", "a\u001f.pdf", "a\u007f.pdf",
             "a\u0085.pdf", "a\n.pdf", "a‮.pdf", "a⁦.pdf"})
     void anInvalidNameIsRefused(String name) {
-        assertThatThrownBy(() -> FileNames.normalize(name)).isInstanceOf(InvalidFileName.class);
+        assertThatThrownBy(() -> FileNames.normalize(name)).isInstanceOf(InvalidFileNameException.class);
     }
 
     @Test
@@ -56,7 +55,7 @@ class FileNamesTest {
         String emojis = "😀".repeat(FileNames.MAX_LENGTH);
 
         assertThat(FileNames.normalize(emojis)).isEqualTo(emojis);
-        assertThatThrownBy(() -> FileNames.normalize(emojis + "x")).isInstanceOf(InvalidFileName.class);
+        assertThatThrownBy(() -> FileNames.normalize(emojis + "x")).isInstanceOf(InvalidFileNameException.class);
     }
 
     @Test
@@ -67,7 +66,7 @@ class FileNamesTest {
     @Test
     void theErrorNeverRepeatsTheName() {
         assertThatThrownBy(() -> FileNames.normalize("nom-secret/de-passager.pdf"))
-                .isInstanceOf(InvalidFileName.class)
+                .isInstanceOf(InvalidFileNameException.class)
                 .hasMessageNotContaining("secret")
                 .hasMessageNotContaining("passager");
     }

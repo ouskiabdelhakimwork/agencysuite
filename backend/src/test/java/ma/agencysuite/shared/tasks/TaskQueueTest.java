@@ -36,6 +36,8 @@ class TaskQueueTest {
     @Autowired
     private PlatformTestData data;
     @Autowired
+    private TaskRunnerAccess runner;
+    @Autowired
     private TransactionTemplate transaction;
     @Autowired
     private EntityManager entityManager;
@@ -175,6 +177,46 @@ class TaskQueueTest {
             assertThatThrownBy(() -> inAgency(agencyA, () -> transaction.execute(status -> queue.enqueue(badType, Map.of()))))
                     .isInstanceOf(InvalidTaskPayloadException.class);
         }
+
+        assertThat(rows(agencyA)).isEmpty();
+    }
+
+    // ---- tache programmee (enqueueAt)
+
+    @Test
+    void aScheduledTaskKeepsItsDateAndIsNotClaimedBeforeIt() {
+        Instant later = Instant.now().plusSeconds(3600).truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+        inAgency(agencyA, () -> transaction.execute(status -> queue.enqueueAt("LATER_TYPE", Map.of("n", 1), 3, later)));
+
+        runner.runNow(100);
+
+        Object[] row = rows(agencyA).get(0);
+        assertThat(row[4]).isEqualTo("PENDING");
+        assertThat(row[5]).isEqualTo(0);
+        assertThat(toInstant(row[7])).isEqualTo(later);
+    }
+
+    @Test
+    void aScheduledTaskWhoseDateHasPassedIsClaimed() {
+        inAgency(agencyA, () -> transaction.execute(
+                status -> queue.enqueueAt("LATER_TYPE", Map.of("n", 1), 3, Instant.now().minusSeconds(5))));
+
+        runner.runNow(100);
+
+        // Type sans gestionnaire : la prise en charge se voit a son echec definitif
+        assertThat(rows(agencyA).get(0)[4]).isEqualTo("FAILED");
+    }
+
+    @Test
+    void aScheduledTaskFollowsTheSameRules() {
+        assertThatThrownBy(() -> inAgency(agencyA, () -> queue.enqueueAt("LATER_TYPE", Map.of(), 3, Instant.now())))
+                .isInstanceOf(IllegalTransactionStateException.class);
+        assertThatThrownBy(() -> inAgency(agencyA, () -> transaction.execute(
+                status -> queue.enqueueAt("LATER_TYPE", Map.of("name", "Jean Dupont"), 3, Instant.now()))))
+                .isInstanceOf(InvalidTaskPayloadException.class);
+        assertThatThrownBy(() -> inAgency(agencyA, () -> transaction.execute(
+                status -> queue.enqueueAt("LATER_TYPE", Map.of(), 101, Instant.now()))))
+                .isInstanceOf(IllegalArgumentException.class);
 
         assertThat(rows(agencyA)).isEmpty();
     }

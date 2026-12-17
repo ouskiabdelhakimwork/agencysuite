@@ -30,6 +30,10 @@
              Ligne 3.x de maintenance, 3.4.0 publiee le 2026-11-23 ; verifiee le 2026-12-10, voir
              revue/etape6-lot2a-compte-rendu.md -->
         <tika.version>3.4.0</tika.version>
+        <!-- Etape 7, lot 7a : lecture des classeurs .xlsx et des fichiers CSV importes. Versions verifiees le
+             2026-12-16 sur Maven Central, voir revue/etape7-lot7a1-compte-rendu.md -->
+        <poi.version>6.0.1</poi.version>
+        <commons-csv.version>1.14.1</commons-csv.version>
     </properties>
 
     <dependencyManagement>
@@ -147,6 +151,18 @@
             <groupId>org.apache.tika</groupId>
             <artifactId>tika-core</artifactId>
             <version>${tika.version}</version>
+        </dependency>
+
+        <!-- Import Excel et CSV (etape 7, ADR-14) : classeurs .xlsx lus en flux, modele d'import genere -->
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <version>${poi.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-csv</artifactId>
+            <version>${commons-csv.version}</version>
         </dependency>
 
         <!-- Tests -->

@@ -36,7 +36,9 @@ public enum PermissionCode {
      */
     FILES_MANAGE("files.manage"),
     /** Modification de l'identite visuelle de l'agence : couleurs et logo (etape 6, lot 4, US-108). Gerant seulement. */
-    SETTINGS_MANAGE("settings.manage");
+    SETTINGS_MANAGE("settings.manage"),
+    /** Import de donnees depuis Excel ou CSV (etape 7, US-301 a US-303). Gerant seulement. */
+    DATA_IMPORT("data.import");
 
     private static final Map<String, PermissionCode> BY_CODE = Arrays.stream(values())
             .collect(Collectors.toUnmodifiableMap(PermissionCode::code, Function.identity()));

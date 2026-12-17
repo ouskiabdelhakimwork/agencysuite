@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.util.stream.Stream;
 import ma.agencysuite.files.FileSamples;
 import ma.agencysuite.files.application.ContentTypeDetector.Detection;
+import ma.agencysuite.shared.document.OoxmlClassifier;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;

@@ -33,6 +33,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class PlatformTestData {
 
     private static final String[] CLEANUP = {
+        "DELETE FROM import_row WHERE agency_id IN (SELECT id FROM agency WHERE subdomain LIKE :pattern)",
+        "DELETE FROM import_job WHERE agency_id IN (SELECT id FROM agency WHERE subdomain LIKE :pattern)",
+        "DELETE FROM import_mapping WHERE agency_id IN (SELECT id FROM agency WHERE subdomain LIKE :pattern)",
         "DELETE FROM stored_file WHERE agency_id IN (SELECT id FROM agency WHERE subdomain LIKE :pattern)",
         "DELETE FROM folder WHERE agency_id IN (SELECT id FROM agency WHERE subdomain LIKE :pattern)",
         "DELETE FROM rate WHERE agency_id IN (SELECT id FROM agency WHERE subdomain LIKE :pattern)",
