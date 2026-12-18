@@ -18,6 +18,15 @@ public enum RequestSort {
         this.sort = sort;
     }
 
+    /** Tri demande par le parametre {@code sort} de la liste et de l'export ; inconnu : les plus recentes. */
+    public static RequestSort fromParameter(String parameter) {
+        return switch (parameter == null ? "" : parameter) {
+            case "-statusChangedAt" -> STATUS_CHANGED_AT_DESC;
+            case "departureDate" -> DEPARTURE_DATE;
+            default -> CREATED_AT_DESC;
+        };
+    }
+
     public Sort sort() {
         return sort;
     }

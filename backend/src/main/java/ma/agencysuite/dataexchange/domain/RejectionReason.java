@@ -23,7 +23,7 @@ public enum RejectionReason {
     SCAN_FAILED("import-scan-failed"),
     VALIDATION_FAILED("import-validation-failed"),
     APPLY_FAILED("import-apply-failed"),
-    /** L'auteur de l'import n'est plus actif ou n'a plus data.import. */
+    /** L'auteur de l'import n'est plus actif, n'a plus data.import ou le droit d'ecriture de la fiche. */
     IMPORTER_NOT_ALLOWED("importer-not-allowed");
 
     private final String code;

@@ -42,6 +42,7 @@ import org.xml.sax.helpers.DefaultHandler;
 public class XlsxReader {
 
     public static final int MAX_STYLES_BYTES = 10 * 1024 * 1024;
+    public static final int MAX_THEME_BYTES = 10 * 1024 * 1024;
 
     private static final int MAX_NUMBER_LENGTH = 64;
     /** Les nombres d'Excel vont jusqu'a environ 1E308 et descendent jusqu'a 1E-307. */
@@ -82,13 +83,20 @@ public class XlsxReader {
     }
 
     /**
-     * POI charge la feuille de styles en entier, en arbre d'objets bien plus gros que le XML : elle est bornee avant.
-     * Les parties sont cherchees par type de contenu, comme {@code XSSFReader.getStylesTable}, quel que soit leur nom.
+     * POI charge la feuille de styles et le theme en entier, en arbres d'objets bien plus gros que le XML : les deux
+     * sont bornes avant. Les parties sont cherchees par type de contenu, comme {@code XSSFReader.getStylesTable} et
+     * {@code getThemesTable}, quel que soit leur nom.
      */
     private static void requireSmallStyles(OPCPackage pkg) throws IOException, InvalidFormatException {
-        for (PackagePart styles : pkg.getPartsByContentType(XSSFRelation.STYLES.getContentType())) {
-            try (InputStream in = styles.getInputStream()) {
-                if (in.readNBytes(MAX_STYLES_BYTES + 1).length > MAX_STYLES_BYTES) {
+        requireSmall(pkg, XSSFRelation.STYLES.getContentType(), MAX_STYLES_BYTES);
+        requireSmall(pkg, XSSFRelation.THEME.getContentType(), MAX_THEME_BYTES);
+    }
+
+    private static void requireSmall(OPCPackage pkg, String contentType, int maxBytes)
+            throws IOException, InvalidFormatException {
+        for (PackagePart part : pkg.getPartsByContentType(contentType)) {
+            try (InputStream in = part.getInputStream()) {
+                if (in.readNBytes(maxBytes + 1).length > maxBytes) {
                     throw new RejectedContentException(RejectionReason.ARCHIVE_REFUSED);
                 }
             }

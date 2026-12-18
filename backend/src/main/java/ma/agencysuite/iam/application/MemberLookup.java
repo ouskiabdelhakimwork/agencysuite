@@ -1,6 +1,9 @@
 package ma.agencysuite.iam.application;
 
+import java.util.Collection;
 import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import ma.agencysuite.iam.IamApi;
@@ -31,6 +34,22 @@ class MemberLookup implements IamApi {
             return Optional.empty();
         }
         return users.findByEmailIgnoreCaseAndStatusIn(email.strip(), TeamDirectory.LISTED).map(UserAccount::getId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<UUID, Member> findListedMembers(Collection<UUID> ids) {
+        TenantContext.requireAgency();
+        Map<UUID, Member> found = new HashMap<>();
+        if (ids.isEmpty()) {
+            return found;
+        }
+        for (UserAccount user : users.findAllById(ids)) {
+            if (TeamDirectory.LISTED.contains(user.getStatus())) {
+                found.put(user.getId(), new Member(user.getId(), user.getFullName(), user.getEmail()));
+            }
+        }
+        return found;
     }
 
     @Override

@@ -131,10 +131,6 @@ class SuppliersController {
     }
 
     private static SupplierSort sortOf(String sort) {
-        return switch (sort) {
-            case "-createdAt" -> SupplierSort.CREATED_AT_DESC;
-            case "-updatedAt" -> SupplierSort.UPDATED_AT_DESC;
-            default -> SupplierSort.NAME;
-        };
+        return SupplierSort.fromParameter(sort);
     }
 }

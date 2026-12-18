@@ -95,6 +95,8 @@ class TravelerImportApiTest {
 
     private final Set<String> requestsWithoutIdentity = ConcurrentHashMap.newKeySet();
     private final Set<UUID> tasksWithoutIdentity = ConcurrentHashMap.newKeySet();
+    private final Set<String> requestsWithoutWrite = ConcurrentHashMap.newKeySet();
+    private final Set<UUID> tasksWithoutWrite = ConcurrentHashMap.newKeySet();
     private final String suffix = PlatformTestData.randomSuffix();
     private UUID agencyA;
     private UUID agencyB;
@@ -107,16 +109,20 @@ class TravelerImportApiTest {
         doAnswer(invocation -> {
             @SuppressWarnings("unchecked")
             Optional<CurrentUser> real = (Optional<CurrentUser>) invocation.callRealMethod();
-            return requestsWithoutIdentity.contains(invocation.<String>getArgument(0))
+            String sub = invocation.<String>getArgument(0);
+            Optional<CurrentUser> user = requestsWithoutIdentity.contains(sub)
                     ? real.map(TravelerImportApiTest::withoutIdentity)
                     : real;
+            return requestsWithoutWrite.contains(sub) ? user.map(TravelerImportApiTest::withoutWrite) : user;
         }).when(resolver).resolveAgencyUser(any());
         doAnswer(invocation -> {
             @SuppressWarnings("unchecked")
             Optional<CurrentUser> real = (Optional<CurrentUser>) invocation.callRealMethod();
-            return tasksWithoutIdentity.contains(invocation.<UUID>getArgument(0))
+            UUID member = invocation.<UUID>getArgument(0);
+            Optional<CurrentUser> user = tasksWithoutIdentity.contains(member)
                     ? real.map(TravelerImportApiTest::withoutIdentity)
                     : real;
+            return tasksWithoutWrite.contains(member) ? user.map(TravelerImportApiTest::withoutWrite) : user;
         }).when(members).findActiveMember(any());
     }
 
@@ -288,6 +294,29 @@ class TravelerImportApiTest {
     }
 
     @Test
+    void importingTravelersRequiresCrmWriteFromTheUploadAndInEachPacket() throws Exception {
+        requestsWithoutWrite.add(TestTokens.managerSub(agencyA));
+        mvc.perform(post(IMPORTS).param("entityType", "TRAVELER").with(agency(agencyA))
+                        .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                        .header("X-File-Name", FilesApi.encodeName("voyageurs-fictifs.csv"))
+                        .content(utf8(HEADER + "Fictif;Adam;;;;;;;;;\n")))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.type").value("urn:agencysuite:problem:permission-denied"))
+                .andExpect(jsonPath("$.permission").value("crm.write"));
+        mvc.perform(get(IMPORTS).with(agency(agencyA))).andExpect(jsonPath("$.totalElements").value(0));
+        requestsWithoutWrite.clear();
+
+        // Droit perdu apres l'apercu : la tache s'arrete sans rien creer
+        UUID id = ready(agencyA, HEADER + "Fictif;Adam;;;;;;;;;\n");
+        tasksWithoutWrite.add(author());
+        apply(id, "[]");
+
+        assertThat(sql("SELECT status || ':' || rejection_code || ':' || rows_imported FROM import_job "
+                + "WHERE id::text = :id", id)).containsExactly("FAILED:importer-not-allowed:0");
+        assertThat(sql("SELECT first_name FROM traveler WHERE agency_id::text = :id", agencyA)).isEmpty();
+    }
+
+    @Test
     void importingTravelersRequiresIdentityReadFromTheUpload() throws Exception {
         requestsWithoutIdentity.add(TestTokens.managerSub(agencyA));
         byte[] csv = utf8(HEADER + "Fictif;Adam;;;;;;;;;\n");
@@ -358,6 +387,13 @@ class TravelerImportApiTest {
         Set<PermissionCode> permissions = EnumSet.noneOf(PermissionCode.class);
         permissions.addAll(user.permissions());
         permissions.remove(PermissionCode.IDENTITY_READ);
+        return new CurrentUser(user.userId(), permissions);
+    }
+
+    private static CurrentUser withoutWrite(CurrentUser user) {
+        Set<PermissionCode> permissions = EnumSet.noneOf(PermissionCode.class);
+        permissions.addAll(user.permissions());
+        permissions.remove(PermissionCode.CRM_WRITE);
         return new CurrentUser(user.userId(), permissions);
     }
 

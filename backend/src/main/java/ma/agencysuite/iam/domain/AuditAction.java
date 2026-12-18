@@ -121,5 +121,11 @@ public enum AuditAction {
      */
     IMPORT_APPLIED,
     /** Import en echec definitif (acteur systeme ; details : type de fiche, code, rowsImported). */
-    IMPORT_FAILED
+    IMPORT_FAILED,
+    /**
+     * Liste exportee en Excel (module dataexchange ; entityType EXPORT, entityId : la liste ; details : list, rows,
+     * searchActive vrai/faux sans jamais le texte cherche, identityColumns vrai/faux). Un export refuse n'est pas
+     * trace.
+     */
+    DATA_EXPORTED
 }

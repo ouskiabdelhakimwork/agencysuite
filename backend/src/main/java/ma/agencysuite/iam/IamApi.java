@@ -1,5 +1,7 @@
 package ma.agencysuite.iam;
 
+import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import ma.agencysuite.shared.security.CurrentUser;
@@ -10,6 +12,16 @@ import ma.agencysuite.shared.security.PermissionCode;
  * ouvert ici : un utilisateur d'une autre agence est introuvable.
  */
 public interface IamApi {
+
+    /** Membre de l'annuaire de l'equipe : nom affiche et e-mail. */
+    record Member(UUID id, String fullName, String email) {
+    }
+
+    /**
+     * Membres de l'agence courante parmi ces identifiants, tels que l'annuaire de l'equipe les liste (INVITED ou
+     * ACTIVE). Un identifiant inconnu, d'une autre agence ou d'un membre DISABLED est absent du resultat.
+     */
+    Map<UUID, Member> findListedMembers(Collection<UUID> ids);
 
     /**
      * Identifiant du membre de l'agence courante ayant cet e-mail (casse ignoree) et qui peut etre responsable d'une

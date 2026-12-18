@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -281,6 +282,27 @@ public class TravelerRegistry {
         if (!candidates.isEmpty()) {
             throw new PossibleDuplicateException(candidates);
         }
+    }
+
+    /**
+     * Reference de rattachement de chaque voyageur, telle que l'import la relit : e-mail (a defaut ICE) du premier
+     * client non archive, par nom. Un voyageur sans client, ou dont les clients n'ont ni e-mail ni ICE, est absent.
+     */
+    @Transactional(readOnly = true)
+    public Map<UUID, String> customerReferences(Collection<UUID> travelerIds) {
+        TenantContext.requireAgency();
+        Map<UUID, String> references = new HashMap<>();
+        if (travelerIds.isEmpty()) {
+            return references;
+        }
+        for (Object[] row : links.findActiveCustomersOfTravelers(travelerIds)) {
+            Customer customer = (Customer) row[1];
+            String reference = customer.getEmail() != null ? customer.getEmail() : customer.getIce();
+            if (reference != null) {
+                references.putIfAbsent((UUID) row[0], reference);
+            }
+        }
+        return references;
     }
 
     /** Voyageurs non archives de l'agence parmi ces identifiants. */

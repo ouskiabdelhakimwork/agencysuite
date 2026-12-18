@@ -91,13 +91,30 @@ class ImportReadersTest {
         assertRejected(() -> readStyled(XlsxReader.MAX_STYLES_BYTES + 1), RejectionReason.ARCHIVE_REFUSED);
     }
 
-    /** Classeur dont la feuille de styles fait exactement {@code size} octets ; lu sans le controle de l'archive. */
+    /** Meme borne pour le theme du classeur, que POI charge aussi en entier avec les styles. */
+    @Test
+    void aThemeOverTenMebibytesIsRefused() {
+        assertThat(readWithPart(XlsxReader.MAX_THEME_BYTES, "theme", "theme").titles).containsExactly("Nom");
+        assertRejected(() -> readWithPart(XlsxReader.MAX_THEME_BYTES + 1, "theme", "theme"),
+                RejectionReason.ARCHIVE_REFUSED);
+    }
+
     private Lines readStyled(int size) {
+        return readWithPart(size, "styleSheet", "styles");
+    }
+
+    /**
+     * Classeur dont une partie (feuille de styles ou theme, de racine {@code root}) fait exactement {@code size}
+     * octets ; lu sans le controle de l'archive.
+     */
+    private Lines readWithPart(int size, String root, String kind) {
         Map<String, byte[]> parts = ImportSamples.parts(ImportSamples.XLSX_MAIN,
                 "<row r=\"1\"><c r=\"A1\" t=\"inlineStr\"><is><t>Nom</t></is></c></row>"
                         + "<row r=\"2\"><c r=\"A2\" t=\"inlineStr\"><is><t>Fictif</t></is></c></row>", null);
-        String start = "<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">";
-        String end = "</styleSheet>";
+        boolean theme = "theme".equals(kind);
+        String start = theme ? "<a:theme xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" name=\"x\">"
+                : "<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">";
+        String end = "</" + root.replace("theme", "a:theme") + ">";
         // Commentaire peu compressible : un remplissage repetitif serait refuse comme une « zip bomb »
         StringBuilder filler = new StringBuilder("<!--");
         Random random = new Random(7);
@@ -108,11 +125,13 @@ class ImportReadersTest {
         parts.put("xl/autre.xml", utf8(start + filler + "-->" + end));
         parts.put("[Content_Types].xml", utf8(new String(parts.get("[Content_Types].xml"), StandardCharsets.UTF_8)
                 .replace("</Types>", "<Override PartName=\"/xl/autre.xml\" ContentType=\""
-                        + "application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml\"/></Types>")));
+                        + (theme ? "application/vnd.openxmlformats-officedocument.theme+xml"
+                                : "application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml")
+                        + "\"/></Types>")));
         parts.put("xl/_rels/workbook.xml.rels",
                 utf8(new String(parts.get("xl/_rels/workbook.xml.rels"), StandardCharsets.UTF_8)
                         .replace("</Relationships>", "<Relationship Id=\"rId9\" Type=\""
-                                + "http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" "
+                                + "http://schemas.openxmlformats.org/officeDocument/2006/relationships/" + kind + "\" "
                                 + "Target=\"autre.xml\"/></Relationships>")));
         Lines lines = new Lines();
         xlsx.read(ImportSamples.zip(parts), lines);

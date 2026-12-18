@@ -80,6 +80,7 @@ public class ImportUploads {
      */
     public ImportJob upload(ImportEntityType entityType, String nameHeader, long contentLength, InputStream body) {
         AgencyId agency = TenantContext.requireAgency();
+        requirePermission(entityType.writePermission());
         requireIdentityRead(entityType);
         String name = FileNames.normalize(FileNames.fromHeader(nameHeader));
         if (contentLength < 0) {
@@ -114,9 +115,15 @@ public class ImportUploads {
      * {@code data.import} : refuse des le depot (RG-14).
      */
     private static void requireIdentityRead(ImportEntityType entityType) {
-        if (entityType.fields().stream().anyMatch(ImportField::identity)
-                && !UserContext.require().has(PermissionCode.IDENTITY_READ)) {
-            throw new ImportException.PermissionRequired(PermissionCode.IDENTITY_READ);
+        if (entityType.fields().stream().anyMatch(ImportField::identity)) {
+            requirePermission(PermissionCode.IDENTITY_READ);
+        }
+    }
+
+    /** Droit d'ecriture de la fiche importee (mêmes regles que la saisie) : refuse des le depot. */
+    private static void requirePermission(PermissionCode permission) {
+        if (!UserContext.require().has(permission)) {
+            throw new ImportException.PermissionRequired(permission);
         }
     }
 

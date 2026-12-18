@@ -162,10 +162,6 @@ class CustomersController {
     }
 
     private static CustomerSort sortOf(String sort) {
-        return switch (sort) {
-            case "-createdAt" -> CustomerSort.CREATED_AT_DESC;
-            case "-updatedAt" -> CustomerSort.UPDATED_AT_DESC;
-            default -> CustomerSort.NAME;
-        };
+        return CustomerSort.fromParameter(sort);
     }
 }

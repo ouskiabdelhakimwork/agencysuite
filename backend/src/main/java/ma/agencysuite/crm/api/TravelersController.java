@@ -160,10 +160,6 @@ class TravelersController {
     }
 
     private static TravelerSort sortOf(String sort) {
-        return switch (sort) {
-            case "-createdAt" -> TravelerSort.CREATED_AT_DESC;
-            case "-updatedAt" -> TravelerSort.UPDATED_AT_DESC;
-            default -> TravelerSort.NAME;
-        };
+        return TravelerSort.fromParameter(sort);
     }
 }

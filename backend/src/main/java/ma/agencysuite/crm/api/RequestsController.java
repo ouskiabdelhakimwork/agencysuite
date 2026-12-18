@@ -148,10 +148,6 @@ class RequestsController {
     }
 
     private static RequestSort sortOf(String sort) {
-        return switch (sort) {
-            case "-statusChangedAt" -> RequestSort.STATUS_CHANGED_AT_DESC;
-            case "departureDate" -> RequestSort.DEPARTURE_DATE;
-            default -> RequestSort.CREATED_AT_DESC;
-        };
+        return RequestSort.fromParameter(sort);
     }
 }

@@ -30,13 +30,15 @@ class ImportOutcomes {
     }
 
     /**
-     * L'auteur de l'import, avec ses permissions du moment, s'il est toujours actif et a toujours {@code data.import}.
-     * Une tache qui agit en son nom le relit a chaque execution.
+     * L'auteur de l'import, avec ses permissions du moment, s'il est toujours actif et a toujours {@code data.import}
+     * et le droit d'ecriture de la fiche importee ({@code crm.write} ou {@code supplier.write}). Une tache qui agit
+     * en son nom le relit a chaque execution.
      */
     Optional<CurrentUser> importer(ImportJob job) {
         return Optional.ofNullable(job.getCreatedBy())
                 .flatMap(iam::findActiveMember)
-                .filter(user -> user.has(PermissionCode.DATA_IMPORT));
+                .filter(user -> user.has(PermissionCode.DATA_IMPORT)
+                        && user.has(job.getEntityType().writePermission()));
     }
 
     /**

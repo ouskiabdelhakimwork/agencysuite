@@ -4,6 +4,8 @@ import static ma.agencysuite.TestTokens.agency;
 import static ma.agencysuite.TestTokens.agencyUser;
 import static ma.agencysuite.dataexchange.ImportSamples.utf8;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -13,12 +15,21 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import jakarta.persistence.EntityManager;
 import java.io.ByteArrayInputStream;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
+import ma.agencysuite.TestTokens;
+import ma.agencysuite.iam.IamApi;
+import ma.agencysuite.iam.application.CurrentUserResolver;
+import ma.agencysuite.shared.security.CurrentUser;
+import ma.agencysuite.shared.security.PermissionCode;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import ma.agencysuite.dataexchange.domain.SupplierCodes;
 import ma.agencysuite.files.FakeClamd;
 import ma.agencysuite.files.FilesApi;
@@ -65,6 +76,13 @@ class SupplierImportApiTest {
     @Autowired
     private MessageSource messages;
 
+    @MockitoSpyBean
+    private CurrentUserResolver resolver;
+    @MockitoSpyBean
+    private IamApi members;
+
+    private final Set<String> requestsWithoutWrite = ConcurrentHashMap.newKeySet();
+    private final Set<UUID> tasksWithoutWrite = ConcurrentHashMap.newKeySet();
     private final String suffix = PlatformTestData.randomSuffix();
     private UUID agencyA;
     private UUID agencyB;
@@ -74,6 +92,51 @@ class SupplierImportApiTest {
         FakeClamd.clean();
         agencyA = data.createAgency("ims-a-" + suffix);
         agencyB = data.createAgency("ims-b-" + suffix);
+        doAnswer(invocation -> {
+            @SuppressWarnings("unchecked")
+            Optional<CurrentUser> real = (Optional<CurrentUser>) invocation.callRealMethod();
+            return requestsWithoutWrite.contains(invocation.<String>getArgument(0))
+                    ? real.map(SupplierImportApiTest::withoutWrite)
+                    : real;
+        }).when(resolver).resolveAgencyUser(any());
+        doAnswer(invocation -> {
+            @SuppressWarnings("unchecked")
+            Optional<CurrentUser> real = (Optional<CurrentUser>) invocation.callRealMethod();
+            return tasksWithoutWrite.contains(invocation.<UUID>getArgument(0))
+                    ? real.map(SupplierImportApiTest::withoutWrite)
+                    : real;
+        }).when(members).findActiveMember(any());
+    }
+
+    /** Aucun role n'a {@code data.import} sans {@code supplier.write} : le droit est retire par les espions. */
+    private static CurrentUser withoutWrite(CurrentUser user) {
+        Set<PermissionCode> permissions = EnumSet.noneOf(PermissionCode.class);
+        permissions.addAll(user.permissions());
+        permissions.remove(PermissionCode.SUPPLIER_WRITE);
+        return new CurrentUser(user.userId(), permissions);
+    }
+
+    @Test
+    void importingSuppliersRequiresSupplierWriteFromTheUploadAndInEachPacket() throws Exception {
+        requestsWithoutWrite.add(TestTokens.managerSub(agencyA));
+        mvc.perform(post(IMPORTS).param("entityType", "SUPPLIER").with(agency(agencyA))
+                        .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                        .header("X-File-Name", FilesApi.encodeName("fournisseurs-fictifs.csv"))
+                        .content(utf8(HEADER + "Guide;Fictif Un;;;;;;;;;;\n")))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.type").value("urn:agencysuite:problem:permission-denied"))
+                .andExpect(jsonPath("$.permission").value("supplier.write"));
+        mvc.perform(get(IMPORTS).with(agency(agencyA))).andExpect(jsonPath("$.totalElements").value(0));
+        requestsWithoutWrite.clear();
+
+        // Droit perdu apres l'apercu : la tache s'arrete sans rien creer
+        UUID id = ready(HEADER + "Guide;Fictif Deux;;;;;;;;;;\n");
+        tasksWithoutWrite.add(iam.userId(agencyA, TestTokens.managerSub(agencyA)));
+        apply(id, "[]");
+
+        assertThat(sql("SELECT status || ':' || rejection_code || ':' || rows_imported FROM import_job "
+                + "WHERE id::text = :id", id)).containsExactly("FAILED:importer-not-allowed:0");
+        assertThat(sql("SELECT name FROM supplier WHERE agency_id::text = :id", agencyA)).isEmpty();
     }
 
     @AfterEach

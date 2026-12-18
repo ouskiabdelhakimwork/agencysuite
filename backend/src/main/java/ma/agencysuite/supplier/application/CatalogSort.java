@@ -24,6 +24,15 @@ public final class CatalogSort {
             this.sort = sort;
         }
 
+        /** Tri demande par le parametre {@code sort} de la liste et de l'export ; inconnu : par nom. */
+        public static SupplierSort fromParameter(String parameter) {
+            return switch (parameter == null ? "" : parameter) {
+                case "-createdAt" -> CREATED_AT_DESC;
+                case "-updatedAt" -> UPDATED_AT_DESC;
+                default -> NAME;
+            };
+        }
+
         public Sort sort() {
             return sort;
         }
