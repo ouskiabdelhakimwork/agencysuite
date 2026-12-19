@@ -15,6 +15,8 @@ import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.DateUtil;
 import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.util.DefaultTempFileCreationStrategy;
+import org.apache.poi.util.TempFile;
 import org.apache.poi.xssf.usermodel.XSSFCellStyle;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
@@ -227,19 +229,31 @@ class ListWorkbookWriterTest {
         for (int i = 0; i < 2000; i++) {
             rows.add(new Object[] {"Fictif " + i, "ville", LocalDate.of(2001, 1, 1), new BigDecimal("12.5")});
         }
+        // Les fichiers temporaires de POI vont dans un dossier dedie au test (strategie du fil courant,
+        // restauree a la fin par POI) : il doit rester vide.
+        Path dedicated = Files.createTempDirectory("export-test-");
         List<String> before = temporaryFiles();
-        byte[] content = writer.write("Test", false, List.of("A", "B", "C", "D"), rows);
-        assertThat(content).isNotEmpty();
-        assertThat(temporaryFiles()).isEqualTo(before);
+        try {
+            byte[] content = TempFile.withStrategy(new DefaultTempFileCreationStrategy(dedicated.toFile()),
+                    () -> writer.write("Test", false, List.of("A", "B", "C", "D"), rows));
+            assertThat(content).isNotEmpty();
+            try (Stream<Path> files = Files.walk(dedicated)) {
+                assertThat(files.filter(Files::isRegularFile).toList()).isEmpty();
+            }
+            assertThat(temporaryFiles()).isEqualTo(before);
+        } finally {
+            try (Stream<Path> all = Files.walk(dedicated)) {
+                all.sorted(java.util.Comparator.reverseOrder()).forEach(path -> path.toFile().delete());
+            }
+        }
     }
 
+    /** Premier niveau seulement, entrees « poi* » ; les entrees illisibles sont ignorees, jamais de parcours. */
     private static List<String> temporaryFiles() throws IOException {
         Path tmp = Path.of(System.getProperty("java.io.tmpdir"));
-        try (Stream<Path> files = Files.walk(tmp, 3)) {
-            return files.filter(path -> path.getFileName() != null && path.getFileName().toString().startsWith("poi"))
-                    .filter(Files::isRegularFile).map(Path::toString).sorted().toList();
-        } catch (IOException e) {
-            return List.of();
+        try (Stream<Path> entries = Files.list(tmp)) {
+            return entries.filter(path -> path.getFileName().toString().startsWith("poi"))
+                    .filter(Files::isReadable).map(Path::toString).sorted().toList();
         }
     }
 }
